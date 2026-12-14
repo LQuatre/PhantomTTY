@@ -64,6 +64,10 @@ pub struct SettingsPage {
     motions: HashMap<&'static str, Motion>,
     /// The page scrolling to a section a nav item named.
     gliding: Option<Motion>,
+    /// Explicitly chosen nav section while gliding to it.
+    nav_target: Option<usize>,
+    /// Last observed scroll offset Y so we re-sync the nav indicator after scroll layout updates.
+    last_scroll_y: f32,
     fonts: Vec<SharedString>,
     tracks: HashMap<Drag, Rc<Cell<Option<Bounds<Pixels>>>>>,
     dragging: Option<Drag>,
@@ -161,6 +165,8 @@ impl SettingsPage {
             opened,
             motions: HashMap::new(),
             gliding: None,
+            nav_target: None,
+            last_scroll_y: 0.0,
             fonts: mono_fonts(cx),
             tracks: HashMap::new(),
             dragging: None,
@@ -198,7 +204,11 @@ impl SettingsPage {
 
     /// Scrolls to section `ix`, gliding there when things may move.
     fn go_to(&mut self, ix: usize, cx: &mut Context<Self>) {
-        let Some(item) = self.scroll.bounds_for_item(ix) else { return };
+        self.nav_target = Some(ix);
+        let Some(item) = self.scroll.bounds_for_item(ix) else {
+            cx.notify();
+            return;
+        };
         let container = self.scroll.bounds();
         let off = f32::from(self.scroll.offset().y);
         let max = f32::from(self.scroll.max_offset().y);
@@ -219,12 +229,21 @@ impl SettingsPage {
         if count == 0 {
             return 0;
         }
+        if let Some(target) = self.nav_target
+            && self.gliding.is_some()
+        {
+            return target.min(count - 1);
+        }
         let max = f32::from(self.scroll.max_offset().y);
-        if max > 1. && f32::from(self.scroll.offset().y) <= -max + 2. {
+        let off_y = f32::from(self.scroll.offset().y);
+        if max > 1. && off_y <= -max + 8. {
             return count - 1;
         }
-        let top = self.scroll.bounds().top() + px(80.);
-        (0..count).rev().find(|&i| self.scroll.bounds_for_item(i).is_some_and(|b| b.top() <= top)).unwrap_or(0)
+        let top = self.scroll.bounds().top() + px(140.);
+        (0..count)
+            .rev()
+            .find(|&i| self.scroll.bounds_for_item(i).is_some_and(|b| b.top() <= top))
+            .unwrap_or(0)
     }
 
     // ---- sliders ---------------------------------------------------------------------------------------------------
@@ -1154,7 +1173,13 @@ impl Render for SettingsPage {
             self.scroll.set_offset(point(px(0.), px(m.value(now))));
             if !m.running(now) {
                 self.gliding = None;
+                self.nav_target = None;
             }
+        }
+        let scroll_y = f32::from(self.scroll.offset().y);
+        if (scroll_y - self.last_scroll_y).abs() > 0.5 {
+            self.last_scroll_y = scroll_y;
+            window.request_animation_frame();
         }
 
         // ---- look ----
@@ -1456,8 +1481,10 @@ impl Render for SettingsPage {
                     .h_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .on_scroll(cx.listener(|this, _, _, cx| {
+                    .on_scroll(cx.listener(|this, _, window, cx| {
                         this.gliding = None;
+                        this.nav_target = None;
+                        window.request_animation_frame();
                         cx.notify();
                     }))
                     .children(sections)
