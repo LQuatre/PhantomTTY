@@ -121,7 +121,11 @@ jobs:
 
       - name: Download previous release (for delta updates)
         continue-on-error: true
-        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+          # Avoid Velopack error when rebuilding an existing version tag
+          Remove-Item "Releases/*-${{ needs.sync.outputs.version }}-*" -Force -ErrorAction SilentlyContinue
 
       - name: Pack PhantomTTY with Velopack
         run: >
