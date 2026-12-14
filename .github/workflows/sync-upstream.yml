@@ -1,0 +1,315 @@
+name: Sync Upstream inalterm & Release PhantomTTY
+
+on:
+  schedule:
+    # Check upstream gelenmedya/inalterm every 6 hours for priority updates & releases
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: "Force building & publishing a release even if no new upstream release exists"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phantom-release
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: Check & Merge Upstream inalterm
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check upstream releases & merge
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VER="${TAG#v}"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "version=$VER" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "phantom-bot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/gelenmedya/inalterm.git || true
+          git fetch upstream --tags
+
+          LATEST_TAG=$(curl -fsSL https://api.github.com/repos/gelenmedya/inalterm/releases/latest | jq -r '.tag_name // empty')
+          if [[ -z "$LATEST_TAG" ]]; then
+            echo "No upstream release found."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Latest upstream inalterm release: $LATEST_TAG"
+
+          # Check by Git ancestry (not tag name!), so upstream v0.1.4/v0.1.5/v0.1.6 are NEVER skipped
+          # even though PhantomTTY is already ahead on v0.1.6+
+          ALREADY_MERGED=false
+          if git merge-base --is-ancestor "$LATEST_TAG" HEAD; then
+            ALREADY_MERGED=true
+          fi
+
+          if [[ "$ALREADY_MERGED" == "true" && "${{ inputs.force_release }}" != "true" ]]; then
+            echo "Upstream $LATEST_TAG is already merged into main."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Read current PhantomTTY workspace version from Cargo.toml
+          CUR_VER=$(python3 -c '
+          import re
+          t = open("Cargo.toml", encoding="utf-8").read()
+          m = re.search(r"\[workspace\.package\][\s\S]*?version\s*=\s*\"([^\"]+)\"", t)
+          print(m.group(1) if m else "0.1.6")
+          ')
+
+          if [[ "$ALREADY_MERGED" != "true" ]]; then
+            echo "Merging upstream $LATEST_TAG into main (preserving Phantom identity on conflicts)..."
+            git merge "$LATEST_TAG" --no-edit -X ours
+          fi
+
+          # Compute next PhantomTTY version encoding upstream + Phantom revision:
+          # e.g. upstream 0.1.3 -> 0.1.300, Phantom revisions -> 0.1.301, 0.1.302...
+          # When upstream releases 0.1.4 -> 0.1.400 (always strictly greater for Velopack!)
+          NEXT_VER=$(python3 -c "
+          def parse(v):
+              return tuple(int(x) for x in v.lstrip('v').split('-')[0].split('.')[:3])
+          cur = parse('$CUR_VER')
+          up = parse('$LATEST_TAG')
+          up_base = (up[0], up[1], up[2] * 100)
+          bumped = (cur[0], cur[1], cur[2] + 1)
+          best = up_base if up_base > cur else bumped
+          print(f'{best[0]}.{best[1]}.{best[2]}')
+          ")
+          NEXT_TAG="v${NEXT_VER}"
+          echo "Next PhantomTTY version: $NEXT_TAG (was $CUR_VER, upstream $LATEST_TAG)"
+
+          # Update workspace version in Cargo.toml & Cargo.lock so --locked stays valid
+          python3 -c "
+          import re
+          p = 'Cargo.toml'
+          t = open(p, encoding='utf-8').read()
+          t = re.sub(r'(\[workspace\.package\][\s\S]*?version\s*=\s*\")[^\"]+(\")', r'\g<1>${NEXT_VER}\g<2>', t, count=1)
+          open(p, 'w', encoding='utf-8').write(t)
+          "
+          cargo update --workspace || true
+
+          git add Cargo.toml Cargo.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync upstream inalterm ${LATEST_TAG} -> PhantomTTY ${NEXT_TAG}"
+          fi
+          git push origin main
+
+          git tag -f "$NEXT_TAG" HEAD
+          git push origin "$NEXT_TAG" --force
+
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$NEXT_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$NEXT_VER" >> "$GITHUB_OUTPUT"
+
+  # 1. Windows x64 & ARM64 (Velopack Setup.exe + Portable.zip + auto-update delta)
+  release-windows:
+    name: Build & Publish Windows (${{ matrix.arch }})
+    needs: sync
+    if: needs.sync.outputs.should_release == 'true'
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            target: x86_64-pc-windows-msvc
+            rid: win-x64
+            channel: win
+            out: target/x86_64-pc-windows-msvc/release
+            merge: ""
+          - arch: arm64
+            target: aarch64-pc-windows-msvc
+            rid: win-arm64
+            channel: win-arm64
+            out: target/aarch64-pc-windows-msvc/release
+            merge: "--merge"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.sync.outputs.tag }}
+
+      - name: Setup Rust stable (${{ matrix.target }})
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: win-${{ matrix.arch }}
+
+      - name: Build Phantom Release (${{ matrix.arch }})
+        run: cargo build --release --locked --target ${{ matrix.target }} -p inalterm
+
+      - name: Stage binaries
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force publish | Out-Null
+          Copy-Item "${{ matrix.out }}/phantom.exe", "${{ matrix.out }}/conpty.dll", "${{ matrix.out }}/OpenConsole.exe", LICENSE publish
+
+      - name: Install Velopack (vpk)
+        run: dotnet tool install -g vpk --version 1.2.161
+
+      - name: Download previous release (for delta updates)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          vpk download github -c ${{ matrix.channel }} --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+          Remove-Item "Releases/*-${{ needs.sync.outputs.version }}-*" -Force -ErrorAction SilentlyContinue
+
+      - name: Pack PhantomTTY (${{ matrix.arch }})
+        run: >
+          vpk pack
+          -u Phantom
+          -v ${{ needs.sync.outputs.version }}
+          -r ${{ matrix.rid }}
+          -c ${{ matrix.channel }}
+          -p publish
+          -e phantom.exe
+          --packTitle "Phantom"
+          --packAuthors "LQuatre"
+          -i crates/inalterm/assets/inalterm.ico
+
+      - name: Upload & Publish GitHub Release (${{ matrix.arch }})
+        run: >
+          vpk upload github
+          -c ${{ matrix.channel }}
+          --repoUrl https://github.com/${{ github.repository }}
+          --token ${{ secrets.GITHUB_TOKEN }}
+          --publish
+          --merge
+          --releaseName "PhantomTTY ${{ needs.sync.outputs.version }}"
+          --tag ${{ needs.sync.outputs.tag }}
+
+  # 2. macOS Apple Silicon (arm64) & Intel (x64)
+  release-macos:
+    name: Build & Publish macOS (${{ matrix.arch }})
+    needs: [sync, release-windows]
+    if: needs.sync.outputs.should_release == 'true'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-latest
+            target: aarch64-apple-darwin
+          - arch: x64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.sync.outputs.tag }}
+
+      - name: Setup Rust stable (${{ matrix.target }})
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: macos-${{ matrix.arch }}
+
+      - name: Build Phantom Release (macOS ${{ matrix.arch }})
+        run: cargo build --release --locked --target ${{ matrix.target }} -p inalterm --no-default-features
+
+      - name: Package Phantom.app & tar.gz
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="dist/Phantom.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "target/${{ matrix.target }}/release/phantom" "$APP/Contents/MacOS/phantom"
+          cp LICENSE "$APP/Contents/Resources/LICENSE"
+          cat > "$APP/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Phantom</string>
+            <key>CFBundleDisplayName</key><string>Phantom</string>
+            <key>CFBundleIdentifier</key><string>dev.lquatre.phantomtty</string>
+            <key>CFBundleVersion</key><string>${{ needs.sync.outputs.version }}</string>
+            <key>CFBundleShortVersionString</key><string>${{ needs.sync.outputs.version }}</string>
+            <key>CFBundleExecutable</key><string>phantom</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          EOF
+          tar -czf "Phantom-macos-${{ matrix.arch }}.tar.gz" -C dist Phantom.app
+
+      - name: Upload macOS asset to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ needs.sync.outputs.tag }}" "Phantom-macos-${{ matrix.arch }}.tar.gz" --clobber
+
+  # 3. Linux x64
+  release-linux:
+    name: Build & Publish Linux (x64)
+    needs: [sync, release-windows]
+    if: needs.sync.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.sync.outputs.tag }}
+
+      - name: Install Linux GPU & Wayland/X11 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libfontconfig1-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libvulkan-dev libasound2-dev
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust build cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-x64
+
+      - name: Build Phantom Release (Linux x64)
+        run: cargo build --release --locked -p inalterm --no-default-features
+
+      - name: Package Linux tar.gz
+        run: |
+          mkdir -p dist/phantom
+          cp target/release/phantom LICENSE dist/phantom/
+          tar -czf Phantom-linux-x64.tar.gz -C dist phantom
+
+      - name: Upload Linux asset to Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ needs.sync.outputs.tag }}" Phantom-linux-x64.tar.gz --clobber
