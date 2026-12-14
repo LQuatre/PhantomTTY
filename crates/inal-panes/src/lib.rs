@@ -804,7 +804,6 @@ impl PaneGroup {
         self.focus_active(window, cx);
         if !same {
             self.changed(cx);
-            window.refresh();
         }
     }
 
@@ -1457,7 +1456,6 @@ impl PaneGroup {
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, _, window, cx| {
-                            cx.stop_propagation();
                             this.select_tab(id, item, window, cx);
                         }),
                     )

@@ -1179,7 +1179,7 @@ impl Render for SettingsPage {
         let scroll_y = f32::from(self.scroll.offset().y);
         if (scroll_y - self.last_scroll_y).abs() > 0.5 {
             self.last_scroll_y = scroll_y;
-            window.request_animation_frame();
+            cx.notify();
         }
 
         // ---- look ----
@@ -1481,10 +1481,9 @@ impl Render for SettingsPage {
                     .h_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.scroll)
-                    .on_scroll(cx.listener(|this, _, window, cx| {
+                    .on_scroll(cx.listener(|this, _, _, cx| {
                         this.gliding = None;
                         this.nav_target = None;
-                        window.request_animation_frame();
                         cx.notify();
                     }))
                     .children(sections)
