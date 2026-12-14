@@ -64,6 +64,10 @@ pub struct SettingsPage {
     motions: HashMap<&'static str, Motion>,
     /// The page scrolling to a section a nav item named.
     gliding: Option<Motion>,
+    /// Explicitly chosen nav section while gliding to it.
+    nav_target: Option<usize>,
+    /// Last observed scroll offset Y so we re-sync the nav indicator after scroll layout updates.
+    last_scroll_y: f32,
     fonts: Vec<SharedString>,
     tracks: HashMap<Drag, Rc<Cell<Option<Bounds<Pixels>>>>>,
     dragging: Option<Drag>,
@@ -161,6 +165,8 @@ impl SettingsPage {
             opened,
             motions: HashMap::new(),
             gliding: None,
+            nav_target: None,
+            last_scroll_y: 0.0,
             fonts: mono_fonts(cx),
             tracks: HashMap::new(),
             dragging: None,
@@ -198,7 +204,11 @@ impl SettingsPage {
 
     /// Scrolls to section `ix`, gliding there when things may move.
     fn go_to(&mut self, ix: usize, cx: &mut Context<Self>) {
-        let Some(item) = self.scroll.bounds_for_item(ix) else { return };
+        self.nav_target = Some(ix);
+        let Some(item) = self.scroll.bounds_for_item(ix) else {
+            cx.notify();
+            return;
+        };
         let container = self.scroll.bounds();
         let off = f32::from(self.scroll.offset().y);
         let max = f32::from(self.scroll.max_offset().y);
@@ -219,12 +229,21 @@ impl SettingsPage {
         if count == 0 {
             return 0;
         }
+        if let Some(target) = self.nav_target
+            && self.gliding.is_some()
+        {
+            return target.min(count - 1);
+        }
         let max = f32::from(self.scroll.max_offset().y);
-        if max > 1. && f32::from(self.scroll.offset().y) <= -max + 2. {
+        let off_y = f32::from(self.scroll.offset().y);
+        if max > 1. && off_y <= -max + 8. {
             return count - 1;
         }
-        let top = self.scroll.bounds().top() + px(80.);
-        (0..count).rev().find(|&i| self.scroll.bounds_for_item(i).is_some_and(|b| b.top() <= top)).unwrap_or(0)
+        let top = self.scroll.bounds().top() + px(140.);
+        (0..count)
+            .rev()
+            .find(|&i| self.scroll.bounds_for_item(i).is_some_and(|b| b.top() <= top))
+            .unwrap_or(0)
     }
 
     // ---- sliders ---------------------------------------------------------------------------------------------------
@@ -482,7 +501,7 @@ impl SettingsPage {
         let prompt = |cmd: &'static str| {
             line_div()
                 .child(span("~\\code\\", t.dim_foreground))
-                .child(span("inalterm", a[6]))
+                .child(span("phantom", a[6]))
                 .child(span(" on ", t.dim_foreground))
                 .child(span("main", a[5]))
                 .child(span(" ❯ ", p.accent))
@@ -1042,6 +1061,8 @@ fn width_key(key: &'static str) -> &'static str {
         "theme" => "theme-w",
         "backdrop" => "backdrop-w",
         "animations" => "animations-w",
+        "visual-fx" => "visual-fx-w",
+        "padding" => "padding-w",
         "cursor" => "cursor-w",
         "scrollback" => "scrollback-w",
         "language" => "language-w",
@@ -1152,7 +1173,13 @@ impl Render for SettingsPage {
             self.scroll.set_offset(point(px(0.), px(m.value(now))));
             if !m.running(now) {
                 self.gliding = None;
+                self.nav_target = None;
             }
+        }
+        let scroll_y = f32::from(self.scroll.offset().y);
+        if (scroll_y - self.last_scroll_y).abs() > 0.5 {
+            self.last_scroll_y = scroll_y;
+            cx.notify();
         }
 
         // ---- look ----
@@ -1214,6 +1241,21 @@ impl Render for SettingsPage {
             |s, v| s.animations = v.into(),
             cx,
         );
+        let visual_fx = self.segmented(
+            "visual-fx",
+            &[("none", "Off"), ("glow", "Glow"), ("crt", "CRT"), ("cyber", "Cyber")],
+            &s.visual_effect,
+            |s, v| s.visual_effect = v.into(),
+            cx,
+        );
+        let padding = self.segmented(
+            "padding",
+            &[("6", "Compact"), ("12", "Normal"), ("18", "Comfort"), ("24", "Wide")],
+            &s.padding.to_string(),
+            |s, v| s.padding = v.parse().unwrap_or(12),
+            cx,
+        );
+        let ligatures = self.switch("ligatures", s.font_ligatures, |s| s.font_ligatures = !s.font_ligatures, cx);
 
         // ---- terminal ----
         let mut font_chips = Vec::new();
@@ -1285,12 +1327,15 @@ impl Render for SettingsPage {
             r(self, t!("Terminal opacity"), Some(t!("How much the terminal covers the backdrop")), opacity),
             r(self, t!("Accent"), Some(t!("Cursor, selection and highlights, over any theme")), accent),
             r(self, t!("Icon theme"), Some(t!("File tree icons")), icon_chips),
+            r(self, "Phantom Shader FX", Some("Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)"), visual_fx),
+            r(self, "Terminal padding", Some("Inner breathing room around the terminal grid"), padding),
             r(self, t!("Animations"), None, animations),
         ];
         let terminal_rows = vec![
             r(self, t!("Font"), None, font_chips),
             r(self, t!("Font size"), Some(t!("Ctrl+= and Ctrl+- change one terminal")), font_size),
             r(self, t!("Line height"), None, line_height),
+            r(self, "Font ligatures", Some("Render coding arrows and operators like =>, !=, ->"), ligatures),
             r(self, t!("Cursor"), None, cursor),
             r(self, t!("Blinking cursor"), None, blink),
             r(self, t!("Copy on select"), None, copy_on_select),
@@ -1358,6 +1403,8 @@ impl Render for SettingsPage {
                 div().id(id).text_xs().text_color(p.text_tertiary).cursor_pointer().hover(|s| s.text_color(p.accent)).child(label).on_click(move |_, _, cx| {
                     if folder {
                         let _ = std::fs::create_dir_all(&path);
+                    } else if !path.exists() {
+                        let _ = Settings::get(cx).save();
                     }
                     cx.open_with_system(&path)
                 })
@@ -1436,6 +1483,7 @@ impl Render for SettingsPage {
                     .track_scroll(&self.scroll)
                     .on_scroll(cx.listener(|this, _, _, cx| {
                         this.gliding = None;
+                        this.nav_target = None;
                         cx.notify();
                     }))
                     .children(sections)

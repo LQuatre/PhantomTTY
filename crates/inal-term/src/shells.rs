@@ -194,7 +194,7 @@ pub(crate) fn launch_command(profile: &ShellProfile, cwd: Option<&std::path::Pat
     let mut env: Vec<(String, String)> = vec![
         ("TERM".into(), "xterm-256color".into()),
         ("COLORTERM".into(), "truecolor".into()),
-        ("TERM_PROGRAM".into(), "inalterm".into()),
+        ("TERM_PROGRAM".into(), "phantom".into()),
         ("TERM_PROGRAM_VERSION".into(), env!("CARGO_PKG_VERSION").into()),
     ];
     let runs_command = |args: &[String]| {

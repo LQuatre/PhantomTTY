@@ -107,9 +107,9 @@ impl Card {
     fn builtin() -> Self {
         Card {
             id: BUILTIN_ID.into(),
-            name: "Inal".into(),
-            author: "inalterm".into(),
-            description: t!("inalterm's own night and day themes. Always here, even offline.").into(),
+            name: "Phantom".into(),
+            author: "Phantom".into(),
+            description: "Phantom's built-in Obsidian and Frost themes. Always available offline.".into(),
             version: env!("CARGO_PKG_VERSION").into(),
             downloads: None,
             themes: true,

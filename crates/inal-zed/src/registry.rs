@@ -93,7 +93,7 @@ pub fn merge(lists: impl IntoIterator<Item = Vec<CatalogEntry>>) -> Vec<CatalogE
 
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
-        .user_agent(format!("inalterm/{}", env!("CARGO_PKG_VERSION")))
+        .user_agent(format!("phantom/{}", env!("CARGO_PKG_VERSION")))
         .timeout_connect(Some(Duration::from_secs(10)))
         .timeout_global(Some(Duration::from_secs(120)))
         .build()

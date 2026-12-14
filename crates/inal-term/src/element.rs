@@ -65,6 +65,7 @@ pub(crate) struct Frame {
     pub ime: Option<(String, Point<Pixels>)>,
     pub scrollbar: Option<(Bounds<Pixels>, Hsla)>,
     pub bell: f32,
+    pub visual_effect: u8,
     pub foreground: Hsla,
     pub background: Hsla,
     pub mouse_cursor: CursorStyle,
@@ -327,6 +328,22 @@ fn paint_frame(f: &Frame, window: &mut Window, cx: &mut App) {
     if f.bell > 0.0 {
         window.paint_quad(fill(f.bounds, Hsla { a: 0.07 * f.bell, ..f.foreground }));
     }
+
+    // CRT Scanlines overlay (Ghostty shader style: 0 MB extra RAM, painted directly via GPU quads every 3 device pixels)
+    if (f.visual_effect & 2) != 0 {
+        let step = (3.0 / f.scale).max(1.5);
+        let h_line = (1.0 / f.scale).max(0.75);
+        let mut y = f32::from(f.bounds.top());
+        let bottom = f32::from(f.bounds.bottom());
+        let scan_col = Hsla { h: 0.0, s: 0.0, l: 0.0, a: 0.14 };
+        while y < bottom {
+            window.paint_quad(fill(
+                Bounds { origin: point(f.bounds.left(), px(y)), size: size(f.bounds.size.width, px(h_line)) },
+                scan_col,
+            ));
+            y += step;
+        }
+    }
 }
 
 fn paint_cursor(f: &Frame, c: &CursorPaint, light: f32, window: &mut Window, cx: &mut App) {
@@ -335,6 +352,17 @@ fn paint_cursor(f: &Frame, c: &CursorPaint, light: f32, window: &mut Window, cx:
     }
     let color = Hsla { a: c.color.a * c.alpha, ..c.color };
     let b = c.bounds;
+    // Neon Cursor Glow (Ghostty cursor-glow shader style: soft concentric GPU halo around the cursor)
+    if (f.visual_effect & 1) != 0 {
+        for (pad, alpha_mul, radius) in [(8.0, 0.08, 9.0), (4.0, 0.16, 5.5), (1.5, 0.28, 3.0)] {
+            let glow_b = Bounds {
+                origin: point(b.origin.x - px(pad), b.origin.y - px(pad * 0.7)),
+                size: size(b.size.width + px(pad * 2.0), b.size.height + px(pad * 1.4)),
+            };
+            let glow_c = Hsla { a: (c.color.a * c.alpha * alpha_mul).clamp(0.0, 1.0), ..c.color };
+            window.paint_quad(quad(glow_b, px(radius), glow_c, px(0.0), transparent_black(), BorderStyle::default()));
+        }
+    }
     let thin = px(snap((light * 2.0).max(2.0), f.scale));
     match c.kind {
         CursorKind::Block => {

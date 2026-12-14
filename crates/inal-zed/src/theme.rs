@@ -234,6 +234,77 @@ impl ZedTheme {
     }
 }
 
+/// Reads a Ghostty plain-text theme (`background = #rrggbb`, `foreground = #rrggbb`, `palette = N=#rrggbb`) into a `ThemeFamily`.
+pub fn parse_ghostty_theme(name: &str, text: &str) -> Result<ThemeFamily, String> {
+    let mut colors = HashMap::new();
+    let mut cursor_col = None;
+    let mut sel_col = None;
+    let ansi_keys = [
+        "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+        "bright_black", "bright_red", "bright_green", "bright_yellow", "bright_blue", "bright_magenta", "bright_cyan", "bright_white",
+    ];
+    for raw in text.lines() {
+        let line = raw.split('#').next().filter(|_| !raw.trim_start().starts_with('#')).unwrap_or("");
+        // keep hex '#' in values by splitting on first '=' instead
+        let trimmed = raw.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        let _ = line;
+        let Some((k, v)) = trimmed.split_once('=') else { continue };
+        let (k, v) = (k.trim(), v.trim());
+        match k {
+            "background" => {
+                if let Some(c) = parse_color(v) {
+                    colors.insert("background".into(), c);
+                    colors.insert("editor.background".into(), c);
+                    colors.insert("terminal.background".into(), c);
+                    colors.insert("panel.background".into(), c);
+                    colors.insert("title_bar.background".into(), c);
+                    colors.insert("status_bar.background".into(), c);
+                    colors.insert("tab_bar.background".into(), c);
+                }
+            }
+            "foreground" => {
+                if let Some(c) = parse_color(v) {
+                    colors.insert("text".into(), c);
+                    colors.insert("terminal.foreground".into(), c);
+                }
+            }
+            "cursor-color" => cursor_col = parse_color(v),
+            "selection-background" => sel_col = parse_color(v).map(|c| fade(opaque(c), 0.55)),
+            "palette" => {
+                if let Some((idx_s, hex_s)) = v.split_once('=')
+                    && let Ok(idx) = idx_s.trim().parse::<usize>()
+                    && idx < 16
+                    && let Some(c) = parse_color(hex_s.trim())
+                {
+                    colors.insert(format!("terminal.ansi.{}", ansi_keys[idx]), c);
+                }
+            }
+            _ => {}
+        }
+    }
+    if !colors.contains_key("terminal.background") && !colors.contains_key("terminal.foreground") {
+        return Err("not a valid Ghostty theme".into());
+    }
+    let dark = colors.get("background").map(|c| luminance(*c) < 0.5).unwrap_or(true);
+    let accent = cursor_col.or_else(|| colors.get("terminal.ansi.cyan").copied());
+    if let Some(a) = accent {
+        colors.insert("text.accent".into(), a);
+        colors.insert("icon.accent".into(), a);
+        colors.insert("border.focused".into(), a);
+    }
+    let players = vec![Player { cursor: accent, background: accent, selection: sel_col }];
+    let accents = accent.into_iter().collect();
+    let title = format!("Ghostty · {name}");
+    Ok(ThemeFamily {
+        name: title.clone(),
+        author: "Ghostty".into(),
+        themes: vec![ZedTheme { name: title, dark, colors, players, accents }],
+    })
+}
+
 /// inalterm's own themes, so the picker is never empty offline.
 pub const BUILTIN_JSON: &str = include_str!("../themes/inal.json");
 
@@ -364,7 +435,7 @@ mod tests {
     fn builtins_parse() {
         let f = parse_family(BUILTIN_JSON.as_bytes()).unwrap();
         let names: Vec<_> = f.themes.iter().map(|t| t.name.as_str()).collect();
-        assert_eq!(names, ["Inal Night", "Inal Day"]);
+        assert_eq!(names, ["Phantom Obsidian", "Phantom Frost"]);
         assert!(f.themes[0].dark && !f.themes[1].dark);
         for t in &f.themes {
             let o = t.to_override();
