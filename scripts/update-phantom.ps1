@@ -89,6 +89,9 @@ try {
     $setup = Join-Path $outDir "Phantom-win-Setup.exe"
     Copy-Item $setup (Join-Path $env:USERPROFILE "Downloads\Phantom-win-Setup.exe") -Force
 
+    # Push merged branch to LQuatre/PhantomTTY if credentials are cached
+    git push origin main 2>&1 | Out-Null
+
     # Wait briefly if Phantom is running? Only install silently if no Phantom window is currently active,
     # otherwise leave Setup.exe ready and retry next run so we never kill the user's open shells.
     if (-not (Get-Process -Name "phantom" -ErrorAction SilentlyContinue)) {

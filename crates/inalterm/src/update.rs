@@ -14,7 +14,7 @@ use std::time::Duration;
 use velopack::sources::{FileSource, GithubSource};
 use velopack::{UpdateCheck, UpdateManager, VelopackApp};
 
-const REPO: &str = "https://github.com/gelenmedya/inalterm";
+const REPO: &str = "https://github.com/LQuatre/PhantomTTY";
 /// The first check waits until the window is up and the shell has started.
 const FIRST_CHECK: Duration = Duration::from_secs(30);
 const EVERY: Duration = Duration::from_secs(12 * 60 * 60);
