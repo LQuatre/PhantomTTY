@@ -5,10 +5,13 @@ use std::path::PathBuf;
 
 /// The data folder. Not created here: writers create it when they first save.
 pub fn data_dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("INALTERM_CONFIG_DIR").filter(|d| !d.is_empty()) {
+    if let Some(d) = std::env::var_os("PHANTOM_CONFIG_DIR")
+        .or_else(|| std::env::var_os("INALTERM_CONFIG_DIR"))
+        .filter(|d| !d.is_empty())
+    {
         return PathBuf::from(d);
     }
-    dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("inalterm")
+    dirs::config_dir().unwrap_or_else(std::env::temp_dir).join("phantom")
 }
 
 /// `settings.toml`: what the user chose (see `settings::Settings`).

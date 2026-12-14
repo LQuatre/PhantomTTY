@@ -482,7 +482,7 @@ impl SettingsPage {
         let prompt = |cmd: &'static str| {
             line_div()
                 .child(span("~\\code\\", t.dim_foreground))
-                .child(span("inalterm", a[6]))
+                .child(span("phantom", a[6]))
                 .child(span(" on ", t.dim_foreground))
                 .child(span("main", a[5]))
                 .child(span(" ❯ ", p.accent))
@@ -1042,6 +1042,8 @@ fn width_key(key: &'static str) -> &'static str {
         "theme" => "theme-w",
         "backdrop" => "backdrop-w",
         "animations" => "animations-w",
+        "visual-fx" => "visual-fx-w",
+        "padding" => "padding-w",
         "cursor" => "cursor-w",
         "scrollback" => "scrollback-w",
         "language" => "language-w",
@@ -1214,6 +1216,21 @@ impl Render for SettingsPage {
             |s, v| s.animations = v.into(),
             cx,
         );
+        let visual_fx = self.segmented(
+            "visual-fx",
+            &[("none", "Off"), ("glow", "Glow"), ("crt", "CRT"), ("cyber", "Cyber")],
+            &s.visual_effect,
+            |s, v| s.visual_effect = v.into(),
+            cx,
+        );
+        let padding = self.segmented(
+            "padding",
+            &[("6", "Compact"), ("12", "Normal"), ("18", "Comfort"), ("24", "Wide")],
+            &s.padding.to_string(),
+            |s, v| s.padding = v.parse().unwrap_or(12),
+            cx,
+        );
+        let ligatures = self.switch("ligatures", s.font_ligatures, |s| s.font_ligatures = !s.font_ligatures, cx);
 
         // ---- terminal ----
         let mut font_chips = Vec::new();
@@ -1285,12 +1302,15 @@ impl Render for SettingsPage {
             r(self, t!("Terminal opacity"), Some(t!("How much the terminal covers the backdrop")), opacity),
             r(self, t!("Accent"), Some(t!("Cursor, selection and highlights, over any theme")), accent),
             r(self, t!("Icon theme"), Some(t!("File tree icons")), icon_chips),
+            r(self, "Phantom Shader FX", Some("Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)"), visual_fx),
+            r(self, "Terminal padding", Some("Inner breathing room around the terminal grid"), padding),
             r(self, t!("Animations"), None, animations),
         ];
         let terminal_rows = vec![
             r(self, t!("Font"), None, font_chips),
             r(self, t!("Font size"), Some(t!("Ctrl+= and Ctrl+- change one terminal")), font_size),
             r(self, t!("Line height"), None, line_height),
+            r(self, "Font ligatures", Some("Render coding arrows and operators like =>, !=, ->"), ligatures),
             r(self, t!("Cursor"), None, cursor),
             r(self, t!("Blinking cursor"), None, blink),
             r(self, t!("Copy on select"), None, copy_on_select),
@@ -1358,6 +1378,8 @@ impl Render for SettingsPage {
                 div().id(id).text_xs().text_color(p.text_tertiary).cursor_pointer().hover(|s| s.text_color(p.accent)).child(label).on_click(move |_, _, cx| {
                     if folder {
                         let _ = std::fs::create_dir_all(&path);
+                    } else if !path.exists() {
+                        let _ = Settings::get(cx).save();
                     }
                     cx.open_with_system(&path)
                 })

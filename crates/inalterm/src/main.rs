@@ -136,7 +136,7 @@ pub fn open_main_window(start: app::Start, cx: &mut App) {
     let options = WindowOptions {
         window_bounds: Some(window_bounds),
         window_min_size: Some(size(px(state::MIN_WIDTH), px(state::MIN_HEIGHT))),
-        titlebar: base.titlebar.map(|t| TitlebarOptions { title: Some("inalterm".into()), ..t }),
+        titlebar: base.titlebar.map(|t| TitlebarOptions { title: Some("Phantom".into()), ..t }),
         window_background: inal_ui::Theme::get(cx).look.material,
         ..base
     };

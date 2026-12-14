@@ -287,6 +287,29 @@ impl Workspace {
         self.open_terminal(shell, None, window, cx);
     }
 
+    fn open_wsl_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let wsl_id = shells::list(cx)
+            .iter()
+            .find(|s| s.id.eq_ignore_ascii_case("wsl:Ubuntu") || s.id.starts_with("wsl:Ubuntu"))
+            .or_else(|| shells::list(cx).iter().find(|s| s.id.starts_with("wsl")))
+            .map(|s| s.id.clone())
+            .unwrap_or_else(|| "wsl:Ubuntu".into());
+        self.open_shell(&wsl_id, window, cx);
+    }
+
+    fn cycle_visual_effect(&mut self, cx: &mut Context<Self>) {
+        Settings::update(cx, |s| {
+            s.visual_effect = match s.visual_effect.as_str() {
+                "none" => "glow",
+                "glow" => "crt",
+                "crt" => "cyber",
+                _ => "none",
+            }
+            .into();
+        });
+        cx.notify();
+    }
+
     fn split(&mut self, dir: SplitDirection, window: &mut Window, cx: &mut Context<Self>) {
         // a split runs the same shell as the terminal it splits, in its folder
         let shell = self.active_terminal(cx).and_then(|t| t.read(cx).shell().cloned());
@@ -373,8 +396,8 @@ impl Workspace {
             _ => None,
         };
         let title = match mark {
-            Some(m) => format!("{m} {} — inalterm", t.title()),
-            None => format!("{} — inalterm", t.title()),
+            Some(m) => format!("{m} {} — Phantom", t.title()),
+            None => format!("{} — Phantom", t.title()),
         };
         if title != self.title_shown {
             window.set_window_title(&title);
@@ -937,8 +960,16 @@ impl Workspace {
                                         ))),
                                 ),
                         )
-                        // the wordmark's viewBox is 4010 x 780 font units: 12 px high
-                        .when(bar_w >= 560., |d| d.child(svg().path(LOGO_WORDMARK).w(px(61.7)).h(px(12.)).flex_none().text_color(p.text))),
+                        // Custom "PHANTOM" wordmark rendered in the UI font next to the animated mark
+                        .when(bar_w >= 560., |d| {
+                            d.child(
+                                div()
+                                    .text_xs()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(p.text)
+                                    .child("Phantom"),
+                            )
+                        }),
                 )
                 .child(self.breadcrumb(cwd.as_deref(), shell.as_ref(), cx))
                 .child(
@@ -949,6 +980,12 @@ impl Workspace {
                         .gap(px(2.))
                         .child(split_button)
                         .child(div().w(px(6.)))
+                        .when(bar_w >= 620., |d| d.child(
+                            icon_button("new-wsl", IconName::Server)
+                                .tooltip("New WSL Ubuntu tab")
+                                .keys(hints::NEW_WSL)
+                                .on_click(cx.listener(|this, _, window, cx| this.open_wsl_tab(window, cx))),
+                        ))
                         .when(bar_w >= 440., |d| d.child(
                             icon_button("split-right", names::SPLIT_RIGHT)
                                 .tooltip(t!("Split right"))
@@ -1274,6 +1311,8 @@ fn command_rows(cx: &App) -> Vec<Row> {
     let a = |a: Box<dyn Action>| Cmd::Action(a);
     let mut rows = vec![
         Row::new(t!("New tab"), names::NEW_TERMINAL, a(Box::new(keys::NewTab))).keys(hints::NEW_TAB).keywords("new terminal tab"),
+        Row::new("New WSL Ubuntu tab", IconName::Server, a(Box::new(keys::NewWslTab))).keys(hints::NEW_WSL).keywords("wsl ubuntu linux bash"),
+        Row::new("Cycle Ghostty visual shader (None / Glow / CRT / Cyber)", IconName::Palette, a(Box::new(keys::CycleVisualEffect))).keys(hints::CYCLE_FX).keywords("shader crt scanlines neon glow ghostty"),
         Row::new(t!("New tab with…"), IconName::SquareTerminal, Cmd::Open(Mode::Shells)).keywords("shell profile powershell cmd bash wsl"),
     ];
     for s in shells::list(cx) {
@@ -1379,6 +1418,8 @@ impl Render for Workspace {
             .font_family(ui_font)
             .text_color(p.text)
             .on_action(cx.listener(|this, _: &keys::NewTab, window, cx| this.open_terminal(None, None, window, cx)))
+            .on_action(cx.listener(|this, _: &keys::NewWslTab, window, cx| this.open_wsl_tab(window, cx)))
+            .on_action(cx.listener(|this, _: &keys::CycleVisualEffect, _, cx| this.cycle_visual_effect(cx)))
             .on_action(cx.listener(|this, _: &keys::ClosePane, window, cx| this.panes.update(cx, |p, cx| p.close_active(window, cx))))
             .on_action(cx.listener(|this, _: &keys::CloseSplit, window, cx| this.panes.update(cx, |p, cx| p.close_active_pane(window, cx))))
             .on_action(cx.listener(|this, _: &keys::SplitRight, window, cx| this.split(SplitDirection::Right, window, cx)))
@@ -1391,6 +1432,15 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::FocusDown, window, cx| this.focus_or_pass(SplitDirection::Down, window, cx)))
             .on_action(cx.listener(|this, _: &keys::NextTab, window, cx| this.panes.update(cx, |p, cx| p.activate_next_tab(window, cx))))
             .on_action(cx.listener(|this, _: &keys::PrevTab, window, cx| this.panes.update(cx, |p, cx| p.activate_prev_tab(window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab1, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(0, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab2, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(1, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab3, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(2, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab4, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(3, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab5, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(4, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab6, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(5, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab7, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(6, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab8, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(7, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab9, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(8, window, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabLeft, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(-1, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabRight, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(1, cx))))
             .on_action(cx.listener(|this, _: &keys::ToggleZoom, _, cx| this.panes.update(cx, |p, cx| p.toggle_zoom(cx))))

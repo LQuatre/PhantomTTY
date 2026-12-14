@@ -804,6 +804,7 @@ impl PaneGroup {
         self.focus_active(window, cx);
         if !same {
             self.changed(cx);
+            window.refresh();
         }
     }
 
@@ -1177,6 +1178,7 @@ impl PaneGroup {
         let show_bar = !(self.hide_single_tab_bar && self.panes[idx].live_count() <= 1);
         let bar = if show_bar { Some(self.render_tab_bar(idx, f, is_active, window, cx)) } else { None };
         let p = &self.panes[idx];
+        let active_item_id = p.active.map(|a| a.0).unwrap_or(0);
         let view = p.active_tab().and_then(|t| t.item.as_ref()).map(|i| i.view());
         let opacity = if self.zoom_pane.is_some_and(|z| z != id) { f.unzoomed_opacity } else { 1.0 };
         let content = div()
@@ -1185,7 +1187,14 @@ impl PaneGroup {
             .flex_1()
             .min_h_0()
             .w_full()
-            .when_some(view, |d, v| d.child(v.cached(StyleRefinement::default().size_full())))
+            .when_some(view, |d, v| {
+                d.child(
+                    div()
+                        .id(("pane-active-view", active_item_id))
+                        .size_full()
+                        .child(v),
+                )
+            })
             .on_drag_move::<DraggedTab>(cx.listener(move |this, e: &DragMoveEvent<DraggedTab>, _, cx| {
                 this.drag_over_content(id, e, cx)
             }))
@@ -1410,6 +1419,7 @@ impl PaneGroup {
                 .pl(px(10.))
                 .pr(px(4.))
                 .rounded(px(7.))
+                .cursor_pointer()
                 .overflow_hidden()
                 .text_size(px(LABEL))
                 .text_color(fg)
@@ -1446,7 +1456,10 @@ impl PaneGroup {
                     )
                     .on_mouse_down(
                         MouseButton::Left,
-                        cx.listener(move |this, _, window, cx| this.select_tab(id, item, window, cx)),
+                        cx.listener(move |this, _, window, cx| {
+                            cx.stop_propagation();
+                            this.select_tab(id, item, window, cx);
+                        }),
                     )
                     .on_mouse_down(
                         MouseButton::Middle,

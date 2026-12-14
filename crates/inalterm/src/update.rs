@@ -65,7 +65,7 @@ fn only_inalterm_running() -> bool {
     use windows::Win32::System::Threading::CreateMutexW;
     use windows::core::w;
     // SAFETY: a named mutex with default security; the handle is kept open until the process ends
-    match unsafe { CreateMutexW(None, false, w!("Local\\inalterm.running")) } {
+    match unsafe { CreateMutexW(None, false, w!("Local\\phantom.running")) } {
         Ok(_handle) => (unsafe { GetLastError() }) != ERROR_ALREADY_EXISTS,
         Err(_) => false,
     }
