@@ -1,0 +1,146 @@
+name: Sync Upstream inalterm & Release PhantomTTY
+
+on:
+  schedule:
+    # Check upstream gelenmedya/inalterm every 6 hours for priority updates & releases
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: "Force building & publishing a release even if no new upstream release exists"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Check & Merge Upstream inalterm
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      version: ${{ steps.check.outputs.version }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check upstream releases & merge
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          # If triggered directly by a pushed tag v*, build that tag right away
+          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VER="${TAG#v}"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "version=$VER" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git config user.name "phantom-bot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream https://github.com/gelenmedya/inalterm.git || true
+          git fetch upstream --tags
+
+          LATEST_TAG=$(curl -fsSL https://api.github.com/repos/gelenmedya/inalterm/releases/latest | jq -r '.tag_name // empty')
+          if [[ -z "$LATEST_TAG" ]]; then
+            echo "No upstream release found."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Latest upstream inalterm release: $LATEST_TAG"
+
+          # Check if we already published this tag on LQuatre/PhantomTTY
+          ALREADY_PUBLISHED=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/tags/${LATEST_TAG}")
+
+          if [[ "$ALREADY_PUBLISHED" == "200" && "${{ inputs.force_release }}" != "true" ]]; then
+            echo "Release $LATEST_TAG is already published on ${{ github.repository }}."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Merge upstream tag if not already an ancestor, keeping Phantom's identity on conflict (-X ours)
+          if ! git merge-base --is-ancestor "$LATEST_TAG" HEAD; then
+            echo "Merging upstream $LATEST_TAG into main..."
+            git merge "$LATEST_TAG" --no-edit -X ours
+            git push origin main
+          fi
+
+          # Move/push tag on our repo
+          git tag -f "$LATEST_TAG" HEAD
+          git push origin "$LATEST_TAG" --force
+
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+          echo "tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${LATEST_TAG#v}" >> "$GITHUB_OUTPUT"
+
+  build-and-release:
+    name: Build & Publish PhantomTTY (Windows x64)
+    needs: sync
+    if: needs.sync.outputs.should_release == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sync.outputs.tag }}
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust build cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build Phantom Release
+        run: cargo build --release --locked -p inalterm
+
+      - name: Stage release binaries
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force publish | Out-Null
+          Copy-Item target/release/phantom.exe, target/release/conpty.dll, target/release/OpenConsole.exe, LICENSE publish
+
+      - name: Install Velopack (vpk)
+        run: dotnet tool install -g vpk --version 1.2.161
+
+      - name: Download previous release (for delta updates)
+        continue-on-error: true
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pack PhantomTTY with Velopack
+        run: >
+          vpk pack
+          -u Phantom
+          -v ${{ needs.sync.outputs.version }}
+          -r win-x64
+          -p publish
+          -e phantom.exe
+          --packTitle "Phantom"
+          --packAuthors "LQuatre"
+          -i crates/inalterm/assets/inalterm.ico
+
+      - name: Upload & Publish GitHub Release
+        run: >
+          vpk upload github
+          --repoUrl https://github.com/${{ github.repository }}
+          --token ${{ secrets.GITHUB_TOKEN }}
+          --publish
+          --merge
+          --releaseName "PhantomTTY ${{ needs.sync.outputs.version }}"
+          --tag ${{ needs.sync.outputs.tag }}
