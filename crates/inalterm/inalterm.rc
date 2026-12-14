@@ -13,12 +13,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "inalterm"
-      VALUE "ProductName", "inalterm"
+      VALUE "FileDescription", "Phantom"
+      VALUE "ProductName", "Phantom"
       VALUE "FileVersion", "0.1.0"
       VALUE "ProductVersion", "0.1.0"
-      VALUE "OriginalFilename", "inalterm.exe"
-      VALUE "InternalName", "inalterm"
+      VALUE "OriginalFilename", "phantom.exe"
+      VALUE "InternalName", "phantom"
       VALUE "LegalCopyright", "MIT License"
     END
   END

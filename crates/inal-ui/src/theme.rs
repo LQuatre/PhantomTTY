@@ -103,6 +103,7 @@ pub struct Fonts {
     pub mono_size: f32,
     /// Line height as a multiple of `mono_size`.
     pub line_height: f32,
+    pub ligatures: bool,
 }
 
 /// The alpha of `window_bg` and `content_bg` over HyperGlass for rustyfiles' "surface wash" (0..=100), as its
@@ -144,6 +145,7 @@ impl Fonts {
             mono_fallbacks: fallbacks,
             mono_size: s.font_size,
             line_height: s.line_height,
+            ligatures: s.font_ligatures,
         }
     }
 
@@ -151,8 +153,7 @@ impl Fonts {
     pub fn mono(&self, weight: FontWeight, style: FontStyle) -> Font {
         Font {
             family: self.mono_family.clone(),
-            // no ligatures in a terminal: `!=` must stay two cells
-            features: FontFeatures::disable_ligatures(),
+            features: if self.ligatures { FontFeatures::default() } else { FontFeatures::disable_ligatures() },
             fallbacks: Some(FontFallbacks::from_fonts(self.mono_fallbacks.clone())),
             weight,
             style,
