@@ -2,6 +2,7 @@
 
 //! inalterm: a terminal built with GPUI, an add-on of rustyfiles.
 
+mod ai;
 mod app;
 mod args;
 mod glass;
@@ -81,6 +82,8 @@ fn main() {
         inal_ui::theme::init(&first, look::is_dark(cx.window_appearance()), cx);
         inal_zed::init(cx);
         shells::init(cx);
+        ai::init(cx);
+        update::init(cx);
         keys::bind_keys(cx);
         palette::bind_keys(cx);
         cx.on_action(|_: &keys::Quit, cx| cx.quit());
@@ -103,7 +106,6 @@ fn main() {
 
         open_main_window(start, cx);
         cx.activate(true);
-        update::check_in_background();
     });
 }
 

@@ -79,6 +79,9 @@ pub struct Workspace {
     /// When the taskbar button was last flashed for a terminal (at most every few seconds).
     last_flash: Option<Instant>,
     save_task: Option<Task<()>>,
+    /// Async Git branch & dirty status for the active terminal's folder.
+    git_info: Option<(PathBuf, Option<crate::ai::GitInfo>)>,
+    git_task: Option<Task<()>>,
     focus_handle: FocusHandle,
     _subs: Vec<Subscription>,
 }
@@ -160,6 +163,8 @@ impl Workspace {
             cx.notify();
         }));
         subs.push(cx.observe_global::<shells::Shells>(|_, cx| cx.notify()));
+        subs.push(cx.observe_global::<crate::ai::AiAgents>(|_, cx| cx.notify()));
+        subs.push(cx.observe_global::<crate::update::UpdateStatus>(|_, cx| cx.notify()));
         subs.push(cx.observe_window_appearance(window, |_, window, cx| {
             Theme::set_system_dark(inal_ui::look::is_dark(window.appearance()), cx);
         }));
@@ -205,6 +210,8 @@ impl Workspace {
             glass_look: None,
             last_flash: None,
             save_task: None,
+            git_info: None,
+            git_task: None,
             focus_handle: cx.focus_handle(),
             _subs: subs,
         };
@@ -297,6 +304,63 @@ impl Workspace {
         self.open_shell(&wsl_id, window, cx);
     }
 
+    fn launch_ai_agent(&mut self, command: &str, split_right: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let shell = self.active_terminal(cx).and_then(|t| t.read(cx).shell().cloned());
+        let item = self.new_terminal(shell, None, window, cx);
+        if split_right {
+            self.panes.update(cx, |p, cx| p.split(SplitDirection::Right, item, window, cx));
+        } else {
+            self.panes.update(cx, |p, cx| p.add_tab(item, window, cx));
+        }
+        let line = format!("{command}\r");
+        if let Some(t) = self.active_terminal(cx) {
+            let weak = t.downgrade();
+            // Brief settle delay so PowerShell/bash prompt is ready to receive the agent command
+            cx.spawn(async move |_, cx| {
+                cx.background_executor().timer(Duration::from_millis(650)).await;
+                let _ = weak.update(cx, |t, cx| t.send_text(&line, cx));
+            })
+            .detach();
+        }
+    }
+
+    fn open_ai_workspace(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.state.sidebar_open {
+            self.state.sidebar_open = true;
+            self.state.save();
+        }
+        let agent = crate::ai::preferred_agent(cx);
+        self.launch_ai_agent(agent, true, window, cx);
+        cx.notify();
+    }
+
+    fn send_snippet(&mut self, text: &str, run: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(t) = self.active_terminal(cx) else { return };
+        let payload = if run { format!("{text}\r") } else { text.to_string() };
+        let handle = t.read(cx).focus_handle(cx);
+        handle.focus(window, cx);
+        t.update(cx, |t, cx| t.send_text(&payload, cx));
+    }
+
+    fn refresh_git_info(&mut self, cwd: Option<PathBuf>, cx: &mut Context<Self>) {
+        let Some(dir) = cwd else {
+            self.git_info = None;
+            self.git_task = None;
+            return;
+        };
+        if self.git_info.as_ref().is_some_and(|(p, _)| p == &dir) {
+            return;
+        }
+        let dir_bg = dir.clone();
+        self.git_task = Some(cx.spawn(async move |this, cx| {
+            let info = cx.background_executor().spawn(async move { crate::ai::read_git_info(&dir_bg) }).await;
+            let _ = this.update(cx, |this, cx| {
+                this.git_info = Some((dir, info));
+                cx.notify();
+            });
+        }));
+    }
+
     fn cycle_visual_effect(&mut self, cx: &mut Context<Self>) {
         Settings::update(cx, |s| {
             s.visual_effect = match s.visual_effect.as_str() {
@@ -377,7 +441,11 @@ impl Workspace {
         let changed = self.current.as_ref().and_then(|w| w.upgrade()).is_none_or(|c| c != term);
         self.current = Some(term.downgrade());
         if changed && let Some(cwd) = term.read(cx).cwd() {
-            self.tree.update(cx, |tree, cx| tree.follow_cwd(cwd, cx));
+            self.tree.update(cx, |tree, cx| tree.follow_cwd(cwd.clone(), cx));
+            self.refresh_git_info(Some(cwd), cx);
+        } else if self.git_info.is_none() {
+            let cwd = term.read(cx).cwd();
+            self.refresh_git_info(cwd, cx);
         }
         self.refresh_title(window, cx);
     }
@@ -477,7 +545,9 @@ impl Workspace {
                 self.save_soon(cx);
                 if is_active {
                     let cwd = cwd.clone();
-                    self.tree.update(cx, |tree, cx| tree.follow_cwd(cwd, cx));
+                    self.tree.update(cx, |tree, cx| tree.follow_cwd(cwd.clone(), cx));
+                    self.git_info = None; // force refresh on cwd change
+                    self.refresh_git_info(Some(cwd), cx);
                 }
                 cx.notify();
             }
@@ -489,6 +559,9 @@ impl Workspace {
                 }
                 if !window_active {
                     self.flash(window);
+                    if Settings::get(cx).ai_notify_sound {
+                        crate::ai::play_notify_sound();
+                    }
                 }
                 cx.notify();
             }
@@ -498,6 +571,9 @@ impl Workspace {
                 let wants_look = matches!(term.read(cx).activity(), Some(Activity::Waiting | Activity::Done { fade: 1.0 } | Activity::Error { fade: 1.0 }));
                 if wants_look && !window.is_window_active() {
                     self.flash(window);
+                    if Settings::get(cx).ai_notify_sound {
+                        crate::ai::play_notify_sound();
+                    }
                 }
                 if is_active {
                     self.refresh_title(window, cx);
@@ -659,6 +735,8 @@ impl Workspace {
             Cmd::Theme(name) => inal_zed::apply_theme(&name, cx),
             Cmd::IconTheme(name) => inal_zed::apply_icon_theme(&name, cx),
             Cmd::Open(mode) => self.toggle_palette(mode, window, cx),
+            Cmd::LaunchAgent(cmd) => self.launch_ai_agent(&cmd, true, window, cx),
+            Cmd::SendSnippet(text, run) => self.send_snippet(&text, run, window, cx),
         }
     }
 
@@ -700,6 +778,39 @@ fn palette_rows(mode: Mode, cx: &App) -> Vec<Row> {
                     rows.push(r);
                 }
                 rows.push(Row::new(t!("Browse more icon themes…"), IconName::Puzzle, Cmd::Action(Box::new(keys::OpenExtensions))).keywords("extensions install"));
+                rows
+            }
+            Mode::AiAgents => {
+                let mut rows: Vec<Row> = crate::ai::agents(cx)
+                    .iter()
+                    .map(|a| {
+                        let mut r = Row::new(a.name, IconName::Sparkles, Cmd::LaunchAgent(a.command.to_string()))
+                            .keywords(&format!("ai agent {} {}", a.id, a.command));
+                        r.note = Some(if a.installed { "installed".into() } else { "not in PATH".into() });
+                        r
+                    })
+                    .collect();
+                rows.push(
+                    Row::new("AI Split Workspace (File tree + Preferred Agent)", IconName::Columns2, Cmd::Action(Box::new(keys::AiWorkspace)))
+                        .keys(hints::AI_WORKSPACE)
+                        .keywords("ai split workspace sidebar agent"),
+                );
+                rows
+            }
+            Mode::Snippets => {
+                let mut rows: Vec<Row> = crate::ai::load_snippets()
+                    .into_iter()
+                    .map(|s| {
+                        let mut r = Row::new(s.name, if s.run { IconName::SquareTerminal } else { IconName::Sparkles }, Cmd::SendSnippet(s.text, s.run))
+                            .keywords(&s.keywords);
+                        r.note = Some(if s.run { "run".into() } else { "paste".into() });
+                        r
+                    })
+                    .collect();
+                rows.push(
+                    Row::new("Edit snippets.toml in Settings", IconName::FileText, Cmd::Action(Box::new(keys::OpenSettings)))
+                        .keywords("snippets edit toml config"),
+                );
                 rows
             }
         }
@@ -906,6 +1017,95 @@ impl Workspace {
                     })),
             );
 
+        let update_state = cx.try_global::<crate::update::UpdateStatus>().map(|u| u.state.clone()).unwrap_or_default();
+        let update_pill: Option<AnyElement> = match update_state {
+            crate::update::UpdateState::Ready(ver) => Some(
+                div()
+                    .id("update-now")
+                    .occlude()
+                    .h(px(24.))
+                    .px(px(9.))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(5.))
+                    .rounded(px(999.))
+                    .bg(Hsla { a: 0.22, ..p.accent })
+                    .border_1()
+                    .border_color(p.accent)
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(p.text)
+                    .cursor_pointer()
+                    .hover(|s| s.bg(Hsla { a: 0.34, ..p.accent }))
+                    .active(|s| s.bg(Hsla { a: 0.45, ..p.accent }))
+                    .child(icon(IconName::ArrowDownToLine, px(12.), p.accent))
+                    .child(format!("Mettre à jour v{ver}"))
+                    .tooltip(|window, cx| {
+                        inal_ui::widgets::tooltip("Installer la mise à jour et redémarrer Phantom".into(), None, window, cx)
+                    })
+                    .on_click(|_, _, _| crate::update::apply_and_restart())
+                    .into_any_element(),
+            ),
+            crate::update::UpdateState::Downloading(ver) => Some(
+                div()
+                    .id("update-dl")
+                    .occlude()
+                    .h(px(24.))
+                    .px(px(8.))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(5.))
+                    .rounded(px(999.))
+                    .bg(p.tile_bg)
+                    .border_1()
+                    .border_color(p.divider)
+                    .text_xs()
+                    .text_color(p.text_secondary)
+                    .child(icon(IconName::ArrowDownToLine, px(12.), p.accent))
+                    .child(format!("Téléchargement v{ver}…"))
+                    .into_any_element(),
+            ),
+            crate::update::UpdateState::Checking => Some(
+                div()
+                    .id("update-checking")
+                    .occlude()
+                    .h(px(24.))
+                    .px(px(8.))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .rounded(px(999.))
+                    .bg(p.tile_bg)
+                    .border_1()
+                    .border_color(p.divider)
+                    .text_xs()
+                    .text_color(p.text_secondary)
+                    .child("Vérification…")
+                    .into_any_element(),
+            ),
+            crate::update::UpdateState::UpToDate => Some(
+                div()
+                    .id("update-uptodate")
+                    .occlude()
+                    .h(px(24.))
+                    .px(px(8.))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .rounded(px(999.))
+                    .bg(p.tile_bg)
+                    .border_1()
+                    .border_color(p.divider)
+                    .text_xs()
+                    .text_color(p.text_secondary)
+                    .child("À jour")
+                    .into_any_element(),
+            ),
+            crate::update::UpdateState::Idle => None,
+        };
+
         TitleBar::new().bg(p.titlebar_bg).border_color(Hsla { a: 0.0, ..p.divider }).child(
             div()
                 .flex()
@@ -980,6 +1180,12 @@ impl Workspace {
                         .gap(px(2.))
                         .child(split_button)
                         .child(div().w(px(6.)))
+                        .when(bar_w >= 560., |d| d.child(
+                            icon_button("ai-agents", IconName::Sparkles)
+                                .tooltip("Launch AI Agent")
+                                .keys(hints::AI_AGENT)
+                                .on_click(cx.listener(|this, _, window, cx| this.toggle_palette(Mode::AiAgents, window, cx))),
+                        ))
                         .when(bar_w >= 620., |d| d.child(
                             icon_button("new-wsl", IconName::Server)
                                 .tooltip("New WSL Ubuntu tab")
@@ -1009,7 +1215,8 @@ impl Workspace {
                                 .tooltip(t!("Settings"))
                                 .keys(hints::SETTINGS)
                                 .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
-                        ),
+                        )
+                        .when_some(update_pill, |d, pill| d.child(div().w(px(4.))).child(pill)),
                 ),
         )
         .into_any_element()
@@ -1120,7 +1327,19 @@ impl Workspace {
                             .child(shell_name),
                     )
                     .child(dot())
-                    .child(div().truncate().child(cwd)),
+                    .child(div().truncate().child(cwd))
+                    .when_some(self.git_info.as_ref().and_then(|(_, g)| g.clone()), |d, git| {
+                        d.child(dot()).child(
+                            div()
+                                .flex()
+                                .flex_none()
+                                .items_center()
+                                .gap(px(4.))
+                                .text_color(if git.dirty { p.accent } else { p.text_secondary })
+                                .child(icon(IconName::GitBranch, px(11.), if git.dirty { p.accent } else { p.text_tertiary }))
+                                .child(if git.dirty { format!("{}*", git.branch) } else { git.branch }),
+                        )
+                    }),
             )
             .child(
                 div()
@@ -1310,6 +1529,11 @@ fn command_rows(cx: &App) -> Vec<Row> {
     use inal_term::actions as term;
     let a = |a: Box<dyn Action>| Cmd::Action(a);
     let mut rows = vec![
+        Row::new("Launch AI Agent…", IconName::Sparkles, Cmd::Open(Mode::AiAgents)).keys(hints::AI_AGENT).keywords("ai claude agy codex gemini opencode aider agent"),
+        Row::new("AI Snippets / Quick Prompts…", IconName::FileText, Cmd::Open(Mode::Snippets)).keys(hints::AI_SNIPPETS).keywords("ai snippets prompts templates"),
+        Row::new("AI Split Workspace (Tree + Agent)", IconName::Columns2, a(Box::new(keys::AiWorkspace))).keys(hints::AI_WORKSPACE).keywords("ai workspace split sidebar"),
+        Row::new("Copy last 100 lines (for AI)", names::COPY, a(Box::new(keys::CopyLastOutput))).keys(hints::COPY_LAST).keywords("copy output scrollback ai paste"),
+        Row::new("Check for updates", IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack"),
         Row::new(t!("New tab"), names::NEW_TERMINAL, a(Box::new(keys::NewTab))).keys(hints::NEW_TAB).keywords("new terminal tab"),
         Row::new("New WSL Ubuntu tab", IconName::Server, a(Box::new(keys::NewWslTab))).keys(hints::NEW_WSL).keywords("wsl ubuntu linux bash"),
         Row::new("Cycle Ghostty visual shader (None / Glow / CRT / Cyber)", IconName::Palette, a(Box::new(keys::CycleVisualEffect))).keys(hints::CYCLE_FX).keywords("shader crt scanlines neon glow ghostty"),
@@ -1419,6 +1643,11 @@ impl Render for Workspace {
             .text_color(p.text)
             .on_action(cx.listener(|this, _: &keys::NewTab, window, cx| this.open_terminal(None, None, window, cx)))
             .on_action(cx.listener(|this, _: &keys::NewWslTab, window, cx| this.open_wsl_tab(window, cx)))
+            .on_action(cx.listener(|this, _: &keys::LaunchAiAgent, window, cx| this.toggle_palette(Mode::AiAgents, window, cx)))
+            .on_action(cx.listener(|this, _: &keys::AiSnippets, window, cx| this.toggle_palette(Mode::Snippets, window, cx)))
+            .on_action(cx.listener(|this, _: &keys::AiWorkspace, window, cx| this.open_ai_workspace(window, cx)))
+            .on_action(cx.listener(|this, _: &keys::CopyLastOutput, window, cx| this.with_terminal(window, cx, |t, cx| t.copy_last_output(100, cx))))
+            .on_action(cx.listener(|_this, _: &keys::CheckForUpdates, _, cx| crate::update::check_now(cx)))
             .on_action(cx.listener(|this, _: &keys::CycleVisualEffect, _, cx| this.cycle_visual_effect(cx)))
             .on_action(cx.listener(|this, _: &keys::ClosePane, window, cx| this.panes.update(cx, |p, cx| p.close_active(window, cx))))
             .on_action(cx.listener(|this, _: &keys::CloseSplit, window, cx| this.panes.update(cx, |p, cx| p.close_active_pane(window, cx))))

@@ -70,17 +70,49 @@
 - **Own Identity & Themes:** Built-in **Phantom Obsidian** (dark, low-glare `#0b0c10` + soft violet `#9d8aff` accent) and **Phantom Frost** (light) themes, plus native support for both **Zed themes** (`Ctrl+Shift+X`) and plain-text **Ghostty theme files**.
 - **Zero-RAM GPU Shader FX:** Optional **Neon Cursor Glow** and **CRT Scanlines** painted directly as GPU quads (`Ctrl+Shift+G` or *Settings › Look › Phantom Shader FX*) with **0 MB extra RAM**.
 - **Power-User Ergonomics:** Direct tab switching (`Ctrl+1`..`Ctrl+9`), one-keystroke **WSL Ubuntu** tab (`Ctrl+Shift+U`), configurable **terminal padding** (`Compact` / `Normal` / `Comfort` / `Wide`), and toggleable **coding font ligatures** (`=>`, `!=`, `->`).
-- **Automated Upstream Sync:** GitHub Actions checks `gelenmedya/inalterm` every 6 hours, merges upstream fixes while preserving Phantom's identity, and publishes signed-off multi-platform builds (`X.Y.Z00` versioning) delivered via **Velopack** delta auto-updates.
+- **Automated Upstream Sync:** GitHub Actions checks `gelenmedya/inalterm` every 6 hours, merges upstream fixes while preserving Phantom's identity, and publishes multi-platform builds (`X.Y.Z00` versioning) delivered via **Velopack** delta auto-updates.
+
+### PhantomTTY vs `inalterm`
+
+| Feature | `inalterm` | **PhantomTTY** |
+| :--- | :---: | :---: |
+| **Core Engine** (GPUI + `alacritty_terminal` + ConPTY 1.25) | Yes | Yes |
+| **Built-in Themes** | Inal Night / Day | **Phantom Obsidian / Frost** |
+| **Ghostty Plain-Text Theme Parser** (`background = #...`, `palette = N=#...`) | — | **Yes** |
+| **Zero-RAM GPU Shader FX** (`Glow` cursor halo, `CRT` scanlines, `Cyber`) | — | **Yes (`Ctrl+Shift+G`)** |
+| **Configurable Terminal Padding** (`Compact` / `Normal` / `Comfort` / `Wide`) | — | **Yes** |
+| **Coding Font Ligatures Toggle** (`=>`, `!=`, `->`) | Hardcoded off | **Configurable in Settings** |
+| **Direct Tab Jumping** (`Ctrl+1` .. `Ctrl+9`) | — | **Yes** |
+| **One-Key WSL Ubuntu Tab** (`Ctrl+Shift+U` + title bar button) | — | **Yes** |
+| **Ghostty Split Shortcuts** (`Ctrl+Shift+O` / `Alt+Shift+D`) | — | **Yes** |
+| **AI Agent Quick Launcher** (`claude`, `agy`, `codex`, `gemini`, `opencode`, `aider`) | — | **Yes (`Ctrl+Shift+A`)** |
+| **AI Split Workspace** (File tree + right split with preferred AI agent) | — | **Yes (`Ctrl+Shift+L`)** |
+| **AI Snippets & Quick Prompts** (`%APPDATA%\phantom\snippets.toml`) | — | **Yes (`Ctrl+Shift+K`)** |
+| **Copy Last 100 Clean Lines** (stripped output for pasting into AI) | — | **Yes (`Ctrl+Shift+Y`)** |
+| **Live Git Branch + Dirty (`*`) Status Bar** (async, zero lag) | — | **Yes** |
+| **Background AI Notification Sound** (toggleable in Settings) | — | **Yes** |
+| **One-Click Title Bar Update Pill** (`Mettre à jour vX.Y.Z` + manual check) | Silent on restart | **Yes** |
+| **Settings Scroll & Sidebar Indicator Fix** (real section bounds) | — | **Fixed** |
+| **Tab Switching View Cache Fix & Auto-Create `settings.toml`** | — | **Fixed** |
+| **Automatic Panic Crash Logger** (`%APPDATA%\phantom\crash.log`) | — | **Yes** |
+| **Prebuilt Releases** | Windows | **Windows (x64/ARM64), macOS (ARM64/x64) & Linux (x64)** |
+| **Automatic Upstream Sync** (every 6h, `X.Y.Z00` monotonic SemVer) | — | **Yes** |
 
 ---
 
 ## Built for Terminal AI Agents
 
-Designed for long sessions with **Claude Code**, **Antigravity CLI**, **Codex CLI**, and **Gemini CLI**:
+Designed for long sessions with **Claude Code**, **Antigravity CLI**, **Codex CLI**, **Gemini CLI**, **OpenCode**, and **Aider**:
 
+- **AI Agent Quick Launcher (`Ctrl+Shift+A` + title bar button):** Auto-detects installed AI CLIs on your `PATH` and launches them in a side-by-side split in your active folder.
+- **AI Split Workspace (`Ctrl+Shift+L`):** One shortcut opens the file tree sidebar + splits right with your preferred detected AI agent in the current project folder.
+- **Copy Last 100 Clean Lines (`Ctrl+Shift+Y`):** Captures the last 100 lines of scrollback, strips empty padding, and copies them to your clipboard — ready to paste into an AI prompt.
+- **AI Snippets & Quick Prompts (`Ctrl+Shift+K`):** Editable `%APPDATA%\phantom\snippets.toml` preloaded with dev/AI review prompts and commands (inject or auto-run in one keystroke).
+- **Live Git Status Bar & Background Chime:** Displays the active Git branch and dirty (`*`) state asynchronously at the bottom, and plays a gentle system chime when a background AI agent finishes or awaits input (toggleable in *Settings › Terminal*).
 - **Screenshot Paste (`Ctrl+V`):** Images on your clipboard are encoded to PNG off the UI thread (~44 ms for a 4K screenshot) and pasted straight as a file path into your agent prompt. Copied files paste as quoted paths.
 - **Modern Keyboard Protocols:** Kitty keyboard protocol + ConPTY `win32-input-mode` so `Shift+Enter` inserts a clean newline without submitting, and `Tab`, `Ctrl+C`, `Ctrl+B` always reach your CLI tool.
 - **Tab Activity Indicators (OSC 7501 & Notifications):** Live spinner while an agent is working, accent dot when it awaits input, fading check when done, plus taskbar flashing on background notifications (OSC 9 / 777 / 99).
+- **One-Click Updates:** When a new release is ready, a **`Mettre à jour vX.Y.Z`** pill appears in the top-right title bar to apply and restart immediately (or trigger manually via *Command Palette → Check for updates*).
 - **Clean Environment:** Each shell launches with a fresh user environment (no leaked `NO_COLOR` or foreign emulator variables).
 
 ---
@@ -106,6 +138,10 @@ Download `Phantom-linux-x64.tar.gz` from [Releases](https://github.com/LQuatre/P
 
 | Shortcut | Action |
 | :--- | :--- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> | Launch AI Agent palette (`claude`, `agy`, `codex`, `gemini`, `opencode`, `aider`) |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Open **AI Split Workspace** (File tree + preferred AI agent split) |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> | Open **AI Snippets / Quick Prompts** (`snippets.toml`) |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> | Copy last 100 clean lines of terminal output (for AI) |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | New tab (default shell) |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> | New **WSL Ubuntu** tab |
 | <kbd>Ctrl</kbd>+<kbd>1</kbd> .. <kbd>Ctrl</kbd>+<kbd>9</kbd> | Jump directly to tab 1–9 |
