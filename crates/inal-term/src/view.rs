@@ -29,7 +29,6 @@ use crate::shells::{ShellProfile, launch_command, pick_shell};
 use crate::{Activity, SpawnOptions, TerminalEvent, actions, keys, mouse};
 
 /// Space between the view's edge and the grid.
-pub(crate) const PAD_X: f32 = 12.0;
 pub(crate) const PAD_Y: f32 = 8.0;
 /// The cursor's glide: critically damped and quick (about 70 ms to settle), so it never overshoots a cell.
 const CURSOR_SPRING: Spring = Spring::critical(55.0);
@@ -107,6 +106,7 @@ pub struct TerminalView {
     exited: Option<Option<i32>>,
     exit_reported: bool,
     user_typed: bool,
+    session_agent: Option<String>,
     _events: Option<Task<()>>,
     _spawn_fallback: Option<Task<()>>,
 
@@ -240,6 +240,7 @@ impl TerminalView {
             exited: None,
             exit_reported: false,
             user_typed: false,
+            session_agent: None,
             _events: None,
             _spawn_fallback: Some(fallback),
             geometry: None,
@@ -319,6 +320,34 @@ impl TerminalView {
             cx.emit(TerminalEvent::UserInput);
             cx.notify();
         }
+    }
+
+    pub fn set_session_agent(&mut self, agent: Option<String>) {
+        self.session_agent = agent;
+    }
+
+    /// Returns the AI agent running in this terminal (either explicitly launched or detected from its title).
+    pub fn detected_agent(&self) -> Option<&str> {
+        if let Some(a) = self.session_agent.as_deref().filter(|s| !s.is_empty()) {
+            return Some(a);
+        }
+        if self.is_claude() {
+            return Some("claude");
+        }
+        let lower = self.title.to_lowercase();
+        for &(needle, cmd) in &[
+            ("claude", "claude"),
+            ("antigravity", "agy"),
+            ("codex", "codex"),
+            ("gemini", "gemini"),
+            ("opencode", "opencode"),
+            ("aider", "aider"),
+        ] {
+            if lower.contains(needle) {
+                return Some(cmd);
+            }
+        }
+        None
     }
 
     /// Pastes text as the user would (bracketed paste when the program asked for it).

@@ -103,19 +103,27 @@ impl PaneItem for TerminalItem {
 
     fn persist_id(&self, cx: &App) -> Option<String> {
         let t = self.term(cx).read(cx);
-        Some(terminal_key(t.shell().map(|s| s.id.as_str()).unwrap_or(""), t.cwd().as_deref()))
+        Some(terminal_key(
+            t.shell().map(|s| s.id.as_str()).unwrap_or(""),
+            t.cwd().as_deref(),
+            t.detected_agent(),
+        ))
     }
 }
 
-/// A terminal as saved in a layout: "terminal|<shell id>|<folder>" (a Windows path never holds '|').
-pub fn terminal_key(shell: &str, cwd: Option<&Path>) -> String {
-    format!("terminal|{shell}|{}", cwd.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default())
+/// A terminal as saved in a layout: "terminal|<shell id>|<folder>[|<agent>]" (a Windows path never holds '|').
+pub fn terminal_key(shell: &str, cwd: Option<&Path>, agent: Option<&str>) -> String {
+    let dir = cwd.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    match agent.filter(|a| !a.is_empty()) {
+        Some(a) => format!("terminal|{shell}|{dir}|{a}"),
+        None => format!("terminal|{shell}|{dir}"),
+    }
 }
 
 /// What a saved layout key is.
 #[derive(Debug, PartialEq)]
 pub enum Saved {
-    Terminal { shell: String, cwd: Option<PathBuf> },
+    Terminal { shell: String, cwd: Option<PathBuf>, agent: Option<String> },
     Settings,
     Extensions,
 }
@@ -126,11 +134,12 @@ pub fn parse_key(key: &str) -> Option<Saved> {
         "extensions" => return Some(Saved::Extensions),
         _ => {}
     }
-    let mut parts = key.splitn(3, '|');
+    let mut parts = key.splitn(4, '|');
     (parts.next()? == "terminal").then_some(())?;
     let shell = parts.next().unwrap_or("").to_string();
     let cwd = parts.next().filter(|c| !c.is_empty()).map(PathBuf::from);
-    Some(Saved::Terminal { shell, cwd })
+    let agent = parts.next().filter(|a| !a.is_empty()).map(str::to_string);
+    Some(Saved::Terminal { shell, cwd, agent })
 }
 
 /// A page (settings, extensions) shown in a tab.
@@ -170,9 +179,12 @@ mod tests {
 
     #[test]
     fn keys_round_trip() {
-        let k = terminal_key("wsl:Ubuntu", Some(Path::new(r"C:\a b\c")));
-        assert_eq!(parse_key(&k), Some(Saved::Terminal { shell: "wsl:Ubuntu".into(), cwd: Some(PathBuf::from(r"C:\a b\c")) }));
-        assert_eq!(parse_key(&terminal_key("", None)), Some(Saved::Terminal { shell: String::new(), cwd: None }));
+        let k = terminal_key("wsl:Ubuntu", Some(Path::new(r"C:\a b\c")), Some("claude"));
+        assert_eq!(
+            parse_key(&k),
+            Some(Saved::Terminal { shell: "wsl:Ubuntu".into(), cwd: Some(PathBuf::from(r"C:\a b\c")), agent: Some("claude".into()) })
+        );
+        assert_eq!(parse_key(&terminal_key("", None, None)), Some(Saved::Terminal { shell: String::new(), cwd: None, agent: None }));
         assert_eq!(parse_key("settings"), Some(Saved::Settings));
         assert_eq!(parse_key("nonsense"), None);
     }

@@ -314,7 +314,12 @@ impl Workspace {
         }
         let line = format!("{command}\r");
         if let Some(t) = self.active_terminal(cx) {
-            t.update(cx, |t, cx| t.mark_user_input(cx));
+            let agent_name = command.to_string();
+            t.update(cx, |t, cx| {
+                t.set_session_agent(Some(agent_name));
+                t.mark_user_input(cx);
+            });
+            self.save_soon(cx);
             let weak = t.downgrade();
             // Brief settle delay so PowerShell/bash prompt is ready to receive the agent command
             cx.spawn(async move |_, cx| {
@@ -539,6 +544,9 @@ impl Workspace {
                 if is_active {
                     self.refresh_title(window, cx);
                 }
+                if term.read(cx).detected_agent().is_some() {
+                    self.save_soon(cx);
+                }
                 cx.notify();
             }
             TerminalEvent::CwdChanged(cwd) => {
@@ -685,7 +693,7 @@ impl Workspace {
         let layout = self.panes.read(cx).serialize(cx);
         self.state.layout = Some(layout);
         self.save_task = None;
-        self.state.save();
+        self.state.save_sync();
     }
 
     // ---- palette and menu ------------------------------------------------------------------------------------------
@@ -1035,6 +1043,13 @@ impl Workspace {
                     .bg(Hsla { a: 0.22, ..p.accent })
                     .border_1()
                     .border_color(p.accent)
+                    .shadow(vec![BoxShadow {
+                        color: Hsla { a: 0.40, ..p.accent },
+                        offset: point(px(0.), px(0.)),
+                        blur_radius: px(12.),
+                        spread_radius: px(0.),
+                        inset: false,
+                    }])
                     .text_xs()
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(p.text)
@@ -1046,7 +1061,10 @@ impl Workspace {
                     .tooltip(|window, cx| {
                         inal_ui::widgets::tooltip("Installer la mise à jour et redémarrer Phantom".into(), None, window, cx)
                     })
-                    .on_click(|_, _, _| crate::update::apply_and_restart())
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.save_state(window, cx);
+                        crate::update::apply_and_restart();
+                    }))
                     .into_any_element(),
             ),
             crate::update::UpdateState::Downloading(ver) => Some(
@@ -1451,6 +1469,7 @@ impl Workspace {
         let x = f32::from(at.x).clamp(8., (f32::from(viewport.width) - MENU_W - 8.).max(8.));
         let y = f32::from(at.y) - (1. - v) * 8.;
         let shadow = BoxShadow { color: Hsla { a: 0.3 * fade, ..gpui_kit::black() }, offset: point(px(0.), px(12.)), blur_radius: px(32.), spread_radius: px(-6.), inset: false };
+        let halo = BoxShadow { color: Hsla { a: 0.20 * fade, ..p.accent }, offset: point(px(0.), px(0.)), blur_radius: px(22.), spread_radius: px(0.), inset: false };
         let panel = div()
             .absolute()
             .left(px(x + (1. - v) * MENU_W * 0.03))
@@ -1462,8 +1481,8 @@ impl Workspace {
             .rounded(px(11.))
             .bg(p.card_bg)
             .border_1()
-            .border_color(p.border)
-            .shadow(vec![shadow])
+            .border_color(Hsla { a: 0.42, ..p.accent })
+            .shadow(vec![shadow, halo])
             .text_color(p.text)
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(div().px(px(14.)).pt(px(9.)).pb(px(2.)).text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text_tertiary).child(t!("NEW TAB")))
@@ -1508,6 +1527,13 @@ impl Workspace {
             spread_radius: px(-8.),
             inset: false,
         };
+        let halo = BoxShadow {
+            color: Hsla { a: 0.22, ..p.accent },
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(28.),
+            spread_radius: px(1.),
+            inset: false,
+        };
 
         let mut agent_chips = div().flex().flex_wrap().gap(px(6.));
         for (i, a) in agents.iter().enumerate() {
@@ -1541,6 +1567,10 @@ impl Workspace {
                     )
                     .child(a.name)
                     .on_click(cx.listener(move |this, _, window, cx| {
+                        if let Some(t) = this.active_terminal(cx) {
+                            t.update(cx, |t, _| t.set_session_agent(Some(cmd.clone())));
+                            this.save_soon(cx);
+                        }
                         this.send_snippet(&cmd, true, window, cx);
                     })),
             );
@@ -1614,8 +1644,8 @@ impl Workspace {
             .rounded(px(14.))
             .bg(Hsla { a: 0.92, ..p.card_bg })
             .border_1()
-            .border_color(p.border)
-            .shadow(vec![shadow])
+            .border_color(Hsla { a: 0.42, ..p.accent })
+            .shadow(vec![shadow, halo])
             .flex()
             .flex_col()
             .gap(px(14.))
@@ -1818,9 +1848,26 @@ fn make_extensions(window: &mut Window, cx: &mut App) -> (Box<dyn PaneItem>, Mad
 /// An item from a saved layout. A terminal whose folder is gone starts in the home folder.
 fn make_saved(key: &str, made: &Rc<std::cell::RefCell<Vec<Made>>>, window: &mut Window, cx: &mut App) -> Option<Box<dyn PaneItem>> {
     let (item, m) = match parse_key(key)? {
-        Saved::Terminal { shell, cwd } => {
+        Saved::Terminal { shell, cwd, agent } => {
             let shell = (!shell.is_empty()).then(|| inal_term::pick_shell(&shell)).flatten();
-            make_terminal(SpawnOptions { shell, cwd: cwd.filter(|c| c.is_dir()), ..Default::default() }, window, cx)
+            let (item, m) = make_terminal(SpawnOptions { shell, cwd: cwd.filter(|c| c.is_dir()), ..Default::default() }, window, cx);
+            if let (Some(agent_cmd), Made::Term(_, term)) = (agent, &m) {
+                let resume_line = match agent_cmd.as_str() {
+                    "claude" => "claude --continue\r".to_string(),
+                    other => format!("{other}\r"),
+                };
+                term.update(cx, |t, cx| {
+                    t.set_session_agent(Some(agent_cmd));
+                    t.mark_user_input(cx);
+                });
+                let weak = term.downgrade();
+                cx.spawn(async move |cx| {
+                    cx.background_executor().timer(Duration::from_millis(750)).await;
+                    let _ = weak.update(cx, |t, cx| t.send_text(&resume_line, cx));
+                })
+                .detach();
+            }
+            (item, m)
         }
         Saved::Settings => make_settings(window, cx),
         Saved::Extensions => make_extensions(window, cx),
