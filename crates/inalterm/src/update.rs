@@ -1,55 +1,146 @@
-//! Updates for the copy installed with `inalterm-win-Setup.exe` (Velopack, from this repository's GitHub releases).
+//! Updates for PhantomTTY (Velopack, from `https://github.com/LQuatre/PhantomTTY`).
 //!
-//! The copy rustyfiles installs as an add-on is not a Velopack install: rustyfiles updates it, and nothing here does
-//! anything for it (`UpdateManager::new` fails outside a Velopack install). The zip run from any folder is the same.
-//!
-//! HOW AN UPDATE ARRIVES. A while after the start, and then twice a day, a thread asks GitHub for a newer release and
-//! downloads it. It is applied at the next start of inalterm, before any window opens; Velopack then starts the new
-//! version in its place. Nothing is applied while inalterm runs: Velopack stops every process in the install folder to
-//! swap the files, and those are the user's shells. For the same reason the start only applies it when no other inalterm
-//! is running (a named mutex, held for the life of the process).
+//! Exposes a global `UpdateStatus` so the title bar can show a prominent "Update vX.Y.Z" pill
+//! as soon as a newer release is downloaded, letting the user force-apply and restart in one click,
+//! plus a manual `check_now` command from the Command Palette.
 
+use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
+use gpui_kit::{App, Global};
 use velopack::sources::{FileSource, GithubSource};
-use velopack::{UpdateCheck, UpdateManager, VelopackApp};
+use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
-const REPO: &str = "https://github.com/gelenmedya/inalterm";
+const REPO: &str = "https://github.com/LQuatre/PhantomTTY";
 /// The first check waits until the window is up and the shell has started.
-const FIRST_CHECK: Duration = Duration::from_secs(30);
-const EVERY: Duration = Duration::from_secs(12 * 60 * 60);
+const FIRST_CHECK: Duration = Duration::from_secs(15);
+const EVERY: Duration = Duration::from_secs(4 * 60 * 60);
 
-/// Velopack's install, update and uninstall hooks (they return quickly and exit), and a downloaded update applied when
-/// this is the only inalterm running. The first thing `main` does.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum UpdateState {
+    #[default]
+    Idle,
+    Checking,
+    Downloading(String),
+    Ready(String),
+    UpToDate,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct UpdateStatus {
+    pub state: UpdateState,
+}
+
+impl Global for UpdateStatus {}
+
+static PENDING_INFO: LazyLock<Mutex<Option<UpdateInfo>>> = LazyLock::new(|| Mutex::new(None));
+
+/// Velopack's install, update and uninstall hooks, plus applying a downloaded update when alone.
 pub fn startup() {
-    let alone = only_inalterm_running();
+    let alone = only_phantom_running();
     VelopackApp::build().set_auto_apply_on_startup(alone).run();
 }
 
-/// Looks for a newer version now and then, and downloads it for the next start. Does nothing outside a Velopack install.
-pub fn check_in_background() {
-    std::thread::Builder::new()
-        .name("updates".into())
-        .spawn(|| {
-            let Some(um) = manager() else { return };
-            std::thread::sleep(FIRST_CHECK);
-            loop {
-                match um.check_for_updates() {
-                    Ok(UpdateCheck::UpdateAvailable(info)) => match um.download_updates(&info, None) {
-                        Ok(()) => log::info!("inalterm {} is downloaded; it is applied at the next start", info.TargetFullRelease.Version),
-                        Err(e) => log::warn!("update download: {e}"),
-                    },
-                    Ok(_) => {}
-                    Err(e) => log::warn!("update check: {e}"),
-                }
-                std::thread::sleep(EVERY);
-            }
-        })
-        .ok();
+pub fn init(cx: &mut App) {
+    cx.set_global(UpdateStatus::default());
+    // Background periodic check loop
+    cx.spawn(async move |cx| {
+        cx.background_executor().timer(FIRST_CHECK).await;
+        loop {
+            run_check(cx, false).await;
+            cx.background_executor().timer(EVERY).await;
+        }
+    })
+    .detach();
 }
 
-/// The Velopack install this copy belongs to. `INALTERM_UPDATE_FEED` names a local folder of packed releases to update
-/// from instead of GitHub (for trying an update before it is released).
+/// Trigger an immediate update check (e.g. from the Command Palette).
+pub fn check_now(cx: &mut App) {
+    cx.spawn(async move |cx| {
+        run_check(cx, true).await;
+    })
+    .detach();
+}
+
+/// Force-apply the downloaded update and restart Phantom immediately.
+pub fn apply_and_restart() {
+    let info = PENDING_INFO.lock().ok().and_then(|g| g.clone());
+    if let (Some(um), Some(info)) = (manager(), info) {
+        let _ = um.apply_updates_and_restart(&info.TargetFullRelease);
+    }
+}
+
+async fn run_check(cx: &mut gpui_kit::AsyncApp, show_status: bool) {
+    if show_status {
+        let _ = cx.update(|cx| set_state(UpdateState::Checking, cx));
+    }
+    let check_res = cx
+        .background_executor()
+        .spawn(async move {
+            let um = manager()?;
+            match um.check_for_updates() {
+                Ok(UpdateCheck::UpdateAvailable(info)) => Some(Ok(info)),
+                Ok(_) => Some(Err(false)),
+                Err(e) => {
+                    log::warn!("update check: {e}");
+                    Some(Err(true))
+                }
+            }
+        })
+        .await;
+
+    match check_res {
+        Some(Ok(info)) => {
+            let ver = info.TargetFullRelease.Version.clone();
+            let _ = cx.update(|cx| set_state(UpdateState::Downloading(ver.clone()), cx));
+            let info_clone = info.clone();
+            let dl_ok = cx
+                .background_executor()
+                .spawn(async move {
+                    let Some(um) = manager() else { return false };
+                    match um.download_updates(&info_clone, None) {
+                        Ok(()) => true,
+                        Err(e) => {
+                            log::warn!("update download: {e}");
+                            false
+                        }
+                    }
+                })
+                .await;
+            if dl_ok {
+                if let Ok(mut g) = PENDING_INFO.lock() {
+                    *g = Some(*info);
+                }
+                let _ = cx.update(|cx| set_state(UpdateState::Ready(ver), cx));
+            } else if show_status {
+                let _ = cx.update(|cx| set_state(UpdateState::Idle, cx));
+            }
+        }
+        Some(Err(false)) => {
+            if show_status {
+                let _ = cx.update(|cx| set_state(UpdateState::UpToDate, cx));
+                cx.background_executor().timer(Duration::from_secs(4)).await;
+                let _ = cx.update(|cx| {
+                    if cx.global::<UpdateStatus>().state == UpdateState::UpToDate {
+                        set_state(UpdateState::Idle, cx);
+                    }
+                });
+            }
+        }
+        _ => {
+            if show_status {
+                let _ = cx.update(|cx| set_state(UpdateState::Idle, cx));
+            }
+        }
+    }
+}
+
+fn set_state(state: UpdateState, cx: &mut App) {
+    cx.set_global(UpdateStatus { state });
+    cx.refresh_windows();
+}
+
+/// The Velopack install this copy belongs to.
 fn manager() -> Option<UpdateManager> {
     let made = match std::env::var_os("INALTERM_UPDATE_FEED") {
         Some(dir) => UpdateManager::new(FileSource::new(dir), None, None),
@@ -58,20 +149,18 @@ fn manager() -> Option<UpdateManager> {
     made.ok()
 }
 
-/// Whether no other inalterm is running (any copy: they share the mutex). Also takes the mutex for this process.
 #[cfg(windows)]
-fn only_inalterm_running() -> bool {
+fn only_phantom_running() -> bool {
     use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, GetLastError};
     use windows::Win32::System::Threading::CreateMutexW;
     use windows::core::w;
-    // SAFETY: a named mutex with default security; the handle is kept open until the process ends
-    match unsafe { CreateMutexW(None, false, w!("Local\\inalterm.running")) } {
+    match unsafe { CreateMutexW(None, false, w!("Local\\phantom.running")) } {
         Ok(_handle) => (unsafe { GetLastError() }) != ERROR_ALREADY_EXISTS,
         Err(_) => false,
     }
 }
 
 #[cfg(not(windows))]
-fn only_inalterm_running() -> bool {
+fn only_phantom_running() -> bool {
     true
 }

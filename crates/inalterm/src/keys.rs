@@ -8,6 +8,13 @@ gpui_kit::actions!(
     inalterm,
     [
         NewTab,
+        NewWslTab,
+        CycleVisualEffect,
+        LaunchAiAgent,
+        AiSnippets,
+        AiWorkspace,
+        CopyLastOutput,
+        CheckForUpdates,
         NewWindow,
         ClosePane,
         CloseSplit,
@@ -21,6 +28,15 @@ gpui_kit::actions!(
         FocusDown,
         NextTab,
         PrevTab,
+        Tab1,
+        Tab2,
+        Tab3,
+        Tab4,
+        Tab5,
+        Tab6,
+        Tab7,
+        Tab8,
+        Tab9,
         MoveTabLeft,
         MoveTabRight,
         ToggleZoom,
@@ -44,16 +60,24 @@ pub fn bind_keys(cx: &mut App) {
     let c = Some(CONTEXT);
     cx.bind_keys([
         KeyBinding::new("ctrl-shift-t", NewTab, c),
+        KeyBinding::new("ctrl-shift-u", NewWslTab, c),
+        KeyBinding::new("ctrl-shift-g", CycleVisualEffect, c),
+        KeyBinding::new("ctrl-shift-a", LaunchAiAgent, c),
+        KeyBinding::new("ctrl-shift-k", AiSnippets, c),
+        KeyBinding::new("ctrl-shift-l", AiWorkspace, c),
+        KeyBinding::new("ctrl-shift-y", CopyLastOutput, c),
         KeyBinding::new("ctrl-shift-n", NewWindow, c),
         KeyBinding::new("ctrl-shift-w", ClosePane, c),
         KeyBinding::new("ctrl-w", ClosePane, c),
-        // Windows Terminal: alt-shift-plus / alt-shift-minus; the shifted key differs per layout, so all spellings
+        // Windows Terminal + Ghostty split shortcuts
         KeyBinding::new("alt-shift-=", SplitRight, c),
         KeyBinding::new("alt-shift-+", SplitRight, c),
         KeyBinding::new("alt-+", SplitRight, c),
+        KeyBinding::new("ctrl-shift-o", SplitRight, c),
         KeyBinding::new("alt-shift--", SplitDown, c),
         KeyBinding::new("alt-shift-_", SplitDown, c),
         KeyBinding::new("alt-_", SplitDown, c),
+        KeyBinding::new("alt-shift-d", SplitDown, c),
         KeyBinding::new("ctrl-shift-d", SplitRight, c),
         KeyBinding::new("alt-left", FocusLeft, c),
         KeyBinding::new("alt-right", FocusRight, c),
@@ -63,6 +87,15 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-shift-tab", PrevTab, c),
         KeyBinding::new("ctrl-pagedown", NextTab, c),
         KeyBinding::new("ctrl-pageup", PrevTab, c),
+        KeyBinding::new("ctrl-1", Tab1, c),
+        KeyBinding::new("ctrl-2", Tab2, c),
+        KeyBinding::new("ctrl-3", Tab3, c),
+        KeyBinding::new("ctrl-4", Tab4, c),
+        KeyBinding::new("ctrl-5", Tab5, c),
+        KeyBinding::new("ctrl-6", Tab6, c),
+        KeyBinding::new("ctrl-7", Tab7, c),
+        KeyBinding::new("ctrl-8", Tab8, c),
+        KeyBinding::new("ctrl-9", Tab9, c),
         KeyBinding::new("ctrl-shift-pagedown", MoveTabRight, c),
         KeyBinding::new("ctrl-shift-pageup", MoveTabLeft, c),
         KeyBinding::new("ctrl-shift-enter", ToggleZoom, c),
@@ -90,6 +123,12 @@ pub fn bind_keys(cx: &mut App) {
 /// The key text for a binding as shown in tooltips and the palette (gpui's spelling, `widgets::kbd_hint` draws it).
 pub mod hints {
     pub const NEW_TAB: &str = "ctrl-shift-t";
+    pub const NEW_WSL: &str = "ctrl-shift-u";
+    pub const CYCLE_FX: &str = "ctrl-shift-g";
+    pub const AI_AGENT: &str = "ctrl-shift-a";
+    pub const AI_SNIPPETS: &str = "ctrl-shift-k";
+    pub const AI_WORKSPACE: &str = "ctrl-shift-l";
+    pub const COPY_LAST: &str = "ctrl-shift-y";
     pub const NEW_WINDOW: &str = "ctrl-shift-n";
     pub const CLOSE: &str = "ctrl-shift-w";
     pub const SPLIT_RIGHT: &str = "alt-shift-=";

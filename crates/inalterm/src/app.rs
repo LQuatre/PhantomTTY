@@ -79,6 +79,9 @@ pub struct Workspace {
     /// When the taskbar button was last flashed for a terminal (at most every few seconds).
     last_flash: Option<Instant>,
     save_task: Option<Task<()>>,
+    /// Async Git branch & dirty status for the active terminal's folder.
+    git_info: Option<(PathBuf, Option<crate::ai::GitInfo>)>,
+    git_task: Option<Task<()>>,
     focus_handle: FocusHandle,
     _subs: Vec<Subscription>,
 }
@@ -160,6 +163,8 @@ impl Workspace {
             cx.notify();
         }));
         subs.push(cx.observe_global::<shells::Shells>(|_, cx| cx.notify()));
+        subs.push(cx.observe_global::<crate::ai::AiAgents>(|_, cx| cx.notify()));
+        subs.push(cx.observe_global::<crate::update::UpdateStatus>(|_, cx| cx.notify()));
         subs.push(cx.observe_window_appearance(window, |_, window, cx| {
             Theme::set_system_dark(inal_ui::look::is_dark(window.appearance()), cx);
         }));
@@ -205,6 +210,8 @@ impl Workspace {
             glass_look: None,
             last_flash: None,
             save_task: None,
+            git_info: None,
+            git_task: None,
             focus_handle: cx.focus_handle(),
             _subs: subs,
         };
@@ -287,6 +294,92 @@ impl Workspace {
         self.open_terminal(shell, None, window, cx);
     }
 
+    fn open_wsl_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let wsl_id = shells::list(cx)
+            .iter()
+            .find(|s| s.id.eq_ignore_ascii_case("wsl:Ubuntu") || s.id.starts_with("wsl:Ubuntu"))
+            .or_else(|| shells::list(cx).iter().find(|s| s.id.starts_with("wsl")))
+            .map(|s| s.id.clone())
+            .unwrap_or_else(|| "wsl:Ubuntu".into());
+        self.open_shell(&wsl_id, window, cx);
+    }
+
+    fn launch_ai_agent(&mut self, command: &str, split_right: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let shell = self.active_terminal(cx).and_then(|t| t.read(cx).shell().cloned());
+        let item = self.new_terminal(shell, None, window, cx);
+        if split_right {
+            self.panes.update(cx, |p, cx| p.split(SplitDirection::Right, item, window, cx));
+        } else {
+            self.panes.update(cx, |p, cx| p.add_tab(item, window, cx));
+        }
+        let line = format!("{command}\r");
+        if let Some(t) = self.active_terminal(cx) {
+            let agent_name = command.to_string();
+            t.update(cx, |t, cx| {
+                t.set_session_agent(Some(agent_name));
+                t.mark_user_input(cx);
+            });
+            self.save_soon(cx);
+            let weak = t.downgrade();
+            // Brief settle delay so PowerShell/bash prompt is ready to receive the agent command
+            cx.spawn(async move |_, cx| {
+                cx.background_executor().timer(Duration::from_millis(650)).await;
+                let _ = weak.update(cx, |t, cx| t.send_text(&line, cx));
+            })
+            .detach();
+        }
+    }
+
+    fn open_ai_workspace(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.state.sidebar_open {
+            self.state.sidebar_open = true;
+            self.state.save();
+        }
+        let agent = crate::ai::preferred_agent(cx);
+        self.launch_ai_agent(agent, true, window, cx);
+        cx.notify();
+    }
+
+    fn send_snippet(&mut self, text: &str, run: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(t) = self.active_terminal(cx) else { return };
+        let payload = if run { format!("{text}\r") } else { text.to_string() };
+        let handle = t.read(cx).focus_handle(cx);
+        handle.focus(window, cx);
+        t.update(cx, |t, cx| t.send_text(&payload, cx));
+    }
+
+    fn refresh_git_info(&mut self, cwd: Option<PathBuf>, cx: &mut Context<Self>) {
+        let Some(dir) = cwd else {
+            self.git_info = None;
+            self.git_task = None;
+            return;
+        };
+        if self.git_info.as_ref().is_some_and(|(p, _)| p == &dir) {
+            return;
+        }
+        let dir_bg = dir.clone();
+        self.git_task = Some(cx.spawn(async move |this, cx| {
+            let info = cx.background_executor().spawn(async move { crate::ai::read_git_info(&dir_bg) }).await;
+            let _ = this.update(cx, |this, cx| {
+                this.git_info = Some((dir, info));
+                cx.notify();
+            });
+        }));
+    }
+
+    fn cycle_visual_effect(&mut self, cx: &mut Context<Self>) {
+        Settings::update(cx, |s| {
+            s.visual_effect = match s.visual_effect.as_str() {
+                "none" => "glow",
+                "glow" => "crt",
+                "crt" => "cyber",
+                _ => "none",
+            }
+            .into();
+        });
+        cx.notify();
+    }
+
     fn split(&mut self, dir: SplitDirection, window: &mut Window, cx: &mut Context<Self>) {
         // a split runs the same shell as the terminal it splits, in its folder
         let shell = self.active_terminal(cx).and_then(|t| t.read(cx).shell().cloned());
@@ -354,7 +447,11 @@ impl Workspace {
         let changed = self.current.as_ref().and_then(|w| w.upgrade()).is_none_or(|c| c != term);
         self.current = Some(term.downgrade());
         if changed && let Some(cwd) = term.read(cx).cwd() {
-            self.tree.update(cx, |tree, cx| tree.follow_cwd(cwd, cx));
+            self.tree.update(cx, |tree, cx| tree.follow_cwd(cwd.clone(), cx));
+            self.refresh_git_info(Some(cwd), cx);
+        } else if self.git_info.is_none() {
+            let cwd = term.read(cx).cwd();
+            self.refresh_git_info(cwd, cx);
         }
         self.refresh_title(window, cx);
     }
@@ -373,8 +470,8 @@ impl Workspace {
             _ => None,
         };
         let title = match mark {
-            Some(m) => format!("{m} {} — inalterm", t.title()),
-            None => format!("{} — inalterm", t.title()),
+            Some(m) => format!("{m} {} — Phantom", t.title()),
+            None => format!("{} — Phantom", t.title()),
         };
         if title != self.title_shown {
             window.set_window_title(&title);
@@ -447,6 +544,9 @@ impl Workspace {
                 if is_active {
                     self.refresh_title(window, cx);
                 }
+                if term.read(cx).detected_agent().is_some() {
+                    self.save_soon(cx);
+                }
                 cx.notify();
             }
             TerminalEvent::CwdChanged(cwd) => {
@@ -454,7 +554,9 @@ impl Workspace {
                 self.save_soon(cx);
                 if is_active {
                     let cwd = cwd.clone();
-                    self.tree.update(cx, |tree, cx| tree.follow_cwd(cwd, cx));
+                    self.tree.update(cx, |tree, cx| tree.follow_cwd(cwd.clone(), cx));
+                    self.git_info = None; // force refresh on cwd change
+                    self.refresh_git_info(Some(cwd), cx);
                 }
                 cx.notify();
             }
@@ -466,6 +568,9 @@ impl Workspace {
                 }
                 if !window_active {
                     self.flash(window);
+                    if Settings::get(cx).ai_notify_sound {
+                        crate::ai::play_notify_sound();
+                    }
                 }
                 cx.notify();
             }
@@ -475,6 +580,9 @@ impl Workspace {
                 let wants_look = matches!(term.read(cx).activity(), Some(Activity::Waiting | Activity::Done { fade: 1.0 } | Activity::Error { fade: 1.0 }));
                 if wants_look && !window.is_window_active() {
                     self.flash(window);
+                    if Settings::get(cx).ai_notify_sound {
+                        crate::ai::play_notify_sound();
+                    }
                 }
                 if is_active {
                     self.refresh_title(window, cx);
@@ -482,6 +590,7 @@ impl Workspace {
                 cx.notify();
             }
             TerminalEvent::OpenPath(p) => self.open_file(p, cx),
+            TerminalEvent::UserInput => cx.notify(),
         }
     }
 
@@ -584,7 +693,7 @@ impl Workspace {
         let layout = self.panes.read(cx).serialize(cx);
         self.state.layout = Some(layout);
         self.save_task = None;
-        self.state.save();
+        self.state.save_sync();
     }
 
     // ---- palette and menu ------------------------------------------------------------------------------------------
@@ -636,6 +745,8 @@ impl Workspace {
             Cmd::Theme(name) => inal_zed::apply_theme(&name, cx),
             Cmd::IconTheme(name) => inal_zed::apply_icon_theme(&name, cx),
             Cmd::Open(mode) => self.toggle_palette(mode, window, cx),
+            Cmd::LaunchAgent(cmd) => self.launch_ai_agent(&cmd, true, window, cx),
+            Cmd::SendSnippet(text, run) => self.send_snippet(&text, run, window, cx),
         }
     }
 
@@ -677,6 +788,39 @@ fn palette_rows(mode: Mode, cx: &App) -> Vec<Row> {
                     rows.push(r);
                 }
                 rows.push(Row::new(t!("Browse more icon themes…"), IconName::Puzzle, Cmd::Action(Box::new(keys::OpenExtensions))).keywords("extensions install"));
+                rows
+            }
+            Mode::AiAgents => {
+                let mut rows: Vec<Row> = crate::ai::agents(cx)
+                    .iter()
+                    .map(|a| {
+                        let mut r = Row::new(a.name, IconName::Sparkles, Cmd::LaunchAgent(a.command.to_string()))
+                            .keywords(&format!("ai agent {} {}", a.id, a.command));
+                        r.note = Some(if a.installed { "installed".into() } else { "not in PATH".into() });
+                        r
+                    })
+                    .collect();
+                rows.push(
+                    Row::new("AI Split Workspace (File tree + Preferred Agent)", IconName::Columns2, Cmd::Action(Box::new(keys::AiWorkspace)))
+                        .keys(hints::AI_WORKSPACE)
+                        .keywords("ai split workspace sidebar agent"),
+                );
+                rows
+            }
+            Mode::Snippets => {
+                let mut rows: Vec<Row> = crate::ai::load_snippets()
+                    .into_iter()
+                    .map(|s| {
+                        let mut r = Row::new(s.name, if s.run { IconName::SquareTerminal } else { IconName::Sparkles }, Cmd::SendSnippet(s.text, s.run))
+                            .keywords(&s.keywords);
+                        r.note = Some(if s.run { "run".into() } else { "paste".into() });
+                        r
+                    })
+                    .collect();
+                rows.push(
+                    Row::new("Edit snippets.toml in Settings", IconName::FileText, Cmd::Action(Box::new(keys::OpenSettings)))
+                        .keywords("snippets edit toml config"),
+                );
                 rows
             }
         }
@@ -883,6 +1027,105 @@ impl Workspace {
                     })),
             );
 
+        let update_state = cx.try_global::<crate::update::UpdateStatus>().map(|u| u.state.clone()).unwrap_or_default();
+        let update_pill: Option<AnyElement> = match update_state {
+            crate::update::UpdateState::Ready(ver) => Some(
+                div()
+                    .id("update-now")
+                    .occlude()
+                    .h(px(24.))
+                    .px(px(9.))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(5.))
+                    .rounded(px(999.))
+                    .bg(Hsla { a: 0.22, ..p.accent })
+                    .border_1()
+                    .border_color(p.accent)
+                    .shadow(vec![BoxShadow {
+                        color: Hsla { a: 0.40, ..p.accent },
+                        offset: point(px(0.), px(0.)),
+                        blur_radius: px(12.),
+                        spread_radius: px(0.),
+                        inset: false,
+                    }])
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(p.text)
+                    .cursor_pointer()
+                    .hover(|s| s.bg(Hsla { a: 0.34, ..p.accent }))
+                    .active(|s| s.bg(Hsla { a: 0.45, ..p.accent }))
+                    .child(icon(IconName::ArrowDownToLine, px(12.), p.accent))
+                    .child(format!("Mettre à jour v{ver}"))
+                    .tooltip(|window, cx| {
+                        inal_ui::widgets::tooltip("Installer la mise à jour et redémarrer Phantom".into(), None, window, cx)
+                    })
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        this.save_state(window, cx);
+                        crate::update::apply_and_restart();
+                    }))
+                    .into_any_element(),
+            ),
+            crate::update::UpdateState::Downloading(ver) => Some(
+                div()
+                    .id("update-dl")
+                    .occlude()
+                    .h(px(24.))
+                    .px(px(8.))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .gap(px(5.))
+                    .rounded(px(999.))
+                    .bg(p.tile_bg)
+                    .border_1()
+                    .border_color(p.divider)
+                    .text_xs()
+                    .text_color(p.text_secondary)
+                    .child(icon(IconName::ArrowDownToLine, px(12.), p.accent))
+                    .child(format!("Téléchargement v{ver}…"))
+                    .into_any_element(),
+            ),
+            crate::update::UpdateState::Checking => Some(
+                div()
+                    .id("update-checking")
+                    .occlude()
+                    .h(px(24.))
+                    .px(px(8.))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .rounded(px(999.))
+                    .bg(p.tile_bg)
+                    .border_1()
+                    .border_color(p.divider)
+                    .text_xs()
+                    .text_color(p.text_secondary)
+                    .child("Vérification…")
+                    .into_any_element(),
+            ),
+            crate::update::UpdateState::UpToDate => Some(
+                div()
+                    .id("update-uptodate")
+                    .occlude()
+                    .h(px(24.))
+                    .px(px(8.))
+                    .flex()
+                    .flex_none()
+                    .items_center()
+                    .rounded(px(999.))
+                    .bg(p.tile_bg)
+                    .border_1()
+                    .border_color(p.divider)
+                    .text_xs()
+                    .text_color(p.text_secondary)
+                    .child("À jour")
+                    .into_any_element(),
+            ),
+            crate::update::UpdateState::Idle => None,
+        };
+
         TitleBar::new().bg(p.titlebar_bg).border_color(Hsla { a: 0.0, ..p.divider }).child(
             div()
                 .flex()
@@ -937,8 +1180,16 @@ impl Workspace {
                                         ))),
                                 ),
                         )
-                        // the wordmark's viewBox is 4010 x 780 font units: 12 px high
-                        .when(bar_w >= 560., |d| d.child(svg().path(LOGO_WORDMARK).w(px(61.7)).h(px(12.)).flex_none().text_color(p.text))),
+                        // Custom "PHANTOM" wordmark rendered in the UI font next to the animated mark
+                        .when(bar_w >= 560., |d| {
+                            d.child(
+                                div()
+                                    .text_xs()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(p.text)
+                                    .child("Phantom"),
+                            )
+                        }),
                 )
                 .child(self.breadcrumb(cwd.as_deref(), shell.as_ref(), cx))
                 .child(
@@ -949,6 +1200,18 @@ impl Workspace {
                         .gap(px(2.))
                         .child(split_button)
                         .child(div().w(px(6.)))
+                        .when(bar_w >= 560., |d| d.child(
+                            icon_button("ai-agents", IconName::Sparkles)
+                                .tooltip("Launch AI Agent")
+                                .keys(hints::AI_AGENT)
+                                .on_click(cx.listener(|this, _, window, cx| this.toggle_palette(Mode::AiAgents, window, cx))),
+                        ))
+                        .when(bar_w >= 620., |d| d.child(
+                            icon_button("new-wsl", IconName::Server)
+                                .tooltip("New WSL Ubuntu tab")
+                                .keys(hints::NEW_WSL)
+                                .on_click(cx.listener(|this, _, window, cx| this.open_wsl_tab(window, cx))),
+                        ))
                         .when(bar_w >= 440., |d| d.child(
                             icon_button("split-right", names::SPLIT_RIGHT)
                                 .tooltip(t!("Split right"))
@@ -972,7 +1235,8 @@ impl Workspace {
                                 .tooltip(t!("Settings"))
                                 .keys(hints::SETTINGS)
                                 .on_click(cx.listener(|this, _, window, cx| this.open_settings(window, cx))),
-                        ),
+                        )
+                        .when_some(update_pill, |d, pill| d.child(div().w(px(4.))).child(pill)),
                 ),
         )
         .into_any_element()
@@ -1083,7 +1347,19 @@ impl Workspace {
                             .child(shell_name),
                     )
                     .child(dot())
-                    .child(div().truncate().child(cwd)),
+                    .child(div().truncate().child(cwd))
+                    .when_some(self.git_info.as_ref().and_then(|(_, g)| g.clone()), |d, git| {
+                        d.child(dot()).child(
+                            div()
+                                .flex()
+                                .flex_none()
+                                .items_center()
+                                .gap(px(4.))
+                                .text_color(if git.dirty { p.accent } else { p.text_secondary })
+                                .child(icon(IconName::GitBranch, px(11.), if git.dirty { p.accent } else { p.text_tertiary }))
+                                .child(if git.dirty { format!("{}*", git.branch) } else { git.branch }),
+                        )
+                    }),
             )
             .child(
                 div()
@@ -1193,6 +1469,7 @@ impl Workspace {
         let x = f32::from(at.x).clamp(8., (f32::from(viewport.width) - MENU_W - 8.).max(8.));
         let y = f32::from(at.y) - (1. - v) * 8.;
         let shadow = BoxShadow { color: Hsla { a: 0.3 * fade, ..gpui_kit::black() }, offset: point(px(0.), px(12.)), blur_radius: px(32.), spread_radius: px(-6.), inset: false };
+        let halo = BoxShadow { color: Hsla { a: 0.20 * fade, ..p.accent }, offset: point(px(0.), px(0.)), blur_radius: px(22.), spread_radius: px(0.), inset: false };
         let panel = div()
             .absolute()
             .left(px(x + (1. - v) * MENU_W * 0.03))
@@ -1204,8 +1481,8 @@ impl Workspace {
             .rounded(px(11.))
             .bg(p.card_bg)
             .border_1()
-            .border_color(p.border)
-            .shadow(vec![shadow])
+            .border_color(Hsla { a: 0.42, ..p.accent })
+            .shadow(vec![shadow, halo])
             .text_color(p.text)
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(div().px(px(14.)).pt(px(9.)).pb(px(2.)).text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text_tertiary).child(t!("NEW TAB")))
@@ -1221,6 +1498,323 @@ impl Workspace {
                 .on_mouse_down(MouseButton::Left, cx.listener(|this, _, _, cx| this.close_menu(cx)))
                 .on_mouse_down(MouseButton::Right, cx.listener(|this, _, _, cx| this.close_menu(cx)))
                 .child(panel)
+                .into_any_element(),
+        )
+    }
+
+    /// Floating empty-terminal welcome card: shown until the user starts typing, pasting, or clicks an action.
+    fn render_welcome_overlay(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.palette.is_some() || self.menu.is_some() {
+            return None;
+        }
+        let term = self.active_terminal(cx)?;
+        if term.read(cx).has_user_input() {
+            return None;
+        }
+        let p = *Theme::get(cx).palette();
+        let cwd_name: Option<String> = term
+            .read(cx)
+            .cwd()
+            .and_then(|c| c.file_name().map(|n| n.to_string_lossy().into_owned()).or_else(|| Some(c.display().to_string())));
+        let git = self.git_info.as_ref().and_then(|(_, g)| g.clone());
+        let agents = crate::ai::agents(cx).to_vec();
+        let term_dismiss = term.clone();
+
+        let shadow = BoxShadow {
+            color: Hsla { a: 0.34, ..gpui_kit::black() },
+            offset: point(px(0.), px(16.)),
+            blur_radius: px(40.),
+            spread_radius: px(-8.),
+            inset: false,
+        };
+        let halo = BoxShadow {
+            color: Hsla { a: 0.22, ..p.accent },
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(28.),
+            spread_radius: px(1.),
+            inset: false,
+        };
+
+        let mut agent_chips = div().flex().flex_wrap().gap(px(6.));
+        for (i, a) in agents.iter().enumerate() {
+            let cmd = a.command.to_string();
+            let installed = a.installed;
+            agent_chips = agent_chips.child(
+                div()
+                    .id(("welcome-agent", i))
+                    .occlude()
+                    .h(px(30.))
+                    .px(px(10.))
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .rounded(px(8.))
+                    .bg(if installed { Hsla { a: 0.14, ..p.accent } } else { p.tile_bg })
+                    .border_1()
+                    .border_color(if installed { Hsla { a: 0.45, ..p.accent } } else { p.divider })
+                    .text_xs()
+                    .font_weight(if installed { FontWeight::MEDIUM } else { FontWeight::NORMAL })
+                    .text_color(if installed { p.text } else { p.text_tertiary })
+                    .cursor_pointer()
+                    .hover(|s| s.bg(p.hover).text_color(p.text).border_color(p.accent))
+                    .active(|s| s.bg(p.pressed))
+                    .child(
+                        div()
+                            .size(px(6.))
+                            .rounded_full()
+                            .bg(if installed { p.accent } else { p.text_tertiary })
+                            .opacity(if installed { 1.0 } else { 0.4 }),
+                    )
+                    .child(a.name)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        if let Some(t) = this.active_terminal(cx) {
+                            t.update(cx, |t, _| t.set_session_agent(Some(cmd.clone())));
+                            this.save_soon(cx);
+                        }
+                        this.send_snippet(&cmd, true, window, cx);
+                    })),
+            );
+        }
+
+        let action_card = |id: &'static str, ic: IconName, title: &'static str, subtitle: &'static str, key: &'static str| {
+            div()
+                .id(id)
+                .occlude()
+                .flex_1()
+                .min_w(px(210.))
+                .p(px(10.))
+                .rounded(px(10.))
+                .bg(p.tile_bg)
+                .border_1()
+                .border_color(p.divider)
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(8.))
+                .cursor_pointer()
+                .hover(|s| s.bg(p.hover).border_color(p.accent))
+                .active(|s| s.bg(p.pressed))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(9.))
+                        .min_w_0()
+                        .child(
+                            div()
+                                .size(px(28.))
+                                .flex_none()
+                                .rounded(px(7.))
+                                .bg(Hsla { a: 0.14, ..p.accent })
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .child(icon(ic, px(14.), p.accent)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .min_w_0()
+                                .child(div().text_xs().font_weight(FontWeight::MEDIUM).text_color(p.text).truncate().child(title))
+                                .child(div().text_size(px(10.5)).text_color(p.text_tertiary).truncate().child(subtitle)),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .px(px(6.))
+                        .py(px(2.))
+                        .rounded(px(5.))
+                        .bg(p.card_bg)
+                        .border_1()
+                        .border_color(p.divider)
+                        .text_size(px(10.))
+                        .text_color(p.text_secondary)
+                        .child(key),
+                )
+        };
+
+        let card = div()
+            .id("welcome-card")
+            .occlude()
+            .w(px(520.))
+            .max_w(px(560.))
+            .p(px(18.))
+            .rounded(px(14.))
+            .bg(Hsla { a: 0.92, ..p.card_bg })
+            .border_1()
+            .border_color(Hsla { a: 0.42, ..p.accent })
+            .shadow(vec![shadow, halo])
+            .flex()
+            .flex_col()
+            .gap(px(14.))
+            // Header
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(10.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(10.))
+                            .child(
+                                div()
+                                    .size(px(34.))
+                                    .rounded(px(9.))
+                                    .bg(Hsla { a: 0.16, ..p.accent })
+                                    .border_1()
+                                    .border_color(Hsla { a: 0.35, ..p.accent })
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .child(svg().path(LOGO_ICON).w(px(18.)).h(px(20.)).text_color(p.accent)),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(1.))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(7.))
+                                            .child(div().text_sm().font_weight(FontWeight::BOLD).text_color(p.text).child("PhantomTTY"))
+                                            .child(
+                                                div()
+                                                    .px(px(6.))
+                                                    .py(px(1.))
+                                                    .rounded(px(999.))
+                                                    .bg(Hsla { a: 0.14, ..p.accent })
+                                                    .text_size(px(10.))
+                                                    .text_color(p.accent)
+                                                    .child(concat!("v", env!("CARGO_PKG_VERSION"))),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(6.))
+                                            .text_size(px(11.))
+                                            .text_color(p.text_tertiary)
+                                            .when_some(cwd_name, |d, name| {
+                                                d.child(icon(IconName::Folder, px(11.), p.text_tertiary)).child(name)
+                                            })
+                                            .when_some(git, |d, g| {
+                                                d.child("·")
+                                                    .child(icon(IconName::GitBranch, px(11.), if g.dirty { p.accent } else { p.text_tertiary }))
+                                                    .child(
+                                                        div()
+                                                            .text_color(if g.dirty { p.accent } else { p.text_secondary })
+                                                            .child(if g.dirty { format!("{}*", g.branch) } else { g.branch }),
+                                                    )
+                                            }),
+                                    ),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .id("welcome-close")
+                            .occlude()
+                            .size(px(24.))
+                            .rounded(px(6.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .cursor_pointer()
+                            .hover(|s| s.bg(p.hover))
+                            .child(icon(IconName::X, px(13.), p.text_tertiary))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                term_dismiss.update(cx, |t, cx| t.mark_user_input(cx));
+                                this.focus_terminal(window, cx);
+                            })),
+                    ),
+            )
+            // AI Agents section
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(7.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(5.))
+                            .text_size(px(10.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.text_tertiary)
+                            .child(icon(IconName::Sparkles, px(11.), p.accent))
+                            .child("AGENTS IA DÉTECTÉS"),
+                    )
+                    .child(agent_chips),
+            )
+            // Quick actions 2x2
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(7.))
+                    .child(
+                        div()
+                            .text_size(px(10.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.text_tertiary)
+                            .child("ACTIONS RAPIDES"),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(8.))
+                            .child(
+                                action_card("welcome-ai-ws", IconName::Columns2, "AI Split Workspace", "Dossiers + Agent IA", "Ctrl+Shift+L")
+                                    .on_click(cx.listener(|this, _, window, cx| this.open_ai_workspace(window, cx))),
+                            )
+                            .child(
+                                action_card("welcome-snippets", IconName::FileText, "AI Snippets", "Prompts & commandes", "Ctrl+Shift+K")
+                                    .on_click(cx.listener(|this, _, window, cx| this.toggle_palette(Mode::Snippets, window, cx))),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(8.))
+                            .child(
+                                action_card("welcome-wsl", IconName::Server, "WSL Ubuntu", "Ouvrir un shell Linux", "Ctrl+Shift+U")
+                                    .on_click(cx.listener(|this, _, window, cx| this.open_wsl_tab(window, cx))),
+                            )
+                            .child(
+                                action_card("welcome-fx", IconName::Palette, "Shader FX", "Glow · CRT · Cyber", "Ctrl+Shift+G")
+                                    .on_click(cx.listener(|this, _, _, cx| this.cycle_visual_effect(cx))),
+                            ),
+                    ),
+            )
+            // Subtle footer hint
+            .child(
+                div()
+                    .pt(px(2.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_size(px(11.))
+                    .text_color(p.text_tertiary)
+                    .child("Commence simplement à écrire pour masquer · Ctrl+Shift+P pour la palette"),
+            );
+
+        Some(
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .pt(px(48.))
+                .child(card)
                 .into_any_element(),
         )
     }
@@ -1254,9 +1848,26 @@ fn make_extensions(window: &mut Window, cx: &mut App) -> (Box<dyn PaneItem>, Mad
 /// An item from a saved layout. A terminal whose folder is gone starts in the home folder.
 fn make_saved(key: &str, made: &Rc<std::cell::RefCell<Vec<Made>>>, window: &mut Window, cx: &mut App) -> Option<Box<dyn PaneItem>> {
     let (item, m) = match parse_key(key)? {
-        Saved::Terminal { shell, cwd } => {
+        Saved::Terminal { shell, cwd, agent } => {
             let shell = (!shell.is_empty()).then(|| inal_term::pick_shell(&shell)).flatten();
-            make_terminal(SpawnOptions { shell, cwd: cwd.filter(|c| c.is_dir()), ..Default::default() }, window, cx)
+            let (item, m) = make_terminal(SpawnOptions { shell, cwd: cwd.filter(|c| c.is_dir()), ..Default::default() }, window, cx);
+            if let (Some(agent_cmd), Made::Term(_, ref term)) = (agent, &m) {
+                let resume_line = match agent_cmd.as_str() {
+                    "claude" => "claude --continue\r".to_string(),
+                    other => format!("{other}\r"),
+                };
+                term.update(cx, |t, cx| {
+                    t.set_session_agent(Some(agent_cmd));
+                    t.mark_user_input(cx);
+                });
+                let weak = term.downgrade();
+                cx.spawn(async move |cx| {
+                    cx.background_executor().timer(Duration::from_millis(750)).await;
+                    let _ = weak.update(cx, |t, cx| t.send_text(&resume_line, cx));
+                })
+                .detach();
+            }
+            (item, m)
         }
         Saved::Settings => make_settings(window, cx),
         Saved::Extensions => make_extensions(window, cx),
@@ -1273,7 +1884,14 @@ fn command_rows(cx: &App) -> Vec<Row> {
     use inal_term::actions as term;
     let a = |a: Box<dyn Action>| Cmd::Action(a);
     let mut rows = vec![
+        Row::new("Launch AI Agent…", IconName::Sparkles, Cmd::Open(Mode::AiAgents)).keys(hints::AI_AGENT).keywords("ai claude agy codex gemini opencode aider agent"),
+        Row::new("AI Snippets / Quick Prompts…", IconName::FileText, Cmd::Open(Mode::Snippets)).keys(hints::AI_SNIPPETS).keywords("ai snippets prompts templates"),
+        Row::new("AI Split Workspace (Tree + Agent)", IconName::Columns2, a(Box::new(keys::AiWorkspace))).keys(hints::AI_WORKSPACE).keywords("ai workspace split sidebar"),
+        Row::new("Copy last 100 lines (for AI)", names::COPY, a(Box::new(keys::CopyLastOutput))).keys(hints::COPY_LAST).keywords("copy output scrollback ai paste"),
+        Row::new("Check for updates", IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack"),
         Row::new(t!("New tab"), names::NEW_TERMINAL, a(Box::new(keys::NewTab))).keys(hints::NEW_TAB).keywords("new terminal tab"),
+        Row::new("New WSL Ubuntu tab", IconName::Server, a(Box::new(keys::NewWslTab))).keys(hints::NEW_WSL).keywords("wsl ubuntu linux bash"),
+        Row::new("Cycle Ghostty visual shader (None / Glow / CRT / Cyber)", IconName::Palette, a(Box::new(keys::CycleVisualEffect))).keys(hints::CYCLE_FX).keywords("shader crt scanlines neon glow ghostty"),
         Row::new(t!("New tab with…"), IconName::SquareTerminal, Cmd::Open(Mode::Shells)).keywords("shell profile powershell cmd bash wsl"),
     ];
     for s in shells::list(cx) {
@@ -1366,6 +1984,7 @@ impl Render for Workspace {
 
         let title_bar = self.render_title_bar(now, window, cx);
         let status_bar = self.render_status_bar(cx);
+        let welcome = self.render_welcome_overlay(cx);
         let menu = self.render_menu(now, window, cx);
         div()
             .id("workspace")
@@ -1379,6 +1998,13 @@ impl Render for Workspace {
             .font_family(ui_font)
             .text_color(p.text)
             .on_action(cx.listener(|this, _: &keys::NewTab, window, cx| this.open_terminal(None, None, window, cx)))
+            .on_action(cx.listener(|this, _: &keys::NewWslTab, window, cx| this.open_wsl_tab(window, cx)))
+            .on_action(cx.listener(|this, _: &keys::LaunchAiAgent, window, cx| this.toggle_palette(Mode::AiAgents, window, cx)))
+            .on_action(cx.listener(|this, _: &keys::AiSnippets, window, cx| this.toggle_palette(Mode::Snippets, window, cx)))
+            .on_action(cx.listener(|this, _: &keys::AiWorkspace, window, cx| this.open_ai_workspace(window, cx)))
+            .on_action(cx.listener(|this, _: &keys::CopyLastOutput, window, cx| this.with_terminal(window, cx, |t, cx| t.copy_last_output(100, cx))))
+            .on_action(cx.listener(|_this, _: &keys::CheckForUpdates, _, cx| crate::update::check_now(cx)))
+            .on_action(cx.listener(|this, _: &keys::CycleVisualEffect, _, cx| this.cycle_visual_effect(cx)))
             .on_action(cx.listener(|this, _: &keys::ClosePane, window, cx| this.panes.update(cx, |p, cx| p.close_active(window, cx))))
             .on_action(cx.listener(|this, _: &keys::CloseSplit, window, cx| this.panes.update(cx, |p, cx| p.close_active_pane(window, cx))))
             .on_action(cx.listener(|this, _: &keys::SplitRight, window, cx| this.split(SplitDirection::Right, window, cx)))
@@ -1391,6 +2017,15 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::FocusDown, window, cx| this.focus_or_pass(SplitDirection::Down, window, cx)))
             .on_action(cx.listener(|this, _: &keys::NextTab, window, cx| this.panes.update(cx, |p, cx| p.activate_next_tab(window, cx))))
             .on_action(cx.listener(|this, _: &keys::PrevTab, window, cx| this.panes.update(cx, |p, cx| p.activate_prev_tab(window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab1, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(0, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab2, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(1, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab3, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(2, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab4, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(3, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab5, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(4, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab6, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(5, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab7, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(6, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab8, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(7, window, cx))))
+            .on_action(cx.listener(|this, _: &keys::Tab9, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(8, window, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabLeft, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(-1, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabRight, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(1, cx))))
             .on_action(cx.listener(|this, _: &keys::ToggleZoom, _, cx| this.panes.update(cx, |p, cx| p.toggle_zoom(cx))))
@@ -1486,7 +2121,15 @@ impl Render for Workspace {
                                 })),
                         )
                     })
-                    .child(div().flex_1().min_w_0().h_full().child(self.panes.clone())),
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .child(self.panes.clone())
+                            .when_some(welcome, |d, w| d.child(w)),
+                    ),
             )
             .child(status_bar)
             .when_some(menu, |d, m| d.child(m))

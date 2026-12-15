@@ -60,6 +60,14 @@ impl State {
             }
         });
     }
+
+    /// Saves synchronously (used right before closing or restarting for an update so nothing is lost).
+    pub fn save_sync(&self) {
+        let text = toml::to_string_pretty(self).unwrap_or_default();
+        if let Err(e) = inal_ui::paths::write_atomic(&inal_ui::paths::state_file(), text.as_bytes()) {
+            log::warn!("saving state.toml: {e}");
+        }
+    }
 }
 
 /// The saved rectangle, kept only when its title bar still lands on a screen (a monitor unplugged since the last run
