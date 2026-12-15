@@ -59,6 +59,8 @@ pub struct Settings {
     pub padding: u16,
     /// Enable coding font ligatures (`!=`, `=>`, `->`) in the terminal.
     pub font_ligatures: bool,
+    /// Play a subtle system sound when a background AI agent finishes or asks for input.
+    pub ai_notify_sound: bool,
 }
 
 impl Default for Settings {
@@ -88,6 +90,7 @@ impl Default for Settings {
             visual_effect: "none".into(),
             padding: 12,
             font_ligatures: false,
+            ai_notify_sound: true,
         }
     }
 }

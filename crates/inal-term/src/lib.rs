@@ -45,6 +45,8 @@ pub mod actions {
         [
             /// Copies the selection.
             Copy,
+            /// Copies the last 100 clean lines of terminal output to the clipboard (for pasting into AI agents).
+            CopyLastOutput,
             /// Pastes the clipboard.
             Paste,
             /// Clears the scrollback and the screen.

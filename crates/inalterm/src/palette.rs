@@ -56,6 +56,10 @@ pub enum Cmd {
     IconTheme(String),
     /// Show another list in the palette.
     Open(Mode),
+    /// Launch an AI CLI agent in a new right split (or tab).
+    LaunchAgent(String),
+    /// Type a snippet into the active terminal (`run = true` appends Enter).
+    SendSnippet(String, bool),
 }
 
 impl Clone for Cmd {
@@ -66,6 +70,8 @@ impl Clone for Cmd {
             Cmd::Theme(s) => Cmd::Theme(s.clone()),
             Cmd::IconTheme(s) => Cmd::IconTheme(s.clone()),
             Cmd::Open(m) => Cmd::Open(*m),
+            Cmd::LaunchAgent(s) => Cmd::LaunchAgent(s.clone()),
+            Cmd::SendSnippet(s, r) => Cmd::SendSnippet(s.clone(), *r),
         }
     }
 }
@@ -76,6 +82,8 @@ pub enum Mode {
     Themes,
     IconThemes,
     Shells,
+    AiAgents,
+    Snippets,
 }
 
 /// One line of a list.
@@ -351,6 +359,8 @@ fn placeholder(mode: Mode) -> &'static str {
         Mode::Themes => t!("Select a theme (arrows preview it)"),
         Mode::IconThemes => t!("Select an icon theme"),
         Mode::Shells => t!("Open a new tab with"),
+        Mode::AiAgents => "Launch an AI coding agent in a split",
+        Mode::Snippets => "Insert an AI prompt or dev snippet",
     }
 }
 
@@ -449,6 +459,8 @@ impl Render for Palette {
             Mode::Themes => Some(t!("Theme")),
             Mode::IconThemes => Some(t!("Icon theme")),
             Mode::Shells => Some(t!("New tab")),
+            Mode::AiAgents => Some("AI Agent"),
+            Mode::Snippets => Some("Snippets"),
         };
         let count = self.hits.len();
         let shadow = BoxShadow {

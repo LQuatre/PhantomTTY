@@ -504,6 +504,48 @@ impl TerminalView {
         }
     }
 
+    /// Copies the last `max_lines` non-empty lines of terminal scrollback/screen to the clipboard (clean text, no ANSI).
+    pub fn copy_last_output(&mut self, max_lines: usize, cx: &mut Context<Self>) {
+        let Some(engine) = &self.engine else { return };
+        let term = engine.term.lock();
+        let grid = term.grid();
+        let cols = grid.columns();
+        let screen_lines = grid.screen_lines() as i32;
+        let history = grid.history_size() as i32;
+        let start_line = (screen_lines - max_lines as i32).max(-history);
+        let mut lines: Vec<String> = Vec::with_capacity(max_lines);
+        for l in start_line..screen_lines {
+            let row = &grid[Line(l)];
+            let mut s = String::with_capacity(cols);
+            for col in 0..cols {
+                let cell = &row[Column(col)];
+                if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                    continue;
+                }
+                s.push(cell.c);
+                if let Some(zw) = cell.zerowidth() {
+                    s.extend(zw.iter());
+                }
+            }
+            lines.push(s.trim_end().to_string());
+        }
+        drop(term);
+        while lines.last().is_some_and(|l| l.is_empty()) {
+            lines.pop();
+        }
+        while lines.first().is_some_and(|l| l.is_empty()) {
+            lines.remove(0);
+        }
+        if !lines.is_empty() {
+            cx.write_to_clipboard(ClipboardItem::new_string(lines.join("\n")));
+            // Subtle visual bell flash to confirm copy
+            let now = Instant::now();
+            self.bell = Fade::at(0.6, now);
+            self.bell.go(0.0, Duration::from_millis(220), now, inal_ui::motion::animate(cx));
+            cx.notify();
+        }
+    }
+
     // ---- engine ----------------------------------------------------------------------------------------------------
 
     fn launch(&self, cx: &App) -> Option<Launch> {

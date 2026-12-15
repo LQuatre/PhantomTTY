@@ -10,6 +10,11 @@ gpui_kit::actions!(
         NewTab,
         NewWslTab,
         CycleVisualEffect,
+        LaunchAiAgent,
+        AiSnippets,
+        AiWorkspace,
+        CopyLastOutput,
+        CheckForUpdates,
         NewWindow,
         ClosePane,
         CloseSplit,
@@ -57,6 +62,10 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-shift-t", NewTab, c),
         KeyBinding::new("ctrl-shift-u", NewWslTab, c),
         KeyBinding::new("ctrl-shift-g", CycleVisualEffect, c),
+        KeyBinding::new("ctrl-shift-a", LaunchAiAgent, c),
+        KeyBinding::new("ctrl-shift-k", AiSnippets, c),
+        KeyBinding::new("ctrl-shift-l", AiWorkspace, c),
+        KeyBinding::new("ctrl-shift-y", CopyLastOutput, c),
         KeyBinding::new("ctrl-shift-n", NewWindow, c),
         KeyBinding::new("ctrl-shift-w", ClosePane, c),
         KeyBinding::new("ctrl-w", ClosePane, c),
@@ -116,6 +125,10 @@ pub mod hints {
     pub const NEW_TAB: &str = "ctrl-shift-t";
     pub const NEW_WSL: &str = "ctrl-shift-u";
     pub const CYCLE_FX: &str = "ctrl-shift-g";
+    pub const AI_AGENT: &str = "ctrl-shift-a";
+    pub const AI_SNIPPETS: &str = "ctrl-shift-k";
+    pub const AI_WORKSPACE: &str = "ctrl-shift-l";
+    pub const COPY_LAST: &str = "ctrl-shift-y";
     pub const NEW_WINDOW: &str = "ctrl-shift-n";
     pub const CLOSE: &str = "ctrl-shift-w";
     pub const SPLIT_RIGHT: &str = "alt-shift-=";

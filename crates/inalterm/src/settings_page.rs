@@ -1298,6 +1298,7 @@ impl Render for SettingsPage {
         );
         let blink = self.switch("blink", s.cursor_blink, |s| s.cursor_blink = !s.cursor_blink, cx);
         let copy_on_select = self.switch("copy-on-select", s.copy_on_select, |s| s.copy_on_select = !s.copy_on_select, cx);
+        let ai_sound = self.switch("ai-sound", s.ai_notify_sound, |s| s.ai_notify_sound = !s.ai_notify_sound, cx);
         let mut shell_chips = vec![chip(t!("Automatic"), s.default_shell.is_empty(), |cx| Settings::update(cx, |s| s.default_shell.clear()))];
         for sh in shells::list(cx).to_vec() {
             let id = sh.id.clone();
@@ -1351,6 +1352,7 @@ impl Render for SettingsPage {
             r(self, t!("Cursor"), None, cursor),
             r(self, t!("Blinking cursor"), None, blink),
             r(self, t!("Copy on select"), None, copy_on_select),
+            r(self, "AI notification sound", Some("Chime when a background AI agent finishes or awaits input"), ai_sound),
             r(self, t!("Default shell"), Some(t!("What a new tab starts")), shell_chips),
             r(self, t!("Scrollback"), Some(t!("Lines each terminal keeps")), scrollback),
         ];
@@ -1456,6 +1458,7 @@ impl Render for SettingsPage {
                         .flex_col()
                         .gap(px(8.))
                         .child(link("open-settings-file", t!("Open settings.toml"), inal_ui::paths::settings_file(), false))
+                        .child(link("open-snippets-file", "Open snippets.toml", crate::ai::snippets_file(), false))
                         .child(link("open-themes-folder", t!("Open the themes folder"), inal_ui::paths::themes_dir(), true)),
                 )
         });
