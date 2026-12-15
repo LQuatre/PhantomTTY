@@ -1,62 +1,185 @@
+<div align="center">
+
+<picture>
+  <img alt="PhantomTTY Logo" src="crates/inalterm/assets/icon.svg" width="76" height="76">
+</picture>
+
 # PhantomTTY
 
-A fast, ultra-lightweight GPU terminal for Windows (~67 MB RAM) written in Rust with **GPUI**, **alacritty_terminal** and bundled **ConPTY 1.25**.
+**An ultra-lightweight, GPU-accelerated terminal built in Rust — fast like a ghost, tuned for AI coding agents.**
 
-Built as a custom fork of [inalterm](https://github.com/gelenmedya/inalterm) (MIT License) with Phantom's own identity, Ghostty-inspired ergonomics, and extra customization options.
+*Splits, tabs, integrated file tree, bundled ConPTY 1.25, Zed & Ghostty themes, and zero-RAM GPU visual FX.*
 
-## Highlights
+<p>
+  <a href="https://github.com/LQuatre/PhantomTTY/releases/latest">
+    <img alt="Latest Release" src="https://img.shields.io/github/v/release/LQuatre/PhantomTTY?style=for-the-badge&label=release&labelColor=0e0f14&color=9d8aff">
+  </a>
+  <a href="https://github.com/LQuatre/PhantomTTY/actions">
+    <img alt="Build Status" src="https://img.shields.io/github/actions/workflow/status/LQuatre/PhantomTTY/sync-upstream.yml?style=for-the-badge&label=build&labelColor=0e0f14&color=6ec99e">
+  </a>
+  <img alt="Platforms" src="https://img.shields.io/badge/Windows_%7C_macOS_%7C_Linux-x64_%26_ARM64-242736?style=for-the-badge&labelColor=0e0f14">
+  <a href="LICENSE">
+    <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-242736?style=for-the-badge&labelColor=0e0f14">
+  </a>
+</p>
 
-- **Ultra-light & fast:** Native Direct3D GPU rendering, bundled Windows Terminal ConPTY 1.25 (`conpty.dll` + `OpenConsole.exe`), ~67 MB RAM, 0 % CPU idle.
-- **Phantom Identity:** Custom minimalist ghost logo & icon, built-in **Phantom Obsidian** (dark) and **Phantom Frost** (light) themes, plus full **Zed theme** & **Ghostty theme** support.
-- **Built for terminal AI agents:** Paste screenshots as PNG paths (`Ctrl+V`), Kitty keyboard protocol + `win32-input-mode` (`Shift+Enter`), tab activity indicators (OSC 7501).
-- **Power-user workspace:**
-  - Animated splits (`Alt+Shift+=` / `Ctrl+Shift+O` right, `Alt+Shift+-` / `Alt+Shift+D` down, `Ctrl+Shift+Enter` maximize)
-  - Direct tab switching (`Ctrl+1`..`Ctrl+9`, `Ctrl+Tab`, `Ctrl+Shift+Tab`)
-  - Instant WSL Ubuntu tab (`Ctrl+Shift+U`)
-  - Integrated file tree (`Ctrl+Shift+B`) & Command Palette (`Ctrl+Shift+P`)
-- **Extra Customization (`Ctrl+,`):**
-  - **Phantom Shader FX** (`Off` / `Glow` / `CRT` / `Cyber`, cycle with `Ctrl+Shift+G`) — zero extra RAM GPU effects
-  - **Terminal padding** (`Compact` / `Normal` / `Comfort` / `Wide`)
-  - **Coding font ligatures** toggle (`=>`, `!=`, `->`)
-  - **Independent config:** stored in `%APPDATA%\phantom\settings.toml`
+<p>
+  <a href="https://github.com/LQuatre/PhantomTTY/releases/latest/download/Phantom-win-Setup.exe">
+    <img alt="Download for Windows x64" src="https://img.shields.io/badge/Download_for_Windows_(x64)-9d8aff?style=for-the-badge&logo=windows11&logoColor=0e0f14">
+  </a>
+  <a href="https://github.com/LQuatre/PhantomTTY/releases/latest">
+    <img alt="All Platforms (ARM64, macOS, Linux)" src="https://img.shields.io/badge/macOS_%26_Linux_Releases-1b1e28?style=for-the-badge&logo=github&logoColor=e4e6ef">
+  </a>
+</p>
 
-## Build from source
+</div>
 
-PhantomTTY uses stable Rust and builds as a Windows, macOS, or Linux application. Windows builds include the
-bundled x64/ARM64 ConPTY binaries; portable Linux/macOS builds disable the Windows-only HyperGlass feature.
+---
 
+<table align="center">
+  <tr>
+    <td align="center" width="25%">
+      <h3>~67 MB</h3>
+      <strong>Private RAM</strong><br>
+      <sub>Native Rust + Direct3D / Metal / Vulkan — no Electron</sub>
+    </td>
+    <td align="center" width="25%">
+      <h3>0.12 s</h3>
+      <strong>20,000 lines flood</strong><br>
+      <sub>UI stays fluid while output streams</sub>
+    </td>
+    <td align="center" width="25%">
+      <h3>ConPTY 1.25</h3>
+      <strong>Bundled on Windows</strong><br>
+      <sub>~½ the CPU of Windows' inbox ConPTY</sub>
+    </td>
+    <td align="center" width="25%">
+      <h3>0 % CPU</h3>
+      <strong>Idle footprint</strong><br>
+      <sub>Zero background polling when quiet</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Why PhantomTTY?
+
+**PhantomTTY** is an independent, opinionated fork of [inalterm](https://github.com/gelenmedya/inalterm) (MIT) combining the speed and tiny memory footprint of **GPUI + `alacritty_terminal` + bundled ConPTY 1.25** with Ghostty-inspired ergonomics, a distinct visual identity, and deeper customization:
+
+- **Own Identity & Themes:** Built-in **Phantom Obsidian** (dark, low-glare `#0b0c10` + soft violet `#9d8aff` accent) and **Phantom Frost** (light) themes, plus native support for both **Zed themes** (`Ctrl+Shift+X`) and plain-text **Ghostty theme files**.
+- **Zero-RAM GPU Shader FX:** Optional **Neon Cursor Glow** and **CRT Scanlines** painted directly as GPU quads (`Ctrl+Shift+G` or *Settings › Look › Phantom Shader FX*) with **0 MB extra RAM**.
+- **Power-User Ergonomics:** Direct tab switching (`Ctrl+1`..`Ctrl+9`), one-keystroke **WSL Ubuntu** tab (`Ctrl+Shift+U`), configurable **terminal padding** (`Compact` / `Normal` / `Comfort` / `Wide`), and toggleable **coding font ligatures** (`=>`, `!=`, `->`).
+- **Automated Upstream Sync:** GitHub Actions checks `gelenmedya/inalterm` every 6 hours, merges upstream fixes while preserving Phantom's identity, and publishes signed-off multi-platform builds (`X.Y.Z00` versioning) delivered via **Velopack** delta auto-updates.
+
+---
+
+## Built for Terminal AI Agents
+
+Designed for long sessions with **Claude Code**, **Antigravity CLI**, **Codex CLI**, and **Gemini CLI**:
+
+- **Screenshot Paste (`Ctrl+V`):** Images on your clipboard are encoded to PNG off the UI thread (~44 ms for a 4K screenshot) and pasted straight as a file path into your agent prompt. Copied files paste as quoted paths.
+- **Modern Keyboard Protocols:** Kitty keyboard protocol + ConPTY `win32-input-mode` so `Shift+Enter` inserts a clean newline without submitting, and `Tab`, `Ctrl+C`, `Ctrl+B` always reach your CLI tool.
+- **Tab Activity Indicators (OSC 7501 & Notifications):** Live spinner while an agent is working, accent dot when it awaits input, fading check when done, plus taskbar flashing on background notifications (OSC 9 / 777 / 99).
+- **Clean Environment:** Each shell launches with a fresh user environment (no leaked `NO_COLOR` or foreign emulator variables).
+
+---
+
+## Installation
+
+### Windows (x64 & ARM64)
+1. Download **[Phantom-win-Setup.exe](https://github.com/LQuatre/PhantomTTY/releases/latest/download/Phantom-win-Setup.exe)** (or `Phantom-win-arm64-Setup.exe` for Windows on ARM) from [Releases](https://github.com/LQuatre/PhantomTTY/releases/latest).
+2. Run it — installs per-user into `%LOCALAPPDATA%\Phantom` with **no administrator rights required**, creates Start Menu & Desktop shortcuts, and keeps itself up to date in the background via Velopack.
+3. **Portable option:** Grab `Phantom-win-Portable.zip`, unzip anywhere, and run `phantom.exe` (keep `conpty.dll` and `OpenConsole.exe` beside it).
+
+> **Configuration:** Independent from inalterm, stored in `%APPDATA%\phantom\settings.toml` (override with `PHANTOM_CONFIG_DIR`).
+
+### macOS (Apple Silicon & Intel)
+Download `Phantom-macos-arm64.tar.gz` (M1–M4) or `Phantom-macos-x64.tar.gz` (Intel) from [Releases](https://github.com/LQuatre/PhantomTTY/releases/latest), extract `Phantom.app`, and move it to `/Applications`.
+
+### Linux (x64)
+Download `Phantom-linux-x64.tar.gz` from [Releases](https://github.com/LQuatre/PhantomTTY/releases/latest), extract, and run `./phantom`.
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | New tab (default shell) |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> | New **WSL Ubuntu** tab |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> .. <kbd>Ctrl</kbd>+<kbd>9</kbd> | Jump directly to tab 1–9 |
+| <kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | Next / previous tab |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> | Close active tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>=</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Split pane right |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>-</kbd> or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Split pane down |
+| <kbd>Alt</kbd>+<kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> | Focus neighboring pane |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd> | Maximize / restore active pane |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | Toggle integrated file tree |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | Open Command Palette |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Cycle Phantom Shader FX (`Off` → `Glow` → `CRT` → `Cyber`) |
+| <kbd>Ctrl</kbd>+<kbd>,</kbd> | Open Settings |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> | Open Zed Themes & Extensions browser |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Find in terminal |
+| <kbd>Ctrl</kbd>+<kbd>=</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd> | Zoom font in / out / reset |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd> | Copy / Smart Paste (text, file paths, or PNG screenshots) |
+
+---
+
+## Versioning & Automatic Upstream Sync
+
+PhantomTTY uses a SemVer-compatible `X.Y.Z00` scheme so you can see both the upstream base and Phantom's revision at a glance while keeping Velopack upgrades strictly monotonic:
+
+- Upstream `inalterm v0.1.3` + Phantom revision `04` → **`v0.1.304`**
+- Next upstream release `inalterm v0.1.4` → automatically synced & published as **`v0.1.400`**
+
+Every 6 hours, [`.github/workflows/sync-upstream.yml`](.github/workflows/sync-upstream.yml) checks `gelenmedya/inalterm`, merges new releases cleanly (`-X ours` for Phantom's branding), and builds all 5 targets in parallel.
+
+---
+
+## Build from Source
+
+PhantomTTY targets **Rust stable** (Edition 2024).
+
+### Windows (x64 / ARM64)
 ```powershell
 git clone https://github.com/LQuatre/PhantomTTY.git
 cd PhantomTTY
 rustup default stable
 cargo build --release --locked -p inalterm
 ```
-
-This native Windows command produces `target\release\phantom.exe` and copies `conpty.dll` and
-`OpenConsole.exe` beside it. For an explicit Windows target or ARM64 build, use the target names used by CI:
-
+Outputs `target\release\phantom.exe` with `conpty.dll` and `OpenConsole.exe` automatically copied beside it. For explicit targets:
 ```powershell
 cargo build --release --locked --target x86_64-pc-windows-msvc -p inalterm
 cargo build --release --locked --target aarch64-pc-windows-msvc -p inalterm
 ```
 
-For macOS or Linux, build the cross-platform crate without Windows-only features:
-
-```shell
+### macOS & Linux
+```bash
 cargo build --release --locked -p inalterm --no-default-features
 ```
-
-The Linux CI build also requires the GPU, Fontconfig, Wayland/X11, Vulkan, and audio development packages listed
-in `.github/workflows/sync-upstream.yml`.
-
-The optional `scripts/update-phantom.ps1` updater runs against the repository checkout containing the script. Pass
-`-ProjectDir` to target another checkout; its `-Force` switch skips the upstream release check:
-
-```powershell
-.\scripts\update-phantom.ps1
-.\scripts\update-phantom.ps1 -ProjectDir C:\path\to\PhantomTTY -Force
+On Linux, install the system GPU/windowing libraries first:
+```bash
+sudo apt-get install -y pkg-config libfontconfig1-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libvulkan-dev libasound2-dev
 ```
 
-## License
+---
 
-MIT License — based on [inalterm](https://github.com/gelenmedya/inalterm) (MIT). See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+## Architecture
+
+| Crate | Responsibility |
+| :--- | :--- |
+| `crates/inal-term` | Terminal emulation (`alacritty_terminal` + bundled ConPTY 1.25), GPUI viewport, GPU shader FX, OSC 7501 & clipboard image paste |
+| `crates/inal-panes` | Spring-animated split tree, tab bars, drag-and-drop reordering, and session layout persistence |
+| `crates/inal-tree` | Live filesystem sidebar synced with active shell CWD (OSC 7 / OSC 9;9) |
+| `crates/inal-zed` | Zed theme & icon theme registry client + Ghostty plain-text theme parser |
+| `crates/inal-ui` | Design tokens, palettes, spring motion engine, and `%APPDATA%\phantom` settings |
+| `crates/inalterm` | Main `phantom` binary: window chrome, command palette, settings page, HyperGlass, and Velopack updater |
+
+---
+
+## Credits & License
+
+PhantomTTY is forked from [inalterm](https://github.com/gelenmedya/inalterm) by Özer Güzel and stands on [GPUI](https://github.com/zed-industries/zed), [alacritty_terminal](https://github.com/alacritty/alacritty), Windows Terminal's [ConPTY](https://github.com/microsoft/terminal), and [Velopack](https://velopack.io).
+
+Released under the **[MIT License](LICENSE)**. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for third-party attributions.
