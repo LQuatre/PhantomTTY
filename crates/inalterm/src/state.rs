@@ -34,11 +34,13 @@ pub struct State {
     pub sidebar_width: f32,
     /// The splits and tabs of the last window closed.
     pub layout: Option<inal_panes::SerializedLayout>,
+    /// Last PhantomTTY version whose "What's New" patch notes the user dismissed.
+    pub last_seen_version: String,
 }
 
 impl Default for State {
     fn default() -> Self {
-        Self { window: None, sidebar_open: true, sidebar_width: DEFAULT_SIDEBAR, layout: None }
+        Self { window: None, sidebar_open: true, sidebar_width: DEFAULT_SIDEBAR, layout: None, last_seen_version: String::new() }
     }
 }
 
@@ -103,6 +105,7 @@ mod tests {
             sidebar_open: false,
             sidebar_width: 300.,
             layout: None,
+            last_seen_version: "0.1.312".into(),
         };
         assert_eq!(State::parse(&toml::to_string_pretty(&s).unwrap()), s);
     }

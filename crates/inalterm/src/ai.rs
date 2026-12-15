@@ -57,6 +57,38 @@ pub fn preferred_agent(cx: &App) -> &'static str {
     agents(cx).iter().find(|a| a.installed).map(|a| a.command).unwrap_or("claude")
 }
 
+/// One saved Antigravity CLI conversation from `agy conversations list`: `(uuid, is_active, title)`.
+pub fn list_agy_conversations() -> Vec<(String, bool, String)> {
+    let mut cmd = std::process::Command::new("agy");
+    cmd.args(["conversations", "list"]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let Ok(out) = cmd.output() else { return Vec::new() };
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut rows = Vec::new();
+    for line in text.lines() {
+        let trimmed = line.trim();
+        // UUID lines start with 36-char hyphenated hex: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+        let Some(id) = trimmed.split_whitespace().next() else { continue };
+        if id.len() != 36 || id.chars().filter(|&c| c == '-').count() != 4 {
+            continue;
+        }
+        // Columns: ID  SIZE_VAL SIZE_UNIT  YYYY-MM-DD HH:MM  STATUS  TITLE...
+        let parts: Vec<&str> = trimmed.split_whitespace().collect();
+        if parts.len() < 6 {
+            continue;
+        }
+        let status = parts[5];
+        let is_active = status.eq_ignore_ascii_case("active");
+        let title = if parts.len() > 6 { parts[6..].join(" ") } else { String::new() };
+        rows.push((id.to_string(), is_active, title));
+    }
+    rows
+}
+
 fn on_path(name: &str) -> bool {
     let Some(path) = std::env::var_os("PATH") else { return false };
     #[cfg(windows)]
@@ -141,7 +173,7 @@ fn default_snippets() -> Vec<Snippet> {
     vec![
         Snippet {
             name: "Git status & diff stat".into(),
-            text: "git status -sb && git diff --stat".into(),
+            text: "git status -sb; git diff --stat".into(),
             run: true,
             keywords: "git status diff changes".into(),
         },
@@ -207,5 +239,51 @@ pub fn play_notify_sound() {
         unsafe {
             let _ = MessageBeep(MB_ICONASTERISK);
         }
+    }
+}
+
+// ---- Windows Administrator / UAC elevation -------------------------------------------------------------------------
+
+/// True when PhantomTTY is running with elevated Administrator privileges (Windows UAC).
+pub fn is_elevated() -> bool {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::Shell::IsUserAnAdmin;
+        unsafe { IsUserAnAdmin().as_bool() }
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+/// Launches a new elevated PhantomTTY window (Administrator via Windows UAC) in `cwd`.
+pub fn open_as_admin(cwd: Option<&Path>) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows::Win32::UI::Shell::ShellExecuteW;
+        use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        use windows::core::{PCWSTR, w};
+        let Ok(exe) = std::env::current_exe() else { return };
+        let wide = |s: &std::ffi::OsStr| -> Vec<u16> { s.encode_wide().chain(std::iter::once(0)).collect() };
+        let file = wide(exe.as_os_str());
+        let params_str = cwd.map(|d| format!("--cwd \"{}\"", d.display())).unwrap_or_default();
+        let params = wide(std::ffi::OsStr::new(&params_str));
+        let dir = cwd.map(|d| wide(d.as_os_str()));
+        unsafe {
+            let _ = ShellExecuteW(
+                None,
+                w!("runas"),
+                PCWSTR(file.as_ptr()),
+                if params_str.is_empty() { PCWSTR::null() } else { PCWSTR(params.as_ptr()) },
+                dir.as_ref().map(|v| PCWSTR(v.as_ptr())).unwrap_or(PCWSTR::null()),
+                SW_SHOWNORMAL,
+            );
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cwd;
     }
 }

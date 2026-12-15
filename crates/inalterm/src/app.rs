@@ -82,6 +82,8 @@ pub struct Workspace {
     /// Async Git branch & dirty status for the active terminal's folder.
     git_info: Option<(PathBuf, Option<crate::ai::GitInfo>)>,
     git_task: Option<Task<()>>,
+    /// Shown once automatically after updating to a new PhantomTTY version (or on demand from the palette).
+    show_whats_new: bool,
     focus_handle: FocusHandle,
     _subs: Vec<Subscription>,
 }
@@ -185,6 +187,7 @@ impl Workspace {
         let mut state = state;
         state.sidebar_open = Settings::get(cx).show_file_tree;
         let open = if state.sidebar_open { state.sidebar_width } else { 0. };
+        let show_whats_new = state.last_seen_version != env!("CARGO_PKG_VERSION");
         let mut this = Self {
             panes,
             tree,
@@ -212,6 +215,7 @@ impl Workspace {
             save_task: None,
             git_info: None,
             git_task: None,
+            show_whats_new,
             focus_handle: cx.focus_handle(),
             _subs: subs,
         };
@@ -676,7 +680,67 @@ impl Workspace {
         }));
     }
 
-    fn save_state(&mut self, window: &Window, cx: &App) {
+    /// Resolves each open `agy` tab to its exact `agy --resume <uuid>` before serializing `state.toml`.
+    fn resolve_agy_sessions(&self, cx: &mut Context<Self>) {
+        let mut agy_terms: Vec<(Entity<TerminalView>, String)> = Vec::new();
+        for w in &self.terms {
+            if let Some(t) = w.term.upgrade() {
+                let r = t.read(cx);
+                if r.detected_agent() == Some("agy") {
+                    agy_terms.push((t.clone(), r.title().to_lowercase()));
+                }
+            }
+        }
+        if agy_terms.is_empty() {
+            return;
+        }
+        let convs = crate::ai::list_agy_conversations();
+        if convs.is_empty() {
+            return;
+        }
+        let mut used = vec![false; convs.len()];
+        let mut assigned: Vec<Option<String>> = vec![None; agy_terms.len()];
+
+        // Pass 1: match by tab title against conversation title
+        for (ti, (_, tab_title)) in agy_terms.iter().enumerate() {
+            for (ci, (id, _, ctitle)) in convs.iter().enumerate() {
+                if used[ci] || ctitle.len() < 4 {
+                    continue;
+                }
+                let ct = ctitle.to_lowercase();
+                if tab_title.contains(&ct) || ct.contains(tab_title.trim()) {
+                    used[ci] = true;
+                    assigned[ti] = Some(id.clone());
+                    break;
+                }
+            }
+        }
+        // Pass 2: assign remaining tabs to distinct active conversations (most recent first)
+        for (ti, slot) in assigned.iter_mut().enumerate() {
+            if slot.is_some() {
+                continue;
+            }
+            if let Some((ci, (id, _, _))) = convs.iter().enumerate().find(|(ci, (_, active, _))| !used[*ci] && *active) {
+                used[ci] = true;
+                *slot = Some(id.clone());
+            } else if let Some((ci, (id, _, _))) = convs.iter().enumerate().find(|(ci, _)| !used[*ci]) {
+                // Only fall back to most recent idle if there is a single agy tab
+                if agy_terms.len() == 1 {
+                    used[ci] = true;
+                    *slot = Some(id.clone());
+                }
+            }
+            let _ = ti;
+        }
+        for ((term, _), id) in agy_terms.into_iter().zip(assigned) {
+            if let Some(uuid) = id {
+                term.update(cx, |t, _| t.set_session_agent(Some(format!("agy --resume {uuid}"))));
+            }
+        }
+    }
+
+    fn save_state(&mut self, window: &Window, cx: &mut Context<Self>) {
+        self.resolve_agy_sessions(cx);
         let (rect, maximized) = match window.window_bounds() {
             WindowBounds::Windowed(b) => (b, false),
             WindowBounds::Maximized(b) | WindowBounds::Fullscreen(b) => (b, true),
@@ -1189,6 +1253,21 @@ impl Workspace {
                                     .text_color(p.text)
                                     .child("Phantom"),
                             )
+                        })
+                        .when(crate::ai::is_elevated(), |d| {
+                            d.child(
+                                div()
+                                    .px(px(6.))
+                                    .py(px(1.))
+                                    .rounded(px(999.))
+                                    .bg(Hsla { a: 0.20, ..p.danger })
+                                    .border_1()
+                                    .border_color(p.danger)
+                                    .text_size(px(9.5))
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(p.danger)
+                                    .child("ADMIN"),
+                            )
                         }),
                 )
                 .child(self.breadcrumb(cwd.as_deref(), shell.as_ref(), cx))
@@ -1444,6 +1523,27 @@ impl Workspace {
         if !settled {
             window.request_animation_frame();
         }
+        let admin_btn = div()
+            .id("menu-admin")
+            .mx(px(5.))
+            .mb(px(3.))
+            .h(px(30.))
+            .px(px(9.))
+            .flex()
+            .items_center()
+            .gap(px(10.))
+            .rounded(px(7.))
+            .text_xs()
+            .text_color(p.text_secondary)
+            .cursor_pointer()
+            .hover(|s| s.bg(p.hover).text_color(p.text))
+            .child(icon(IconName::AppWindow, px(13.), p.danger))
+            .child("Open as Administrator (UAC)")
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.close_menu(cx);
+                let cwd = this.active_terminal(cx).and_then(|t| t.read(cx).cwd());
+                crate::ai::open_as_admin(cwd.as_deref());
+            }));
         let footer = div()
             .id("menu-settings")
             .mx(px(5.))
@@ -1488,7 +1588,7 @@ impl Workspace {
             .child(div().px(px(14.)).pt(px(9.)).pb(px(2.)).text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text_tertiary).child(t!("NEW TAB")))
             .child(items)
             .child(div().h(px(1.)).mx(px(10.)).bg(p.divider))
-            .child(div().pt(px(5.)).child(footer));
+            .child(div().pt(px(5.)).child(admin_btn).child(footer));
         Some(
             div()
                 .id("menu-scrim")
@@ -1504,7 +1604,7 @@ impl Workspace {
 
     /// Floating empty-terminal welcome card: shown until the user starts typing, pasting, or clicks an action.
     fn render_welcome_overlay(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if self.palette.is_some() || self.menu.is_some() {
+        if self.show_whats_new || self.palette.is_some() || self.menu.is_some() {
             return None;
         }
         let term = self.active_terminal(cx)?;
@@ -1818,6 +1918,204 @@ impl Workspace {
                 .into_any_element(),
         )
     }
+
+    fn dismiss_whats_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.show_whats_new = false;
+        self.state.last_seen_version = env!("CARGO_PKG_VERSION").to_string();
+        self.state.save();
+        self.focus_terminal(window, cx);
+        cx.notify();
+    }
+
+    /// One-time "What's New / Patch Notes" modal shown automatically after an update (or via Command Palette).
+    fn render_whats_new(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if !self.show_whats_new {
+            return None;
+        }
+        const NOTES: &[(&str, &str)] = &[
+            ("Patch Notes automatiques", "Affiche une seule fois les nouveautés après chaque mise à jour (rouvrable via Ctrl+Shift+P)."),
+            ("Reprise de sessions & agents IA", "Sauvegarde synchrone à la fermeture et relance auto de claude --continue, agy, codex, gemini…"),
+            ("Halos lumineux GPU (0 Mo RAM)", "Halo discret autour de l'onglet actif, du split focus, de la palette, des menus et du bouton Update."),
+            ("Écran d'accueil flottant", "Agents IA détectés & actions rapides sur chaque nouvel onglet vide — s'efface dès que tu tapes."),
+            ("Suite Développeur IA", "Ctrl+Shift+A (Agents), Ctrl+Shift+L (AI Split), Ctrl+Shift+K (Snippets), Ctrl+Shift+Y (Copier 100 lignes) & Git live."),
+            ("Mise à jour en 1 clic", "Bouton « Mettre à jour vX.Y.Z » en haut à droite dès qu'une nouvelle release est prête."),
+        ];
+        let p = *Theme::get(cx).palette();
+        let shadow = BoxShadow {
+            color: Hsla { a: 0.36, ..gpui_kit::black() },
+            offset: point(px(0.), px(18.)),
+            blur_radius: px(44.),
+            spread_radius: px(-8.),
+            inset: false,
+        };
+        let halo = BoxShadow {
+            color: Hsla { a: 0.28, ..p.accent },
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(32.),
+            spread_radius: px(1.),
+            inset: false,
+        };
+
+        let mut list = div().flex().flex_col().gap(px(9.));
+        for (title, desc) in NOTES {
+            list = list.child(
+                div()
+                    .flex()
+                    .items_start()
+                    .gap(px(9.))
+                    .child(div().mt(px(5.)).size(px(6.)).flex_none().rounded_full().bg(p.accent))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(1.))
+                            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text).child(*title))
+                            .child(div().text_size(px(11.5)).text_color(p.text_secondary).child(*desc)),
+                    ),
+            );
+        }
+
+        let card = div()
+            .id("whats-new-card")
+            .occlude()
+            .w(px(520.))
+            .max_w(px(560.))
+            .p(px(20.))
+            .rounded(px(14.))
+            .bg(p.card_bg)
+            .border_1()
+            .border_color(Hsla { a: 0.48, ..p.accent })
+            .shadow(vec![shadow, halo])
+            .flex()
+            .flex_col()
+            .gap(px(14.))
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            // Header
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(10.))
+                            .child(
+                                div()
+                                    .size(px(34.))
+                                    .rounded(px(9.))
+                                    .bg(Hsla { a: 0.16, ..p.accent })
+                                    .border_1()
+                                    .border_color(Hsla { a: 0.40, ..p.accent })
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .child(svg().path(LOGO_ICON).w(px(18.)).h(px(20.)).text_color(p.accent)),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(8.))
+                                            .child(div().text_sm().font_weight(FontWeight::BOLD).text_color(p.text).child("Nouveautés PhantomTTY"))
+                                            .child(
+                                                div()
+                                                    .px(px(7.))
+                                                    .py(px(1.))
+                                                    .rounded(px(999.))
+                                                    .bg(Hsla { a: 0.18, ..p.accent })
+                                                    .text_size(px(10.5))
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .text_color(p.accent)
+                                                    .child(concat!("v", env!("CARGO_PKG_VERSION"))),
+                                            ),
+                                    )
+                                    .child(div().text_size(px(11.)).text_color(p.text_tertiary).child("Voici ce qui vient d'être mis à jour")),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .id("whats-new-close")
+                            .occlude()
+                            .size(px(26.))
+                            .rounded(px(6.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .cursor_pointer()
+                            .hover(|s| s.bg(p.hover))
+                            .child(icon(IconName::X, px(14.), p.text_tertiary))
+                            .on_click(cx.listener(|this, _, window, cx| this.dismiss_whats_new(window, cx))),
+                    ),
+            )
+            .child(div().h(px(1.)).bg(p.divider))
+            .child(list)
+            .child(div().h(px(1.)).bg(p.divider))
+            // Footer buttons
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        div()
+                            .id("whats-new-github")
+                            .occlude()
+                            .h(px(30.))
+                            .px(px(10.))
+                            .rounded(px(7.))
+                            .flex()
+                            .items_center()
+                            .text_xs()
+                            .text_color(p.text_secondary)
+                            .cursor_pointer()
+                            .hover(|s| s.bg(p.hover).text_color(p.text))
+                            .child("Voir la release sur GitHub")
+                            .on_click(|_, _, cx| cx.open_url("https://github.com/LQuatre/PhantomTTY/releases/latest")),
+                    )
+                    .child(
+                        div()
+                            .id("whats-new-ok")
+                            .occlude()
+                            .h(px(30.))
+                            .px(px(14.))
+                            .rounded(px(7.))
+                            .bg(Hsla { a: 0.24, ..p.accent })
+                            .border_1()
+                            .border_color(p.accent)
+                            .flex()
+                            .items_center()
+                            .text_xs()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.text)
+                            .cursor_pointer()
+                            .hover(|s| s.bg(Hsla { a: 0.36, ..p.accent }))
+                            .active(|s| s.bg(Hsla { a: 0.48, ..p.accent }))
+                            .child("C'est parti !")
+                            .on_click(cx.listener(|this, _, window, cx| this.dismiss_whats_new(window, cx))),
+                    ),
+            );
+
+        Some(
+            div()
+                .id("whats-new-scrim")
+                .absolute()
+                .inset_0()
+                .occlude()
+                .bg(Hsla { a: 0.36, ..gpui_kit::black() })
+                .flex()
+                .items_center()
+                .justify_center()
+                .on_mouse_down(MouseButton::Left, cx.listener(|this, _, window, cx| this.dismiss_whats_new(window, cx)))
+                .child(card)
+                .into_any_element(),
+        )
+    }
 }
 
 /// An item made while the pane group was being built, for the workspace to subscribe to.
@@ -1854,6 +2152,7 @@ fn make_saved(key: &str, made: &Rc<std::cell::RefCell<Vec<Made>>>, window: &mut 
             if let (Some(agent_cmd), Made::Term(_, term)) = (agent, &m) {
                 let resume_line = match agent_cmd.as_str() {
                     "claude" => "claude --continue\r".to_string(),
+                    "agy" => "agy --continue\r".to_string(),
                     other => format!("{other}\r"),
                 };
                 term.update(cx, |t, cx| {
@@ -1889,6 +2188,7 @@ fn command_rows(cx: &App) -> Vec<Row> {
         Row::new("AI Split Workspace (Tree + Agent)", IconName::Columns2, a(Box::new(keys::AiWorkspace))).keys(hints::AI_WORKSPACE).keywords("ai workspace split sidebar"),
         Row::new("Copy last 100 lines (for AI)", names::COPY, a(Box::new(keys::CopyLastOutput))).keys(hints::COPY_LAST).keywords("copy output scrollback ai paste"),
         Row::new("Check for updates", IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack"),
+        Row::new("What's New (Patch Notes)", IconName::Sparkles, a(Box::new(keys::ShowWhatsNew))).keywords("whats new patch notes changelog release"),
         Row::new(t!("New tab"), names::NEW_TERMINAL, a(Box::new(keys::NewTab))).keys(hints::NEW_TAB).keywords("new terminal tab"),
         Row::new("New WSL Ubuntu tab", IconName::Server, a(Box::new(keys::NewWslTab))).keys(hints::NEW_WSL).keywords("wsl ubuntu linux bash"),
         Row::new("Cycle Ghostty visual shader (None / Glow / CRT / Cyber)", IconName::Palette, a(Box::new(keys::CycleVisualEffect))).keys(hints::CYCLE_FX).keywords("shader crt scanlines neon glow ghostty"),
@@ -1902,6 +2202,7 @@ fn command_rows(cx: &App) -> Vec<Row> {
     }
     rows.extend([
         Row::new(t!("New window"), IconName::AppWindow, a(Box::new(keys::NewWindow))).keys(hints::NEW_WINDOW),
+        Row::new("Open Phantom as Administrator (UAC)", IconName::AppWindow, a(Box::new(keys::NewAdminWindow))).keywords("admin administrator uac elevated root sudo powershell"),
         Row::new(t!("Split right"), names::SPLIT_RIGHT, a(Box::new(keys::SplitRight))).keys(hints::SPLIT_RIGHT).keywords("split pane vertical"),
         Row::new(t!("Split down"), names::SPLIT_DOWN, a(Box::new(keys::SplitDown))).keys(hints::SPLIT_DOWN).keywords("split pane horizontal"),
         Row::new(t!("Split left"), names::SPLIT_RIGHT, a(Box::new(keys::SplitLeft))).keywords("split pane"),
@@ -1985,6 +2286,7 @@ impl Render for Workspace {
         let title_bar = self.render_title_bar(now, window, cx);
         let status_bar = self.render_status_bar(cx);
         let welcome = self.render_welcome_overlay(cx);
+        let whats_new = self.render_whats_new(cx);
         let menu = self.render_menu(now, window, cx);
         div()
             .id("workspace")
@@ -2004,6 +2306,10 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::AiWorkspace, window, cx| this.open_ai_workspace(window, cx)))
             .on_action(cx.listener(|this, _: &keys::CopyLastOutput, window, cx| this.with_terminal(window, cx, |t, cx| t.copy_last_output(100, cx))))
             .on_action(cx.listener(|_this, _: &keys::CheckForUpdates, _, cx| crate::update::check_now(cx)))
+            .on_action(cx.listener(|this, _: &keys::ShowWhatsNew, _, cx| {
+                this.show_whats_new = true;
+                cx.notify();
+            }))
             .on_action(cx.listener(|this, _: &keys::CycleVisualEffect, _, cx| this.cycle_visual_effect(cx)))
             .on_action(cx.listener(|this, _: &keys::ClosePane, window, cx| this.panes.update(cx, |p, cx| p.close_active(window, cx))))
             .on_action(cx.listener(|this, _: &keys::CloseSplit, window, cx| this.panes.update(cx, |p, cx| p.close_active_pane(window, cx))))
@@ -2042,6 +2348,10 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::NewWindow, _, cx| {
                 let cwd = this.active_terminal(cx).and_then(|t| t.read(cx).cwd());
                 crate::open_main_window(Start::Folder(cwd), cx);
+            }))
+            .on_action(cx.listener(|this, _: &keys::NewAdminWindow, _, cx| {
+                let cwd = this.active_terminal(cx).and_then(|t| t.read(cx).cwd());
+                crate::ai::open_as_admin(cwd.as_deref());
             }))
             // terminal actions from the palette while a page has the keyboard: the active terminal does them
             .on_action(cx.listener(|this, _: &inal_term::actions::Find, window, cx| this.with_terminal(window, cx, |t, cx| t.toggle_find(cx))))
@@ -2134,6 +2444,7 @@ impl Render for Workspace {
             .child(status_bar)
             .when_some(menu, |d, m| d.child(m))
             .when_some(self.palette.clone(), |d, palette| d.child(palette))
+            .when_some(whats_new, |d, modal| d.child(modal))
     }
 }
 
