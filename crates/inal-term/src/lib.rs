@@ -107,6 +107,8 @@ pub enum TerminalEvent {
     StatusChanged,
     /// The user ctrl-clicked a path in the output.
     OpenPath(PathBuf),
+    /// The user sent their first input (keypress or paste) to this terminal.
+    UserInput,
 }
 
 /// What a terminal's tab shows about the program in it.

@@ -85,6 +85,7 @@
 | **Direct Tab Jumping** (`Ctrl+1` .. `Ctrl+9`) | — | **Yes** |
 | **One-Key WSL Ubuntu Tab** (`Ctrl+Shift+U` + title bar button) | — | **Yes** |
 | **Ghostty Split Shortcuts** (`Ctrl+Shift+O` / `Alt+Shift+D`) | — | **Yes** |
+| **Interactive Welcome Overlay** (AI agents + quick actions, auto-hides on first keypress) | — | **Yes** |
 | **AI Agent Quick Launcher** (`claude`, `agy`, `codex`, `gemini`, `opencode`, `aider`) | — | **Yes (`Ctrl+Shift+A`)** |
 | **AI Split Workspace** (File tree + right split with preferred AI agent) | — | **Yes (`Ctrl+Shift+L`)** |
 | **AI Snippets & Quick Prompts** (`%APPDATA%\phantom\snippets.toml`) | — | **Yes (`Ctrl+Shift+K`)** |

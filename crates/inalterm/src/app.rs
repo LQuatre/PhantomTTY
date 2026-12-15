@@ -314,6 +314,7 @@ impl Workspace {
         }
         let line = format!("{command}\r");
         if let Some(t) = self.active_terminal(cx) {
+            t.update(cx, |t, cx| t.mark_user_input(cx));
             let weak = t.downgrade();
             // Brief settle delay so PowerShell/bash prompt is ready to receive the agent command
             cx.spawn(async move |_, cx| {
@@ -581,6 +582,7 @@ impl Workspace {
                 cx.notify();
             }
             TerminalEvent::OpenPath(p) => self.open_file(p, cx),
+            TerminalEvent::UserInput => cx.notify(),
         }
     }
 
@@ -1480,6 +1482,312 @@ impl Workspace {
                 .into_any_element(),
         )
     }
+
+    /// Floating empty-terminal welcome card: shown until the user starts typing, pasting, or clicks an action.
+    fn render_welcome_overlay(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.palette.is_some() || self.menu.is_some() {
+            return None;
+        }
+        let term = self.active_terminal(cx)?;
+        if term.read(cx).has_user_input() {
+            return None;
+        }
+        let p = *Theme::get(cx).palette();
+        let cwd_name: Option<String> = term
+            .read(cx)
+            .cwd()
+            .and_then(|c| c.file_name().map(|n| n.to_string_lossy().into_owned()).or_else(|| Some(c.display().to_string())));
+        let git = self.git_info.as_ref().and_then(|(_, g)| g.clone());
+        let agents = crate::ai::agents(cx).to_vec();
+        let term_dismiss = term.clone();
+
+        let shadow = BoxShadow {
+            color: Hsla { a: 0.34, ..gpui_kit::black() },
+            offset: point(px(0.), px(16.)),
+            blur_radius: px(40.),
+            spread_radius: px(-8.),
+            inset: false,
+        };
+
+        let mut agent_chips = div().flex().flex_wrap().gap(px(6.));
+        for (i, a) in agents.iter().enumerate() {
+            let cmd = a.command.to_string();
+            let installed = a.installed;
+            agent_chips = agent_chips.child(
+                div()
+                    .id(("welcome-agent", i))
+                    .occlude()
+                    .h(px(30.))
+                    .px(px(10.))
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .rounded(px(8.))
+                    .bg(if installed { Hsla { a: 0.14, ..p.accent } } else { p.tile_bg })
+                    .border_1()
+                    .border_color(if installed { Hsla { a: 0.45, ..p.accent } } else { p.divider })
+                    .text_xs()
+                    .font_weight(if installed { FontWeight::MEDIUM } else { FontWeight::NORMAL })
+                    .text_color(if installed { p.text } else { p.text_tertiary })
+                    .cursor_pointer()
+                    .hover(|s| s.bg(p.hover).text_color(p.text).border_color(p.accent))
+                    .active(|s| s.bg(p.pressed))
+                    .child(
+                        div()
+                            .size(px(6.))
+                            .rounded_full()
+                            .bg(if installed { p.accent } else { p.text_tertiary })
+                            .opacity(if installed { 1.0 } else { 0.4 }),
+                    )
+                    .child(a.name)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.send_snippet(&cmd, true, window, cx);
+                    })),
+            );
+        }
+
+        let action_card = |id: &'static str, ic: IconName, title: &'static str, subtitle: &'static str, key: &'static str| {
+            div()
+                .id(id)
+                .occlude()
+                .flex_1()
+                .min_w(px(210.))
+                .p(px(10.))
+                .rounded(px(10.))
+                .bg(p.tile_bg)
+                .border_1()
+                .border_color(p.divider)
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(8.))
+                .cursor_pointer()
+                .hover(|s| s.bg(p.hover).border_color(p.accent))
+                .active(|s| s.bg(p.pressed))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(9.))
+                        .min_w_0()
+                        .child(
+                            div()
+                                .size(px(28.))
+                                .flex_none()
+                                .rounded(px(7.))
+                                .bg(Hsla { a: 0.14, ..p.accent })
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .child(icon(ic, px(14.), p.accent)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .min_w_0()
+                                .child(div().text_xs().font_weight(FontWeight::MEDIUM).text_color(p.text).truncate().child(title))
+                                .child(div().text_size(px(10.5)).text_color(p.text_tertiary).truncate().child(subtitle)),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .px(px(6.))
+                        .py(px(2.))
+                        .rounded(px(5.))
+                        .bg(p.card_bg)
+                        .border_1()
+                        .border_color(p.divider)
+                        .text_size(px(10.))
+                        .text_color(p.text_secondary)
+                        .child(key),
+                )
+        };
+
+        let card = div()
+            .id("welcome-card")
+            .occlude()
+            .w(px(520.))
+            .max_w(px(560.))
+            .p(px(18.))
+            .rounded(px(14.))
+            .bg(Hsla { a: 0.92, ..p.card_bg })
+            .border_1()
+            .border_color(p.border)
+            .shadow(vec![shadow])
+            .flex()
+            .flex_col()
+            .gap(px(14.))
+            // Header
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(10.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(10.))
+                            .child(
+                                div()
+                                    .size(px(34.))
+                                    .rounded(px(9.))
+                                    .bg(Hsla { a: 0.16, ..p.accent })
+                                    .border_1()
+                                    .border_color(Hsla { a: 0.35, ..p.accent })
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .child(svg().path(LOGO_ICON).w(px(18.)).h(px(20.)).text_color(p.accent)),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(1.))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(7.))
+                                            .child(div().text_sm().font_weight(FontWeight::BOLD).text_color(p.text).child("PhantomTTY"))
+                                            .child(
+                                                div()
+                                                    .px(px(6.))
+                                                    .py(px(1.))
+                                                    .rounded(px(999.))
+                                                    .bg(Hsla { a: 0.14, ..p.accent })
+                                                    .text_size(px(10.))
+                                                    .text_color(p.accent)
+                                                    .child(concat!("v", env!("CARGO_PKG_VERSION"))),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(6.))
+                                            .text_size(px(11.))
+                                            .text_color(p.text_tertiary)
+                                            .when_some(cwd_name, |d, name| {
+                                                d.child(icon(IconName::Folder, px(11.), p.text_tertiary)).child(name)
+                                            })
+                                            .when_some(git, |d, g| {
+                                                d.child("·")
+                                                    .child(icon(IconName::GitBranch, px(11.), if g.dirty { p.accent } else { p.text_tertiary }))
+                                                    .child(
+                                                        div()
+                                                            .text_color(if g.dirty { p.accent } else { p.text_secondary })
+                                                            .child(if g.dirty { format!("{}*", g.branch) } else { g.branch }),
+                                                    )
+                                            }),
+                                    ),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .id("welcome-close")
+                            .occlude()
+                            .size(px(24.))
+                            .rounded(px(6.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .cursor_pointer()
+                            .hover(|s| s.bg(p.hover))
+                            .child(icon(IconName::X, px(13.), p.text_tertiary))
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                term_dismiss.update(cx, |t, cx| t.mark_user_input(cx));
+                                this.focus_terminal(window, cx);
+                            })),
+                    ),
+            )
+            // AI Agents section
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(7.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(5.))
+                            .text_size(px(10.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.text_tertiary)
+                            .child(icon(IconName::Sparkles, px(11.), p.accent))
+                            .child("AGENTS IA DÉTECTÉS"),
+                    )
+                    .child(agent_chips),
+            )
+            // Quick actions 2x2
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(7.))
+                    .child(
+                        div()
+                            .text_size(px(10.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(p.text_tertiary)
+                            .child("ACTIONS RAPIDES"),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(8.))
+                            .child(
+                                action_card("welcome-ai-ws", IconName::Columns2, "AI Split Workspace", "Dossiers + Agent IA", "Ctrl+Shift+L")
+                                    .on_click(cx.listener(|this, _, window, cx| this.open_ai_workspace(window, cx))),
+                            )
+                            .child(
+                                action_card("welcome-snippets", IconName::FileText, "AI Snippets", "Prompts & commandes", "Ctrl+Shift+K")
+                                    .on_click(cx.listener(|this, _, window, cx| this.toggle_palette(Mode::Snippets, window, cx))),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .gap(px(8.))
+                            .child(
+                                action_card("welcome-wsl", IconName::Server, "WSL Ubuntu", "Ouvrir un shell Linux", "Ctrl+Shift+U")
+                                    .on_click(cx.listener(|this, _, window, cx| this.open_wsl_tab(window, cx))),
+                            )
+                            .child(
+                                action_card("welcome-fx", IconName::Palette, "Shader FX", "Glow · CRT · Cyber", "Ctrl+Shift+G")
+                                    .on_click(cx.listener(|this, _, _, cx| this.cycle_visual_effect(cx))),
+                            ),
+                    ),
+            )
+            // Subtle footer hint
+            .child(
+                div()
+                    .pt(px(2.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_size(px(11.))
+                    .text_color(p.text_tertiary)
+                    .child("Commence simplement à écrire pour masquer · Ctrl+Shift+P pour la palette"),
+            );
+
+        Some(
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .pt(px(48.))
+                .child(card)
+                .into_any_element(),
+        )
+    }
 }
 
 /// An item made while the pane group was being built, for the workspace to subscribe to.
@@ -1629,6 +1937,7 @@ impl Render for Workspace {
 
         let title_bar = self.render_title_bar(now, window, cx);
         let status_bar = self.render_status_bar(cx);
+        let welcome = self.render_welcome_overlay(cx);
         let menu = self.render_menu(now, window, cx);
         div()
             .id("workspace")
@@ -1765,7 +2074,15 @@ impl Render for Workspace {
                                 })),
                         )
                     })
-                    .child(div().flex_1().min_w_0().h_full().child(self.panes.clone())),
+                    .child(
+                        div()
+                            .relative()
+                            .flex_1()
+                            .min_w_0()
+                            .h_full()
+                            .child(self.panes.clone())
+                            .when_some(welcome, |d, w| d.child(w)),
+                    ),
             )
             .child(status_bar)
             .when_some(menu, |d, m| d.child(m))

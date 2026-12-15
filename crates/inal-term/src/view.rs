@@ -106,6 +106,7 @@ pub struct TerminalView {
     pending_input: Vec<u8>,
     exited: Option<Option<i32>>,
     exit_reported: bool,
+    user_typed: bool,
     _events: Option<Task<()>>,
     _spawn_fallback: Option<Task<()>>,
 
@@ -238,6 +239,7 @@ impl TerminalView {
             pending_input: Vec::new(),
             exited: None,
             exit_reported: false,
+            user_typed: false,
             _events: None,
             _spawn_fallback: Some(fallback),
             geometry: None,
@@ -304,6 +306,19 @@ impl TerminalView {
     /// The grid's columns and rows as last laid out (`None` before the first paint).
     pub fn grid_size(&self) -> Option<(usize, usize)> {
         self.geometry.map(|g| (g.cols, g.rows))
+    }
+
+    /// True once the user has typed, pasted, or explicitly dismissed the empty-terminal welcome overlay.
+    pub fn has_user_input(&self) -> bool {
+        self.user_typed
+    }
+
+    pub fn mark_user_input(&mut self, cx: &mut Context<Self>) {
+        if !self.user_typed {
+            self.user_typed = true;
+            cx.emit(TerminalEvent::UserInput);
+            cx.notify();
+        }
     }
 
     /// Pastes text as the user would (bracketed paste when the program asked for it).
@@ -724,6 +739,7 @@ impl TerminalView {
         if bytes.is_empty() {
             return;
         }
+        self.mark_user_input(cx);
         self.write(bytes);
         self.blink_epoch = Instant::now();
         self.scroll_to(0.0, cx);
