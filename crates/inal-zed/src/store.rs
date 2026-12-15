@@ -20,7 +20,7 @@ use crate::theme::{Swatch, ThemeFamily, ZedTheme, builtin_family};
 const CATALOG_MAX_AGE_SECS: u64 = 60 * 60;
 
 /// The name the built-in themes carry as their "extension".
-pub const BUILTIN_ID: &str = "inal";
+pub const BUILTIN_ID: &str = "phantom";
 
 /// The "extension" of the themes made in inalterm (`inal_ui::paths::themes_dir()`).
 pub const USER_ID: &str = "user";
@@ -236,21 +236,35 @@ impl ZedStore {
     }
 }
 
-/// The theme files in `themes/`, by name.
+/// The theme files in `themes/` (Zed JSON or Ghostty key=value files) plus any sibling `config/themes/` Ghostty themes.
 fn scan_user_themes() -> Vec<(PathBuf, Arc<ThemeFamily>)> {
-    let Ok(dir) = std::fs::read_dir(inal_ui::paths::themes_dir()) else { return Vec::new() };
-    let mut out: Vec<(PathBuf, Arc<ThemeFamily>)> = dir
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("json")))
-        .filter_map(|p| match std::fs::read(&p).map_err(|e| e.to_string()).and_then(|b| crate::theme::parse_family(&b)) {
-            Ok(f) => Some((p, Arc::new(f))),
-            Err(e) => {
-                log::warn!("theme {}: {e}", p.display());
-                None
+    let mut dirs = vec![inal_ui::paths::themes_dir()];
+    if let Some(home) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
+        let ghostty_dir = home.join(r"Desktop\Projets_Dev\Ghostty\config\themes");
+        if ghostty_dir.is_dir() {
+            dirs.push(ghostty_dir);
+        }
+    }
+    let mut out: Vec<(PathBuf, Arc<ThemeFamily>)> = Vec::new();
+    for d in dirs {
+        let Ok(entries) = std::fs::read_dir(d) else { continue };
+        for p in entries.flatten().map(|e| e.path()).filter(|p| p.is_file()) {
+            let is_json = p.extension().is_some_and(|x| x.eq_ignore_ascii_case("json"));
+            let parsed = std::fs::read(&p).map_err(|e| e.to_string()).and_then(|b| {
+                if is_json {
+                    crate::theme::parse_family(&b)
+                } else {
+                    let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("Theme");
+                    let text = String::from_utf8_lossy(&b);
+                    crate::theme::parse_ghostty_theme(stem, &text)
+                }
+            });
+            match parsed {
+                Ok(f) => out.push((p, Arc::new(f))),
+                Err(e) => log::warn!("theme {}: {e}", p.display()),
             }
-        })
-        .collect();
+        }
+    }
     out.sort_by_key(|a| a.1.name.to_lowercase());
     out
 }

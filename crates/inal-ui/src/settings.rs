@@ -53,6 +53,14 @@ pub struct Settings {
     pub accent: String,
     /// How much colour lies over a see-through backdrop, 0..=100 (rustyfiles' "surface wash"); -1 follows rustyfiles.
     pub tint: i32,
+    /// Visual shader effect over the terminal: "none", "glow" (cursor neon halo), "crt" (CRT scanlines), or "cyber" (both).
+    pub visual_effect: String,
+    /// Inner terminal padding in pixels: 6 (compact), 12 (normal), 18 (comfort), 24 (wide).
+    pub padding: u16,
+    /// Enable coding font ligatures (`!=`, `=>`, `->`) in the terminal.
+    pub font_ligatures: bool,
+    /// Play a subtle system sound when a background AI agent finishes or asks for input.
+    pub ai_notify_sound: bool,
 }
 
 impl Default for Settings {
@@ -75,10 +83,14 @@ impl Default for Settings {
             show_file_tree: false,
             follow_cwd: true,
             show_hidden: true,
-            zed_theme: String::new(),
+            zed_theme: "Phantom Obsidian".into(),
             zed_icon_theme: String::new(),
             accent: String::new(),
             tint: -1,
+            visual_effect: "none".into(),
+            padding: 12,
+            font_ligatures: false,
+            ai_notify_sound: true,
         }
     }
 }
@@ -118,6 +130,10 @@ impl Settings {
         if self.font_family.trim().is_empty() {
             self.font_family = d.font_family;
         }
+        if !matches!(self.visual_effect.as_str(), "none" | "glow" | "crt" | "cyber") {
+            self.visual_effect = "none".into();
+        }
+        self.padding = self.padding.clamp(4, 36);
         self
     }
 

@@ -45,6 +45,8 @@ pub mod actions {
         [
             /// Copies the selection.
             Copy,
+            /// Copies the last 100 clean lines of terminal output to the clipboard (for pasting into AI agents).
+            CopyLastOutput,
             /// Pastes the clipboard.
             Paste,
             /// Clears the scrollback and the screen.
@@ -105,6 +107,8 @@ pub enum TerminalEvent {
     StatusChanged,
     /// The user ctrl-clicked a path in the output.
     OpenPath(PathBuf),
+    /// The user sent their first input (keypress or paste) to this terminal.
+    UserInput,
 }
 
 /// What a terminal's tab shows about the program in it.

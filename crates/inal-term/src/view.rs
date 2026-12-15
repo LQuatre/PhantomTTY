@@ -106,6 +106,8 @@ pub struct TerminalView {
     pending_input: Vec<u8>,
     exited: Option<Option<i32>>,
     exit_reported: bool,
+    user_typed: bool,
+    session_agent: Option<String>,
     _events: Option<Task<()>>,
     _spawn_fallback: Option<Task<()>>,
 
@@ -238,6 +240,8 @@ impl TerminalView {
             pending_input: Vec::new(),
             exited: None,
             exit_reported: false,
+            user_typed: false,
+            session_agent: None,
             _events: None,
             _spawn_fallback: Some(fallback),
             geometry: None,
@@ -304,6 +308,47 @@ impl TerminalView {
     /// The grid's columns and rows as last laid out (`None` before the first paint).
     pub fn grid_size(&self) -> Option<(usize, usize)> {
         self.geometry.map(|g| (g.cols, g.rows))
+    }
+
+    /// True once the user has typed, pasted, or explicitly dismissed the empty-terminal welcome overlay.
+    pub fn has_user_input(&self) -> bool {
+        self.user_typed
+    }
+
+    pub fn mark_user_input(&mut self, cx: &mut Context<Self>) {
+        if !self.user_typed {
+            self.user_typed = true;
+            cx.emit(TerminalEvent::UserInput);
+            cx.notify();
+        }
+    }
+
+    pub fn set_session_agent(&mut self, agent: Option<String>) {
+        self.session_agent = agent;
+    }
+
+    /// Returns the AI agent running in this terminal (either explicitly launched or detected from its title).
+    pub fn detected_agent(&self) -> Option<&str> {
+        if let Some(a) = self.session_agent.as_deref().filter(|s| !s.is_empty()) {
+            return Some(a);
+        }
+        if self.is_claude() {
+            return Some("claude");
+        }
+        let lower = self.title.to_lowercase();
+        for &(needle, cmd) in &[
+            ("claude", "claude"),
+            ("antigravity", "agy"),
+            ("codex", "codex"),
+            ("gemini", "gemini"),
+            ("opencode", "opencode"),
+            ("aider", "aider"),
+        ] {
+            if lower.contains(needle) {
+                return Some(cmd);
+            }
+        }
+        None
     }
 
     /// Pastes text as the user would (bracketed paste when the program asked for it).
@@ -504,6 +549,48 @@ impl TerminalView {
         }
     }
 
+    /// Copies the last `max_lines` non-empty lines of terminal scrollback/screen to the clipboard (clean text, no ANSI).
+    pub fn copy_last_output(&mut self, max_lines: usize, cx: &mut Context<Self>) {
+        let Some(engine) = &self.engine else { return };
+        let term = engine.term.lock();
+        let grid = term.grid();
+        let cols = grid.columns();
+        let screen_lines = grid.screen_lines() as i32;
+        let history = grid.history_size() as i32;
+        let start_line = (screen_lines - max_lines as i32).max(-history);
+        let mut lines: Vec<String> = Vec::with_capacity(max_lines);
+        for l in start_line..screen_lines {
+            let row = &grid[Line(l)];
+            let mut s = String::with_capacity(cols);
+            for col in 0..cols {
+                let cell = &row[Column(col)];
+                if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                    continue;
+                }
+                s.push(cell.c);
+                if let Some(zw) = cell.zerowidth() {
+                    s.extend(zw.iter());
+                }
+            }
+            lines.push(s.trim_end().to_string());
+        }
+        drop(term);
+        while lines.last().is_some_and(|l| l.is_empty()) {
+            lines.pop();
+        }
+        while lines.first().is_some_and(|l| l.is_empty()) {
+            lines.remove(0);
+        }
+        if !lines.is_empty() {
+            cx.write_to_clipboard(ClipboardItem::new_string(lines.join("\n")));
+            // Subtle visual bell flash to confirm copy
+            let now = Instant::now();
+            self.bell = Fade::at(0.6, now);
+            self.bell.go(0.0, Duration::from_millis(220), now, inal_ui::motion::animate(cx));
+            cx.notify();
+        }
+    }
+
     // ---- engine ----------------------------------------------------------------------------------------------------
 
     fn launch(&self, cx: &App) -> Option<Launch> {
@@ -682,6 +769,7 @@ impl TerminalView {
         if bytes.is_empty() {
             return;
         }
+        self.mark_user_input(cx);
         self.write(bytes);
         self.blink_epoch = Instant::now();
         self.scroll_to(0.0, cx);
@@ -807,8 +895,19 @@ impl TerminalView {
         let cell = size(cell_w, line_h);
         self.cell_px = ((f32::from(cell_w) * scale).round() as u16, (f32::from(line_h) * scale).round() as u16);
 
-        let inner_w = (f32::from(bounds.size.width) - 2.0 * PAD_X).max(0.0);
-        let inner_h = (f32::from(bounds.size.height) - 2.0 * PAD_Y).max(0.0);
+        let (pad_x, visual_effect) = {
+            let s = Settings::get(cx);
+            let fx = match s.visual_effect.as_str() {
+                "glow" => 1,
+                "crt" => 2,
+                "cyber" => 3,
+                _ => 0,
+            };
+            (f32::from(s.padding), fx)
+        };
+        let pad_y = (pad_x * 0.67).max(4.0);
+        let inner_w = (f32::from(bounds.size.width) - 2.0 * pad_x).max(0.0);
+        let inner_h = (f32::from(bounds.size.height) - 2.0 * pad_y).max(0.0);
         let cols = ((inner_w / f32::from(cell_w)).floor() as usize).clamp(2, 2000);
         let rows = ((inner_h / f32::from(line_h)).floor() as usize).clamp(1, 1000);
         let grid = GridSize { cols, rows };
@@ -844,7 +943,7 @@ impl TerminalView {
 
         let mut frame = Frame {
             bounds,
-            origin: point(bounds.origin.x + px(PAD_X), bounds.origin.y + px(PAD_Y)),
+            origin: point(bounds.origin.x + px(pad_x), bounds.origin.y + px(pad_y)),
             cell,
             scale,
             font_size: size_px,
@@ -860,6 +959,7 @@ impl TerminalView {
             ime: None,
             scrollbar: None,
             bell: 0.0,
+            visual_effect,
             foreground: colors.foreground,
             background: colors.background,
             mouse_cursor: CursorStyle::IBeam,

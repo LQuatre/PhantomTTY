@@ -16,7 +16,7 @@ pub enum Other {
 }
 
 pub fn paste_dir() -> PathBuf {
-    std::env::temp_dir().join("inalterm").join("paste")
+    std::env::temp_dir().join("phantom").join("paste")
 }
 
 /// Removes paste files older than a day (on a background thread).

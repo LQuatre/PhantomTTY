@@ -1177,6 +1177,7 @@ impl PaneGroup {
         let show_bar = !(self.hide_single_tab_bar && self.panes[idx].live_count() <= 1);
         let bar = if show_bar { Some(self.render_tab_bar(idx, f, is_active, window, cx)) } else { None };
         let p = &self.panes[idx];
+        let active_item_id = p.active.map(|a| a.0).unwrap_or(0);
         let view = p.active_tab().and_then(|t| t.item.as_ref()).map(|i| i.view());
         let opacity = if self.zoom_pane.is_some_and(|z| z != id) { f.unzoomed_opacity } else { 1.0 };
         let content = div()
@@ -1185,16 +1186,36 @@ impl PaneGroup {
             .flex_1()
             .min_h_0()
             .w_full()
-            .when_some(view, |d, v| d.child(v.cached(StyleRefinement::default().size_full())))
+            .when_some(view, |d, v| {
+                d.child(
+                    div()
+                        .id(("pane-active-view", active_item_id))
+                        .size_full()
+                        .child(v),
+                )
+            })
             .on_drag_move::<DraggedTab>(cx.listener(move |this, e: &DragMoveEvent<DraggedTab>, _, cx| {
                 this.drag_over_content(id, e, cx)
             }))
             .on_drop::<DraggedTab>(cx.listener(|this, d: &DraggedTab, window, cx| this.drop_tab(d, window, cx)));
+        let multi_pane = self.panes.len() > 1;
+        let palette = *Theme::get(cx).palette();
         div()
             .size_full()
             .flex()
             .flex_col()
             .when(opacity < 1.0, |d| d.opacity(opacity))
+            .when(multi_pane && is_active, |d| {
+                d.border_1()
+                    .border_color(Hsla { a: 0.42, ..palette.accent })
+                    .shadow(vec![BoxShadow {
+                        color: Hsla { a: 0.22, ..palette.accent },
+                        offset: point(px(0.), px(0.)),
+                        blur_radius: px(16.),
+                        spread_radius: px(0.),
+                        inset: true,
+                    }])
+            })
             .children(bar)
             .child(content)
             .into_any_element()
@@ -1368,8 +1389,20 @@ impl PaneGroup {
                     .rounded(px(7.))
                     .bg(fill)
                     .border_1()
-                    .border_color(Hsla { a: p.border.a * if is_active { 1.0 } else { 0.5 }, ..p.border })
-                    .when(is_active, |d| d.shadow_sm())
+                    .border_color(if is_active {
+                        Hsla { a: 0.45, ..p.accent }
+                    } else {
+                        Hsla { a: p.border.a * 0.5, ..p.border }
+                    })
+                    .when(is_active, |d| {
+                        d.shadow(vec![BoxShadow {
+                            color: Hsla { a: 0.30, ..p.accent },
+                            offset: point(px(0.), px(0.)),
+                            blur_radius: px(12.),
+                            spread_radius: px(0.),
+                            inset: false,
+                        }])
+                    })
                     .child(
                         div()
                             .absolute()
@@ -1410,6 +1443,7 @@ impl PaneGroup {
                 .pl(px(10.))
                 .pr(px(4.))
                 .rounded(px(7.))
+                .cursor_pointer()
                 .overflow_hidden()
                 .text_size(px(LABEL))
                 .text_color(fg)
@@ -1446,7 +1480,9 @@ impl PaneGroup {
                     )
                     .on_mouse_down(
                         MouseButton::Left,
-                        cx.listener(move |this, _, window, cx| this.select_tab(id, item, window, cx)),
+                        cx.listener(move |this, _, window, cx| {
+                            this.select_tab(id, item, window, cx);
+                        }),
                     )
                     .on_mouse_down(
                         MouseButton::Middle,
