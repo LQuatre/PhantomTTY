@@ -1198,11 +1198,24 @@ impl PaneGroup {
                 this.drag_over_content(id, e, cx)
             }))
             .on_drop::<DraggedTab>(cx.listener(|this, d: &DraggedTab, window, cx| this.drop_tab(d, window, cx)));
+        let multi_pane = self.panes.len() > 1;
+        let palette = *Theme::get(cx).palette();
         div()
             .size_full()
             .flex()
             .flex_col()
             .when(opacity < 1.0, |d| d.opacity(opacity))
+            .when(multi_pane && is_active, |d| {
+                d.border_1()
+                    .border_color(Hsla { a: 0.42, ..palette.accent })
+                    .shadow(vec![BoxShadow {
+                        color: Hsla { a: 0.22, ..palette.accent },
+                        offset: point(px(0.), px(0.)),
+                        blur_radius: px(16.),
+                        spread_radius: px(0.),
+                        inset: true,
+                    }])
+            })
             .children(bar)
             .child(content)
             .into_any_element()
@@ -1376,8 +1389,20 @@ impl PaneGroup {
                     .rounded(px(7.))
                     .bg(fill)
                     .border_1()
-                    .border_color(Hsla { a: p.border.a * if is_active { 1.0 } else { 0.5 }, ..p.border })
-                    .when(is_active, |d| d.shadow_sm())
+                    .border_color(if is_active {
+                        Hsla { a: 0.45, ..p.accent }
+                    } else {
+                        Hsla { a: p.border.a * 0.5, ..p.border }
+                    })
+                    .when(is_active, |d| {
+                        d.shadow(vec![BoxShadow {
+                            color: Hsla { a: 0.30, ..p.accent },
+                            offset: point(px(0.), px(0.)),
+                            blur_radius: px(12.),
+                            spread_radius: px(0.),
+                            inset: false,
+                        }])
+                    })
                     .child(
                         div()
                             .absolute()

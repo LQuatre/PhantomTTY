@@ -470,6 +470,13 @@ impl Render for Palette {
             spread_radius: px(-8.),
             inset: false,
         };
+        let halo = BoxShadow {
+            color: Hsla { a: 0.22 * fade, ..p.accent },
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(28.),
+            spread_radius: px(1.),
+            inset: false,
+        };
         div()
             .id("palette")
             .key_context(CONTEXT)
@@ -500,8 +507,8 @@ impl Render for Palette {
                     .rounded(px(14.))
                     .bg(p.card_bg)
                     .border_1()
-                    .border_color(p.border)
-                    .shadow(vec![shadow])
+                    .border_color(Hsla { a: 0.42, ..p.accent })
+                    .shadow(vec![shadow, halo])
                     .overflow_hidden()
                     .text_sm()
                     .text_color(p.text)
