@@ -1851,7 +1851,7 @@ fn make_saved(key: &str, made: &Rc<std::cell::RefCell<Vec<Made>>>, window: &mut 
         Saved::Terminal { shell, cwd, agent } => {
             let shell = (!shell.is_empty()).then(|| inal_term::pick_shell(&shell)).flatten();
             let (item, m) = make_terminal(SpawnOptions { shell, cwd: cwd.filter(|c| c.is_dir()), ..Default::default() }, window, cx);
-            if let (Some(agent_cmd), Made::Term(_, ref term)) = (agent, &m) {
+            if let (Some(agent_cmd), Made::Term(_, term)) = (agent, &m) {
                 let resume_line = match agent_cmd.as_str() {
                     "claude" => "claude --continue\r".to_string(),
                     other => format!("{other}\r"),

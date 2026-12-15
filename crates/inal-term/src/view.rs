@@ -29,7 +29,6 @@ use crate::shells::{ShellProfile, launch_command, pick_shell};
 use crate::{Activity, SpawnOptions, TerminalEvent, actions, keys, mouse};
 
 /// Space between the view's edge and the grid.
-pub(crate) const PAD_X: f32 = 12.0;
 pub(crate) const PAD_Y: f32 = 8.0;
 /// The cursor's glide: critically damped and quick (about 70 ms to settle), so it never overshoots a cell.
 const CURSOR_SPRING: Spring = Spring::critical(55.0);
