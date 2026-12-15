@@ -64,28 +64,69 @@ jobs:
             exit 0
           fi
 
-          ALREADY_PUBLISHED=$(curl -s -o /dev/null -w "%{http_code}" \
-            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-            "https://api.github.com/repos/${{ github.repository }}/releases/tags/${LATEST_TAG}")
+          echo "Latest upstream inalterm release: $LATEST_TAG"
 
-          if [[ "$ALREADY_PUBLISHED" == "200" && "${{ inputs.force_release }}" != "true" ]]; then
-            echo "Release $LATEST_TAG is already published on ${{ github.repository }}."
+          # Check by Git ancestry (not tag name!), so upstream v0.1.4/v0.1.5/v0.1.6 are NEVER skipped
+          # even though PhantomTTY is already ahead on v0.1.6+
+          ALREADY_MERGED=false
+          if git merge-base --is-ancestor "$LATEST_TAG" HEAD; then
+            ALREADY_MERGED=true
+          fi
+
+          if [[ "$ALREADY_MERGED" == "true" && "${{ inputs.force_release }}" != "true" ]]; then
+            echo "Upstream $LATEST_TAG is already merged into main."
             echo "should_release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          if ! git merge-base --is-ancestor "$LATEST_TAG" HEAD; then
-            echo "Merging upstream $LATEST_TAG into main..."
+          # Read current PhantomTTY workspace version from Cargo.toml
+          CUR_VER=$(python3 -c '
+          import re
+          t = open("Cargo.toml", encoding="utf-8").read()
+          m = re.search(r"\[workspace\.package\][\s\S]*?version\s*=\s*\"([^\"]+)\"", t)
+          print(m.group(1) if m else "0.1.6")
+          ')
+
+          if [[ "$ALREADY_MERGED" != "true" ]]; then
+            echo "Merging upstream $LATEST_TAG into main (preserving Phantom identity on conflicts)..."
             git merge "$LATEST_TAG" --no-edit -X ours
-            git push origin main
           fi
 
-          git tag -f "$LATEST_TAG" HEAD
-          git push origin "$LATEST_TAG" --force
+          # Compute next monotonic version: max(upstream_ver, cur_ver + 0.0.1) so Velopack ALWAYS upgrades
+          NEXT_VER=$(python3 -c "
+          def parse(v):
+              return tuple(int(x) for x in v.lstrip('v').split('-')[0].split('.')[:3])
+          cur = parse('$CUR_VER')
+          up = parse('$LATEST_TAG')
+          bumped = (cur[0], cur[1], cur[2] + 1)
+          best = up if up > cur else bumped
+          print(f'{best[0]}.{best[1]}.{best[2]}')
+          ")
+          NEXT_TAG="v${NEXT_VER}"
+          echo "Next PhantomTTY version: $NEXT_TAG (was $CUR_VER, upstream $LATEST_TAG)"
+
+          # Update workspace version in Cargo.toml & Cargo.lock so --locked stays valid
+          python3 -c "
+          import re
+          p = 'Cargo.toml'
+          t = open(p, encoding='utf-8').read()
+          t = re.sub(r'(\[workspace\.package\][\s\S]*?version\s*=\s*\")[^\"]+(\")', r'\g<1>${NEXT_VER}\g<2>', t, count=1)
+          open(p, 'w', encoding='utf-8').write(t)
+          "
+          cargo update --workspace || true
+
+          git add Cargo.toml Cargo.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync upstream inalterm ${LATEST_TAG} -> PhantomTTY ${NEXT_TAG}"
+          fi
+          git push origin main
+
+          git tag -f "$NEXT_TAG" HEAD
+          git push origin "$NEXT_TAG" --force
 
           echo "should_release=true" >> "$GITHUB_OUTPUT"
-          echo "tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
-          echo "version=${LATEST_TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "tag=$NEXT_TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$NEXT_VER" >> "$GITHUB_OUTPUT"
 
   # 1. Windows x64 & ARM64 (Velopack Setup.exe + Portable.zip + auto-update delta)
   release-windows:
