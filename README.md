@@ -79,13 +79,14 @@
 | **Core Engine** (GPUI + `alacritty_terminal` + ConPTY 1.25) | Yes | Yes |
 | **Built-in Themes** | Inal Night / Day | **Phantom Obsidian / Frost** |
 | **Ghostty Plain-Text Theme Parser** (`background = #...`, `palette = N=#...`) | — | **Yes** |
-| **Zero-RAM GPU Shader FX** (`Glow` cursor halo, `CRT` scanlines, `Cyber`) | — | **Yes (`Ctrl+Shift+G`)** |
+| **Zero-RAM GPU Shader FX & Accent Halos** (`Glow`, `CRT`, `Cyber` + glowing active tab/split/palette) | — | **Yes (`Ctrl+Shift+G`)** |
 | **Configurable Terminal Padding** (`Compact` / `Normal` / `Comfort` / `Wide`) | — | **Yes** |
 | **Coding Font Ligatures Toggle** (`=>`, `!=`, `->`) | Hardcoded off | **Configurable in Settings** |
 | **Direct Tab Jumping** (`Ctrl+1` .. `Ctrl+9`) | — | **Yes** |
 | **One-Key WSL Ubuntu Tab** (`Ctrl+Shift+U` + title bar button) | — | **Yes** |
 | **Ghostty Split Shortcuts** (`Ctrl+Shift+O` / `Alt+Shift+D`) | — | **Yes** |
 | **Interactive Welcome Overlay** (AI agents + quick actions, auto-hides on first keypress) | — | **Yes** |
+| **Persistent AI Agent Sessions** (auto-resumes `claude --continue`, `agy`, `codex`, etc. on restart) | Shell + folder only | **Yes (sync save)** |
 | **AI Agent Quick Launcher** (`claude`, `agy`, `codex`, `gemini`, `opencode`, `aider`) | — | **Yes (`Ctrl+Shift+A`)** |
 | **AI Split Workspace** (File tree + right split with preferred AI agent) | — | **Yes (`Ctrl+Shift+L`)** |
 | **AI Snippets & Quick Prompts** (`%APPDATA%\phantom\snippets.toml`) | — | **Yes (`Ctrl+Shift+K`)** |
@@ -105,6 +106,8 @@
 
 Designed for long sessions with **Claude Code**, **Antigravity CLI**, **Codex CLI**, **Gemini CLI**, **OpenCode**, and **Aider**:
 
+- **Interactive Welcome Overlay:** Fresh empty terminals display a floating Phantom card with 1-click detected AI agents and quick actions that vanishes the instant you start typing.
+- **Persistent AI Sessions:** Phantom remembers which AI agent was running in every tab/split, sync-saves `state.toml` on exit and update, and automatically relaunches them on restart (`claude --continue` resumes your exact conversation in each folder).
 - **AI Agent Quick Launcher (`Ctrl+Shift+A` + title bar button):** Auto-detects installed AI CLIs on your `PATH` and launches them in a side-by-side split in your active folder.
 - **AI Split Workspace (`Ctrl+Shift+L`):** One shortcut opens the file tree sidebar + splits right with your preferred detected AI agent in the current project folder.
 - **Copy Last 100 Clean Lines (`Ctrl+Shift+Y`):** Captures the last 100 lines of scrollback, strips empty padding, and copies them to your clipboard — ready to paste into an AI prompt.
