@@ -4,11 +4,12 @@
 # and applies the update cleanly when Phantom is idle.
 
 param(
-    [switch]$Force
+    [switch]$Force,
+    [string]$ProjectDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 )
 
 $ErrorActionPreference = "Stop"
-$projDir = "C:\Users\lucas\Desktop\Projets_Dev\Phantom"
+$projDir = (Resolve-Path $ProjectDir).Path
 $configDir = Join-Path $env:APPDATA "phantom"
 $stateFile = Join-Path $configDir "upstream_version.txt"
 $logFile = Join-Path $configDir "updater.log"

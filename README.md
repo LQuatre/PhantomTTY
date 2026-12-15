@@ -22,13 +22,40 @@ Built as a custom fork of [inalterm](https://github.com/gelenmedya/inalterm) (MI
 
 ## Build from source
 
+PhantomTTY uses stable Rust and builds as a Windows, macOS, or Linux application. Windows builds include the
+bundled x64/ARM64 ConPTY binaries; portable Linux/macOS builds disable the Windows-only HyperGlass feature.
+
 ```powershell
 git clone https://github.com/LQuatre/PhantomTTY.git
 cd PhantomTTY
-cargo build --release -p inalterm
+rustup default stable
+cargo build --release --locked -p inalterm
 ```
 
-The release binary is produced at `target\release\phantom.exe` alongside `conpty.dll` and `OpenConsole.exe`.
+This native Windows command produces `target\release\phantom.exe` and copies `conpty.dll` and
+`OpenConsole.exe` beside it. For an explicit Windows target or ARM64 build, use the target names used by CI:
+
+```powershell
+cargo build --release --locked --target x86_64-pc-windows-msvc -p inalterm
+cargo build --release --locked --target aarch64-pc-windows-msvc -p inalterm
+```
+
+For macOS or Linux, build the cross-platform crate without Windows-only features:
+
+```shell
+cargo build --release --locked -p inalterm --no-default-features
+```
+
+The Linux CI build also requires the GPU, Fontconfig, Wayland/X11, Vulkan, and audio development packages listed
+in `.github/workflows/sync-upstream.yml`.
+
+The optional `scripts/update-phantom.ps1` updater runs against the repository checkout containing the script. Pass
+`-ProjectDir` to target another checkout; its `-Force` switch skips the upstream release check:
+
+```powershell
+.\scripts\update-phantom.ps1
+.\scripts\update-phantom.ps1 -ProjectDir C:\path\to\PhantomTTY -Force
+```
 
 ## License
 
