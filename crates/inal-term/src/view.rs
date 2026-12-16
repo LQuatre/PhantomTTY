@@ -30,6 +30,15 @@ use crate::{Activity, SpawnOptions, TerminalEvent, actions, keys, mouse};
 
 /// Space between the view's edge and the grid.
 pub(crate) const PAD_Y: f32 = 8.0;
+
+fn base_font_weight(cx: &App) -> FontWeight {
+    match Settings::get(cx).font_weight.as_str() {
+        "medium" => FontWeight::MEDIUM,
+        "semibold" => FontWeight::SEMIBOLD,
+        "bold" => FontWeight::BOLD,
+        _ => FontWeight::NORMAL,
+    }
+}
 /// The cursor's glide: critically damped and quick (about 70 ms to settle), so it never overshoots a cell.
 const CURSOR_SPRING: Spring = Spring::critical(55.0);
 /// Smooth scrolling for wheel notches and keyboard paging.
@@ -879,7 +888,8 @@ impl TerminalView {
 
         // cell metrics from the font; the line height lands on whole device pixels so rows never blur
         let scale = window.scale_factor();
-        let font = fonts.mono(FontWeight::NORMAL, FontStyle::Normal);
+        let base_w = base_font_weight(cx);
+        let font = fonts.mono(base_w, FontStyle::Normal);
         let text_system = window.text_system().clone();
         let font_id = text_system.resolve_font(&font);
         let size_px = px(font_size);
@@ -963,9 +973,9 @@ impl TerminalView {
             background: colors.background,
             mouse_cursor: CursorStyle::IBeam,
             fonts: [
-                fonts.mono(FontWeight::NORMAL, FontStyle::Normal),
+                fonts.mono(base_w, FontStyle::Normal),
                 fonts.mono(FontWeight::BOLD, FontStyle::Normal),
-                fonts.mono(FontWeight::NORMAL, FontStyle::Italic),
+                fonts.mono(base_w, FontStyle::Italic),
                 fonts.mono(FontWeight::BOLD, FontStyle::Italic),
             ],
         };
@@ -1948,7 +1958,7 @@ impl TerminalView {
         let theme = Theme::get(cx);
         let p = *theme.palette();
         let ui_font = theme.fonts.ui_family.clone();
-        let mono = theme.fonts.mono(FontWeight::NORMAL, FontStyle::Normal);
+        let mono = theme.fonts.mono(base_font_weight(cx), FontStyle::Normal);
         let (query, missing) = self.find.as_ref().map(|f| (f.query.clone(), f.missing)).unwrap_or_default();
         let empty = query.is_empty();
         div()

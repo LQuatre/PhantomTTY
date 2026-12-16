@@ -2069,12 +2069,12 @@ impl Workspace {
             return None;
         }
         const NOTES: &[(&str, &str)] = &[
+            ("Raccourcis clavier modifiables (keybindings.toml)", "Édite %APPDATA%\\phantom\\keybindings.toml (lien dans Settings) + « Reload keybindings » à chaud dans Ctrl+Shift+P."),
+            ("Fix Default Shell + Font Weight (issues upstream #3 & #5)", "Changement de shell par défaut corrigé dans Settings + nouvelle option Font weight (Normal / Medium / SemiBold / Bold)."),
             ("Dock de dépôt au survol (zéro Alt+Tab)", "Attrape un onglet : un dock flottant apparaît en bas avec tes autres fenêtres Phantom + « Nouvelle fenêtre » — survole et relâche !"),
             ("2ᵉ fenêtre propre (zéro doublon)", "Lancer un 2ᵉ Phantom depuis la barre des tâches ouvre 1 seul onglet neuf dans le même process (sans dupliquer tes onglets)."),
             ("Répétition clavier fluide (← → ↑ ↓ & Backspace)", "Corrigé en mode Kitty dans agy, claude et tous tes shells quand tu maintiens une touche enfoncée."),
-            ("Dossier des nouveaux onglets au choix", "Nouveaux onglets dans C:\\Users\\lucas par défaut, réglable à chaud dans Settings › Terminal › New tab folder."),
             ("Reprise exacte par onglet (agy --resume <uuid>)", "Chaque onglet agy et claude reprend sa propre conversation exacte au redémarrage."),
-            ("Mode Administrateur (UAC) + badge ADMIN", "Ouvre une fenêtre Phantom élevée depuis le menu des shells ou Ctrl+Shift+P, avec badge rouge ADMIN."),
         ];
         let p = *Theme::get(cx).palette();
         let shadow = BoxShadow {
@@ -2463,6 +2463,7 @@ fn command_rows(cx: &App) -> Vec<Row> {
         Row::new("AI Split Workspace (Tree + Agent)", IconName::Columns2, a(Box::new(keys::AiWorkspace))).keys(hints::AI_WORKSPACE).keywords("ai workspace split sidebar"),
         Row::new("Copy last 100 lines (for AI)", names::COPY, a(Box::new(keys::CopyLastOutput))).keys(hints::COPY_LAST).keywords("copy output scrollback ai paste"),
         Row::new("Check for updates", IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack"),
+        Row::new("Reload keybindings (keybindings.toml)", IconName::RotateCcw, a(Box::new(keys::ReloadKeybindings))).keywords("keybindings shortcuts keys reload toml"),
         Row::new("What's New (Patch Notes)", IconName::Sparkles, a(Box::new(keys::ShowWhatsNew))).keywords("whats new patch notes changelog release"),
         Row::new(t!("New tab"), names::NEW_TERMINAL, a(Box::new(keys::NewTab))).keys(hints::NEW_TAB).keywords("new terminal tab"),
         Row::new("New WSL Ubuntu tab", IconName::Server, a(Box::new(keys::NewWslTab))).keys(hints::NEW_WSL).keywords("wsl ubuntu linux bash"),
@@ -2584,6 +2585,7 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::AiWorkspace, window, cx| this.open_ai_workspace(window, cx)))
             .on_action(cx.listener(|this, _: &keys::CopyLastOutput, window, cx| this.with_terminal(window, cx, |t, cx| t.copy_last_output(100, cx))))
             .on_action(cx.listener(|_this, _: &keys::CheckForUpdates, _, cx| crate::update::check_now(cx)))
+            .on_action(cx.listener(|_this, _: &keys::ReloadKeybindings, _, cx| crate::keys::apply_custom_keys(cx)))
             .on_action(cx.listener(|this, _: &keys::ShowWhatsNew, _, cx| {
                 this.show_whats_new = true;
                 cx.notify();

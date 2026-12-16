@@ -2,6 +2,8 @@
 //! context (the main window's root), so a focused terminal still gets every key that is not bound here. Ctrl+W is the
 //! shell's (delete a word) while a terminal has the keyboard, and closes a page tab elsewhere.
 
+use std::path::PathBuf;
+
 use gpui_kit::{App, KeyBinding, NoAction};
 
 gpui_kit::actions!(
@@ -16,6 +18,7 @@ gpui_kit::actions!(
         CopyLastOutput,
         CheckForUpdates,
         ShowWhatsNew,
+        ReloadKeybindings,
         NewWindow,
         NewAdminWindow,
         ClosePane,
@@ -124,6 +127,180 @@ pub fn bind_keys(cx: &mut App) {
     // ctrl-b backgrounds a command in Claude Code (ctrl-shift-b still toggles the file tree); f1 is a program's help.
     let t = Some(inal_term::KEY_CONTEXT);
     cx.bind_keys(["ctrl-w", "tab", "shift-tab", "ctrl-c", "ctrl-b", "f1"].map(|k| KeyBinding::new(k, NoAction, t)));
+    apply_custom_keys(cx);
+}
+
+pub fn keybindings_file() -> PathBuf {
+    inal_ui::paths::data_dir().join("keybindings.toml")
+}
+
+/// Customizable actions shown in Settings › Shortcuts: `(toml_key, label, default_shortcut)`.
+pub const BINDABLE: &[(&str, &str, &str)] = &[
+    ("new_tab", "New tab", "ctrl-shift-t"),
+    ("new_wsl_tab", "New WSL Ubuntu tab", "ctrl-shift-u"),
+    ("launch_ai_agent", "Launch AI Agent", "ctrl-shift-a"),
+    ("ai_snippets", "AI Snippets / Quick Prompts", "ctrl-shift-k"),
+    ("ai_workspace", "AI Split Workspace", "ctrl-shift-l"),
+    ("copy_last_output", "Copy last 100 lines (AI)", "ctrl-shift-y"),
+    ("cycle_shader", "Cycle Phantom Shader FX", "ctrl-shift-g"),
+    ("split_right", "Split pane right", "alt-shift-="),
+    ("split_down", "Split pane down", "alt-shift--"),
+    ("close_tab", "Close tab", "ctrl-shift-w"),
+    ("toggle_sidebar", "Toggle file tree", "ctrl-shift-b"),
+    ("command_palette", "Command palette", "ctrl-shift-p"),
+    ("move_tab_new_window", "Move tab to new window", "ctrl-shift-m"),
+    ("move_tab_other_window", "Move tab to other window", "ctrl-shift-j"),
+    ("settings", "Settings", "ctrl-,"),
+];
+
+/// Returns user-defined shortcut overrides from `%APPDATA%\phantom\keybindings.toml`.
+pub fn current_overrides() -> std::collections::HashMap<String, String> {
+    let mut map = std::collections::HashMap::new();
+    let Ok(text) = std::fs::read_to_string(keybindings_file()) else { return map };
+    let Ok(table) = text.parse::<toml::Table>() else { return map };
+    for (k, v) in table {
+        if let Some(s) = v.as_str() {
+            map.insert(k, s.trim().to_string());
+        }
+    }
+    map
+}
+
+/// Saves a single shortcut override (`Some("ctrl-alt-t")`) or resets it to default (`None`) and applies it live.
+pub fn set_custom_key(action: &str, key: Option<&str>, cx: &mut App) {
+    let path = keybindings_file();
+    let mut table = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| t.parse::<toml::Table>().ok())
+        .unwrap_or_default();
+    match key {
+        Some(k) => {
+            table.insert(action.to_string(), toml::Value::String(k.to_string()));
+        }
+        None => {
+            table.remove(action);
+        }
+    }
+    let header = "# PhantomTTY custom keyboard shortcuts\n# Edit in Settings > Shortcuts or directly here.\n\n";
+    let body = toml::to_string_pretty(&table).unwrap_or_default();
+    let _ = inal_ui::paths::write_atomic(&path, format!("{header}{body}").as_bytes());
+    apply_custom_keys(cx);
+}
+
+/// Formats a pressed GPUI `Keystroke` as a keybinding string (e.g. `"ctrl-shift-a"`), ignoring lone modifiers.
+pub fn format_keystroke(ks: &gpui_kit::Keystroke) -> Option<String> {
+    let k = ks.key.as_str();
+    if matches!(k, "control" | "shift" | "alt" | "platform" | "super" | "meta" | "") {
+        return None;
+    }
+    let mut parts: Vec<&str> = Vec::new();
+    if ks.modifiers.control {
+        parts.push("ctrl");
+    }
+    if ks.modifiers.alt {
+        parts.push("alt");
+    }
+    if ks.modifiers.shift {
+        parts.push("shift");
+    }
+    if ks.modifiers.platform {
+        parts.push("cmd");
+    }
+    parts.push(k);
+    Some(parts.join("-"))
+}
+
+const DEFAULT_KEYBINDINGS_TOML: &str = r#"# PhantomTTY custom keyboard shortcuts
+# Uncomment and edit any shortcut below, then run "Reload keybindings" from Ctrl+Shift+P (or restart Phantom).
+# Set a shortcut to "" to disable its default binding.
+#
+# new_tab = "ctrl-shift-t"
+# new_wsl_tab = "ctrl-shift-u"
+# launch_ai_agent = "ctrl-shift-a"
+# ai_snippets = "ctrl-shift-k"
+# ai_workspace = "ctrl-shift-l"
+# copy_last_output = "ctrl-shift-y"
+# cycle_shader = "ctrl-shift-g"
+# split_right = "alt-shift-="
+# split_down = "alt-shift--"
+# close_tab = "ctrl-shift-w"
+# toggle_sidebar = "ctrl-shift-b"
+# focus_file_tree = "ctrl-shift-e"
+# command_palette = "ctrl-shift-p"
+# settings = "ctrl-,"
+# extensions = "ctrl-shift-x"
+# new_window = "ctrl-shift-n"
+# move_tab_new_window = "ctrl-shift-m"
+# move_tab_other_window = "ctrl-shift-j"
+# toggle_zoom = "ctrl-shift-enter"
+# zoom_in = "ctrl-="
+# zoom_out = "ctrl--"
+# zoom_reset = "ctrl-0"
+"#;
+
+/// Loads `%APPDATA%\phantom\keybindings.toml` (creating the commented template if missing) and applies overrides live.
+pub fn apply_custom_keys(cx: &mut App) {
+    let path = keybindings_file();
+    if !path.exists() {
+        let _ = inal_ui::paths::write_atomic(&path, DEFAULT_KEYBINDINGS_TOML.as_bytes());
+        return;
+    }
+    let Ok(text) = std::fs::read_to_string(&path) else { return };
+    let Ok(table) = text.parse::<toml::Table>() else {
+        log::warn!("keybindings.toml: invalid TOML syntax");
+        return;
+    };
+    let pred = gpui_kit::KeyBindingContextPredicate::parse(CONTEXT).ok().map(std::rc::Rc::new);
+    let mut bindings: Vec<KeyBinding> = Vec::new();
+    for (name, val) in table {
+        let Some(key) = val.as_str() else { continue };
+        let key = key.trim();
+        let make_binding = |default_key: &str, make: fn() -> Box<dyn gpui_kit::Action>| -> Option<KeyBinding> {
+            let (ks, act): (&str, Box<dyn gpui_kit::Action>) = if key.is_empty() {
+                (default_key, Box::new(NoAction))
+            } else {
+                (key, make())
+            };
+            match KeyBinding::load(ks, act, pred.clone(), false, None, cx) {
+                Ok(b) => Some(b),
+                Err(e) => {
+                    log::warn!("keybindings.toml: invalid key `{ks}` for `{name}`: {e}");
+                    None
+                }
+            }
+        };
+        let b = match name.as_str() {
+            "new_tab" => make_binding("ctrl-shift-t", || Box::new(NewTab)),
+            "new_wsl_tab" => make_binding("ctrl-shift-u", || Box::new(NewWslTab)),
+            "launch_ai_agent" => make_binding("ctrl-shift-a", || Box::new(LaunchAiAgent)),
+            "ai_snippets" => make_binding("ctrl-shift-k", || Box::new(AiSnippets)),
+            "ai_workspace" => make_binding("ctrl-shift-l", || Box::new(AiWorkspace)),
+            "copy_last_output" => make_binding("ctrl-shift-y", || Box::new(CopyLastOutput)),
+            "cycle_shader" => make_binding("ctrl-shift-g", || Box::new(CycleVisualEffect)),
+            "split_right" => make_binding("alt-shift-=", || Box::new(SplitRight)),
+            "split_down" => make_binding("alt-shift--", || Box::new(SplitDown)),
+            "close_tab" => make_binding("ctrl-shift-w", || Box::new(ClosePane)),
+            "toggle_sidebar" => make_binding("ctrl-shift-b", || Box::new(ToggleSidebar)),
+            "focus_file_tree" => make_binding("ctrl-shift-e", || Box::new(FocusFileTree)),
+            "command_palette" => make_binding("ctrl-shift-p", || Box::new(CommandPalette)),
+            "settings" => make_binding("ctrl-,", || Box::new(OpenSettings)),
+            "extensions" => make_binding("ctrl-shift-x", || Box::new(OpenExtensions)),
+            "new_window" => make_binding("ctrl-shift-n", || Box::new(NewWindow)),
+            "move_tab_new_window" => make_binding("ctrl-shift-m", || Box::new(MoveTabToNewWindow)),
+            "move_tab_other_window" => make_binding("ctrl-shift-j", || Box::new(MoveTabToOtherWindow)),
+            "toggle_zoom" => make_binding("ctrl-shift-enter", || Box::new(ToggleZoom)),
+            "zoom_in" => make_binding("ctrl-=", || Box::new(ZoomIn)),
+            "zoom_out" => make_binding("ctrl--", || Box::new(ZoomOut)),
+            "zoom_reset" => make_binding("ctrl-0", || Box::new(ZoomReset)),
+            _ => None,
+        };
+        if let Some(b) = b {
+            bindings.push(b);
+        }
+    }
+    if !bindings.is_empty() {
+        cx.bind_keys(bindings);
+    }
 }
 
 /// The key text for a binding as shown in tooltips and the palette (gpui's spelling, `widgets::kbd_hint` draws it).

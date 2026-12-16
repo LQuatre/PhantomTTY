@@ -75,8 +75,10 @@ pub struct SettingsPage {
     width: Rc<Cell<f32>>,
     /// Measured screen Y of the scroll container's top edge.
     scroll_top: Rc<Cell<f32>>,
-    /// Measured screen Y of each settings section (Look, Terminal, File tree, Language).
-    section_tops: [Rc<Cell<Option<f32>>>; 4],
+    /// Measured screen Y of each settings section (Look, Terminal, File tree, Shortcuts, Language).
+    section_tops: [Rc<Cell<Option<f32>>>; 5],
+    /// When set, the next key combination pressed records a custom shortcut for this action.
+    recording_key: Option<&'static str>,
     /// The theme under the pointer, shown on the window (after a short rest) until the pointer leaves it.
     hovered: Option<SharedString>,
     preview_task: Option<Task<()>>,
@@ -177,6 +179,7 @@ impl SettingsPage {
             width: Rc::new(Cell::new(1000.)),
             scroll_top: Rc::new(Cell::new(0.)),
             section_tops: std::array::from_fn(|_| Rc::new(Cell::new(None))),
+            recording_key: None,
             hovered: None,
             preview_task: None,
             editor: None,
@@ -443,14 +446,14 @@ impl SettingsPage {
             .into_any_element()
     }
 
-    fn chips(&self, items: Vec<Chip>, cx: &mut Context<Self>) -> AnyElement {
+    fn chips(&self, group: &'static str, items: Vec<Chip>, cx: &mut Context<Self>) -> AnyElement {
         let p = *Theme::get(cx).palette();
         let mut wrap = div().flex().flex_wrap().gap(px(6.)).max_w(px(440.));
         for (i, chip) in items.into_iter().enumerate() {
             let Chip { label, selected, font, run } = chip;
             wrap = wrap.child(
                 div()
-                    .id(("chip", i))
+                    .id((group, i))
                     .h(px(28.))
                     .px(px(10.))
                     .flex()
@@ -1245,7 +1248,7 @@ impl Render for SettingsPage {
             let name = e.name.to_string();
             icon_chips.push(chip(e.name.clone(), e.applied, move |cx| inal_zed::apply_icon_theme(&name, cx)));
         }
-        let icon_chips = self.chips(icon_chips, cx);
+        let icon_chips = self.chips("icon-chip", icon_chips, cx);
         let animations = self.segmented(
             "animations",
             &[("inherit", t!("Follow rustyfiles")), ("on", t!("On")), ("system", t!("Follow Windows")), ("off", t!("Off"))],
@@ -1280,7 +1283,14 @@ impl Render for SettingsPage {
             c.font = Some(f);
             font_chips.push(c);
         }
-        let font_chips = self.chips(font_chips, cx);
+        let font_chips = self.chips("font-chip", font_chips, cx);
+        let font_weight = self.segmented(
+            "font-weight",
+            &[("normal", "Normal"), ("medium", "Medium"), ("semibold", "SemiBold"), ("bold", "Bold")],
+            &s.font_weight,
+            |s, v| s.font_weight = v.into(),
+            cx,
+        );
         let font_size = self.stepper("font-size", format!("{}", s.font_size), |s| s.font_size = (s.font_size - 1.).round(), |s| s.font_size = (s.font_size + 1.).round(), cx);
         let line_height = self.stepper(
             "line-height",
@@ -1314,7 +1324,7 @@ impl Render for SettingsPage {
                 Settings::update(cx, |s| s.default_shell = id)
             }));
         }
-        let shell_chips = self.chips(shell_chips, cx);
+        let shell_chips = self.chips("shell-chip", shell_chips, cx);
         let scrollback = self.segmented(
             "scrollback",
             &[("1000", "1 000"), ("5000", "5 000"), ("10000", "10 000"), ("50000", "50 000"), ("100000", "100 000")],
@@ -1353,6 +1363,7 @@ impl Render for SettingsPage {
         ];
         let terminal_rows = vec![
             r(self, t!("Font"), None, font_chips),
+            r(self, "Font weight", Some("Make terminal text heavier/bolder for readability"), font_weight),
             r(self, t!("Font size"), Some(t!("Ctrl+= and Ctrl+- change one terminal")), font_size),
             r(self, t!("Line height"), None, line_height),
             r(self, "Font ligatures", Some("Render coding arrows and operators like =>, !=, ->"), ligatures),
@@ -1369,9 +1380,81 @@ impl Render for SettingsPage {
             r(self, t!("Follow the terminal's folder"), None, follow),
             r(self, t!("Show hidden files"), Some(t!("Dimmed when shown")), hidden),
         ];
+        let overrides = crate::keys::current_overrides();
+        let shortcut_rows: Vec<AnyElement> = crate::keys::BINDABLE
+            .iter()
+            .enumerate()
+            .map(|(i, &(action_key, label, default_ks))| {
+                let is_recording = self.recording_key == Some(action_key);
+                let custom = overrides.get(action_key).cloned();
+                let is_custom = custom.is_some();
+                let shown: SharedString = if is_recording {
+                    "Appuie sur un raccourci… (Échap)".into()
+                } else {
+                    custom.unwrap_or_else(|| default_ks.to_string()).into()
+                };
+                let pill = div()
+                    .id(("shortcut-pill", i))
+                    .h(px(28.))
+                    .px(px(10.))
+                    .rounded(px(7.))
+                    .bg(if is_recording {
+                        Hsla { a: 0.24, ..p.accent }
+                    } else if is_custom {
+                        Hsla { a: 0.14, ..p.accent }
+                    } else {
+                        p.tile_bg
+                    })
+                    .border_1()
+                    .border_color(if is_recording || is_custom { p.accent } else { p.divider })
+                    .flex()
+                    .items_center()
+                    .text_xs()
+                    .font_weight(if is_recording || is_custom { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                    .text_color(if is_recording || is_custom { p.text } else { p.text_secondary })
+                    .cursor_pointer()
+                    .hover(|s| s.bg(p.hover).border_color(p.accent).text_color(p.text))
+                    .child(shown)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.focus_handle.focus(window, cx);
+                        this.recording_key = if this.recording_key == Some(action_key) { None } else { Some(action_key) };
+                        cx.notify();
+                    }));
+                let control = div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.))
+                    .child(pill)
+                    .when(is_custom && !is_recording, |d| {
+                        d.child(
+                            div()
+                                .id(("shortcut-reset", i))
+                                .h(px(28.))
+                                .px(px(8.))
+                                .rounded(px(7.))
+                                .bg(p.tile_bg)
+                                .border_1()
+                                .border_color(p.divider)
+                                .flex()
+                                .items_center()
+                                .text_xs()
+                                .text_color(p.text_tertiary)
+                                .cursor_pointer()
+                                .hover(|s| s.bg(p.hover).text_color(p.text))
+                                .child("Reset")
+                                .on_click(cx.listener(move |_, _, _, cx| {
+                                    crate::keys::set_custom_key(action_key, None, cx);
+                                    cx.notify();
+                                })),
+                        )
+                    })
+                    .into_any_element();
+                r(self, label, None, control)
+            })
+            .collect();
         let language_rows = vec![r(self, t!("Language"), None, language)];
 
-        let titles = [t!("Look"), t!("Terminal"), t!("File tree"), t!("Language")];
+        let titles = [t!("Look"), t!("Terminal"), t!("File tree"), "Shortcuts", t!("Language")];
         let section = |ix: usize, top: Vec<AnyElement>, rows: Vec<AnyElement>| {
             let sec_slot = self.section_tops[ix].clone();
             div()
@@ -1409,7 +1492,8 @@ impl Render for SettingsPage {
             section(0, vec![specimen, themes], look_rows),
             section(1, vec![], terminal_rows),
             section(2, vec![], tree_rows),
-            section(3, vec![], language_rows),
+            section(3, vec![], shortcut_rows),
+            section(4, vec![], language_rows),
         ];
 
         // ---- the nav rail ----
@@ -1467,6 +1551,7 @@ impl Render for SettingsPage {
                         .gap(px(8.))
                         .child(link("open-settings-file", t!("Open settings.toml"), inal_ui::paths::settings_file(), false))
                         .child(link("open-snippets-file", "Open snippets.toml", crate::ai::snippets_file(), false))
+                        .child(link("open-keybindings-file", "Open keybindings.toml", crate::keys::keybindings_file(), false))
                         .child(link("open-themes-folder", t!("Open the themes folder"), inal_ui::paths::themes_dir(), true)),
                 )
         });
@@ -1485,6 +1570,20 @@ impl Render for SettingsPage {
             .flex()
             .bg(p.content_bg)
             .text_color(p.text)
+            .on_key_down(cx.listener(|this, e: &KeyDownEvent, _, cx| {
+                let Some(action) = this.recording_key else { return };
+                cx.stop_propagation();
+                if e.keystroke.key == "escape" {
+                    this.recording_key = None;
+                    cx.notify();
+                    return;
+                }
+                if let Some(formatted) = crate::keys::format_keystroke(&e.keystroke) {
+                    crate::keys::set_custom_key(action, Some(&formatted), cx);
+                    this.recording_key = None;
+                    cx.notify();
+                }
+            }))
             .child(
                 canvas(
                     move |b, window, _| {
