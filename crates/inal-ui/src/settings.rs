@@ -61,6 +61,8 @@ pub struct Settings {
     pub font_ligatures: bool,
     /// Play a subtle system sound when a background AI agent finishes or asks for input.
     pub ai_notify_sound: bool,
+    /// Where a new tab opens by default: "home" (user profile) or "active" (current tab's folder).
+    pub new_tab_dir: String,
 }
 
 impl Default for Settings {
@@ -91,6 +93,7 @@ impl Default for Settings {
             padding: 12,
             font_ligatures: false,
             ai_notify_sound: true,
+            new_tab_dir: "home".into(),
         }
     }
 }

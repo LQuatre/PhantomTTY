@@ -41,6 +41,8 @@ gpui_kit::actions!(
         Tab9,
         MoveTabLeft,
         MoveTabRight,
+        MoveTabToNewWindow,
+        MoveTabToOtherWindow,
         ToggleZoom,
         Equalize,
         ToggleSidebar,
@@ -69,6 +71,8 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-shift-l", AiWorkspace, c),
         KeyBinding::new("ctrl-shift-y", CopyLastOutput, c),
         KeyBinding::new("ctrl-shift-n", NewWindow, c),
+        KeyBinding::new("ctrl-shift-m", MoveTabToNewWindow, c),
+        KeyBinding::new("ctrl-shift-j", MoveTabToOtherWindow, c),
         KeyBinding::new("ctrl-shift-w", ClosePane, c),
         KeyBinding::new("ctrl-w", ClosePane, c),
         // Windows Terminal + Ghostty split shortcuts
@@ -132,6 +136,8 @@ pub mod hints {
     pub const AI_WORKSPACE: &str = "ctrl-shift-l";
     pub const COPY_LAST: &str = "ctrl-shift-y";
     pub const NEW_WINDOW: &str = "ctrl-shift-n";
+    pub const MOVE_TAB_WINDOW: &str = "ctrl-shift-m";
+    pub const MOVE_TAB_OTHER: &str = "ctrl-shift-j";
     pub const CLOSE: &str = "ctrl-shift-w";
     pub const SPLIT_RIGHT: &str = "alt-shift-=";
     pub const SPLIT_DOWN: &str = "alt-shift--";

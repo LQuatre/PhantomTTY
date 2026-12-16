@@ -225,7 +225,7 @@ fn kitty(ks: &Keystroke, mode: TermMode, event: KeyEvent) -> Option<Vec<u8>> {
     };
     let csi = |code: &str, mods: u8, tail: char, text: Option<&str>| -> Vec<u8> {
         let mut s = format!("\x1b[{code}");
-        if mods > 1 || ev > 1 || text.is_some() {
+        if mods > 1 || (events && ev > 1) || text.is_some() {
             s.push_str(&format!(";{mods}"));
             if events && ev > 1 {
                 s.push_str(&format!(":{ev}"));
@@ -268,8 +268,8 @@ fn kitty(ks: &Keystroke, mode: TermMode, event: KeyEvent) -> Option<Vec<u8>> {
     let mods = |shift: bool| modifier_param(shift, alt, ctrl);
     if let Some((code, tail)) = special {
         let p = mods(shift);
-        if p == 1 && ev == 1 {
-            // unmodified presses keep their legacy form (cursor keys follow DECCKM)
+        if p == 1 && (ev == 1 || !events) {
+            // unmodified presses (and repeats without event reporting) keep their legacy form (cursor keys follow DECCKM)
             return encode(ks, mode);
         }
         let code = if tail != '~' && p == 1 && !(events && ev > 1) { "" } else { code };
@@ -640,6 +640,15 @@ mod tests {
         assert_eq!(kitty("f5", "c", None, f, p).as_deref(), Some("\x1b[15;5~"));
         assert_eq!(kitty("space", "c", None, f, p).as_deref(), Some("\x1b[32;5u"));
         assert_eq!(kitty("enter", "s", None, f, KeyEvent::Release), None, "no releases without event reporting");
+        // held repeats without REPORT_EVENT_TYPES must match normal presses (not malformed CSI ;1 D or ;1 u)
+        assert_eq!(kitty("left", "", None, f, KeyEvent::Repeat).as_deref(), Some("\x1b[D"));
+        assert_eq!(kitty("right", "", None, f, KeyEvent::Repeat).as_deref(), Some("\x1b[C"));
+        assert_eq!(kitty("up", "", None, f, KeyEvent::Repeat).as_deref(), Some("\x1b[A"));
+        assert_eq!(kitty("down", "", None, f, KeyEvent::Repeat).as_deref(), Some("\x1b[B"));
+        assert_eq!(kitty("backspace", "", None, f, KeyEvent::Repeat).as_deref(), Some("\x7f"));
+        let all_no_events = f | TermMode::REPORT_ALL_KEYS_AS_ESC;
+        assert_eq!(kitty("backspace", "", None, all_no_events, KeyEvent::Repeat).as_deref(), Some("\x1b[127u"));
+        assert_eq!(kitty("left", "", None, all_no_events, KeyEvent::Repeat).as_deref(), Some("\x1b[D"));
     }
 
     #[test]

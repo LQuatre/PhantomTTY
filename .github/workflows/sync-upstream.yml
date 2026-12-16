@@ -13,14 +13,14 @@ on:
         type: choice
         options: ["false", "true"]
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
 
 permissions:
   contents: write
 
 concurrency:
-  group: phantom-release
+  group: phantom-release-main
   cancel-in-progress: true
 
 jobs:
@@ -39,12 +39,29 @@ jobs:
 
       - name: Check upstream releases & merge
         id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
-            TAG="${GITHUB_REF_NAME}"
-            VER="${TAG#v}"
+          # Fast path on push to main: release automatically whenever Cargo.toml has a brand-new untagged version.
+          # Running on refs/heads/main lets every release reuse the shared Rust build cache!
+          if [[ "${{ github.event_name }}" == "push" ]]; then
+            VER=$(python3 -c '
+          import re
+          t = open("Cargo.toml", encoding="utf-8").read()
+          m = re.search(r"\[workspace\.package\][\s\S]*?version\s*=\s*\"([^\"]+)\"", t)
+          print(m.group(1) if m else "")
+          ')
+            TAG="v${VER}"
+            if [[ -z "$VER" ]] || git rev-parse "refs/tags/${TAG}" >/dev/null 2>&1; then
+              echo "Tag ${TAG} already exists (non-release commit on main)."
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git tag "$TAG" HEAD
+            git push origin "$TAG"
+            gh release create "$TAG" --title "PhantomTTY ${VER}" --generate-notes || true
             echo "should_release=true" >> "$GITHUB_OUTPUT"
             echo "tag=$TAG" >> "$GITHUB_OUTPUT"
             echo "version=$VER" >> "$GITHUB_OUTPUT"
@@ -126,6 +143,7 @@ jobs:
 
           git tag -f "$NEXT_TAG" HEAD
           git push origin "$NEXT_TAG" --force
+          gh release create "$NEXT_TAG" --title "PhantomTTY ${NEXT_VER}" --generate-notes || true
 
           echo "should_release=true" >> "$GITHUB_OUTPUT"
           echo "tag=$NEXT_TAG" >> "$GITHUB_OUTPUT"
@@ -166,7 +184,9 @@ jobs:
       - name: Rust build cache
         uses: Swatinem/rust-cache@v2
         with:
-          key: win-${{ matrix.arch }}
+          shared-key: win-${{ matrix.arch }}
+          save-if: true
+          cache-on-failure: true
 
       - name: Build Phantom Release (${{ matrix.arch }})
         run: cargo build --release --locked --target ${{ matrix.target }} -p inalterm
@@ -214,7 +234,7 @@ jobs:
   # 2. macOS Apple Silicon (arm64) & Intel (x64)
   release-macos:
     name: Build & Publish macOS (${{ matrix.arch }})
-    needs: [sync, release-windows]
+    needs: [sync]
     if: needs.sync.outputs.should_release == 'true'
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -240,7 +260,9 @@ jobs:
       - name: Rust build cache
         uses: Swatinem/rust-cache@v2
         with:
-          key: macos-${{ matrix.arch }}
+          shared-key: macos-${{ matrix.arch }}
+          save-if: true
+          cache-on-failure: true
 
       - name: Build Phantom Release (macOS ${{ matrix.arch }})
         run: cargo build --release --locked --target ${{ matrix.target }} -p inalterm --no-default-features
@@ -279,7 +301,7 @@ jobs:
   # 3. Linux x64
   release-linux:
     name: Build & Publish Linux (x64)
-    needs: [sync, release-windows]
+    needs: [sync]
     if: needs.sync.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -298,7 +320,9 @@ jobs:
       - name: Rust build cache
         uses: Swatinem/rust-cache@v2
         with:
-          key: linux-x64
+          shared-key: linux-x64
+          save-if: true
+          cache-on-failure: true
 
       - name: Build Phantom Release (Linux x64)
         run: cargo build --release --locked -p inalterm --no-default-features

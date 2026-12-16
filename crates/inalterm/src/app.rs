@@ -101,10 +101,20 @@ impl IconProvider for ZedIcons {
     }
 }
 
+/// Tracks open Phantom windows `(HWND, AnyWindowHandle, WeakEntity<Workspace>)` so tabs dropped on the
+/// Drag Dock or onto another Phantom window are delivered directly to the target `Workspace`
+/// (bypassing `gpui_kit`'s `base::Root` wrapper).
+#[derive(Default)]
+struct WindowRegistry(Vec<(isize, AnyWindowHandle, WeakEntity<Workspace>)>);
+
+impl Global for WindowRegistry {}
+
 /// What a new window starts with.
 pub enum Start {
     /// A terminal in this folder (rustyfiles' "open in inalterm", a second window).
     Folder(Option<PathBuf>),
+    /// A tab detached from another Phantom window.
+    Item(Box<dyn PaneItem>),
     /// The saved layout, else a terminal in the home folder.
     Restore,
 }
@@ -112,17 +122,22 @@ pub enum Start {
 impl Workspace {
     pub fn new(start: Start, state: State, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let home = home();
-        let (cwd, layout) = match start {
-            Start::Folder(cwd) => (cwd.filter(|p| p.is_dir()), None),
-            Start::Restore => (None, state.layout.clone()),
+        let (cwd, layout, detached_item) = match start {
+            Start::Folder(cwd) => (cwd.filter(|p| p.is_dir()), None, None),
+            Start::Item(item) => (None, None, Some(item)),
+            Start::Restore => (None, state.layout.clone(), None),
         };
+        let detached_view = detached_item.as_ref().map(|i| i.view());
 
-        // the panes: the saved layout when there is one, else one terminal
+        // the panes: a detached item, else the saved layout when there is one, else one terminal
         let made: Rc<std::cell::RefCell<Vec<Made>>> = Rc::default();
         let panes = {
             let made = made.clone();
             let first_cwd = cwd.clone().unwrap_or_else(|| home.clone());
             cx.new(|cx| {
+                if let Some(item) = detached_item {
+                    return PaneGroup::new(item, window, cx);
+                }
                 let restored = layout.as_ref().and_then(|l| {
                     PaneGroup::from_layout(l, |key, window, cx| make_saved(key, &made, window, cx), window, cx)
                 });
@@ -135,6 +150,12 @@ impl Workspace {
         };
         let root = cwd.unwrap_or_else(|| {
             // the tree starts where the active terminal is
+            if let Some(v) = detached_view.clone()
+                && let Ok(host) = v.downcast::<TermHost>()
+                && let Some(dir) = host.read(cx).term.read(cx).cwd()
+            {
+                return dir;
+            }
             panes.read(cx).active_item().and_then(|i| {
                 made.borrow().iter().find_map(|m| match m {
                     Made::Term(h, t) if h.entity_id() == i.view().entity_id() => t.read(cx).cwd(),
@@ -171,8 +192,25 @@ impl Workspace {
             Theme::set_system_dark(inal_ui::look::is_dark(window.appearance()), cx);
         }));
 
+        let my_hwnd = hwnd_of(window);
+        let my_handle = window.window_handle();
+        let my_ws = cx.weak_entity();
+        if !cx.has_global::<WindowRegistry>() {
+            cx.set_global(WindowRegistry::default());
+        }
+        cx.update_global::<WindowRegistry, _>(|reg, _| {
+            reg.0.retain(|(_, h, _)| *h != my_handle);
+            reg.0.push((my_hwnd, my_handle, my_ws));
+        });
+        cx.refresh_windows();
+
         let weak = cx.weak_entity();
         window.on_window_should_close(cx, move |window, cx| {
+            let closing_handle = window.window_handle();
+            if cx.has_global::<WindowRegistry>() {
+                cx.update_global::<WindowRegistry, _>(|reg, _| reg.0.retain(|(_, h, _)| *h != closing_handle));
+                cx.refresh_windows();
+            }
             if let Some(ws) = weak.upgrade() {
                 ws.update(cx, |ws, cx| {
                     ws.save_state(window, cx);
@@ -221,6 +259,9 @@ impl Workspace {
         };
         for m in made.borrow_mut().drain(..) {
             this.adopt(m, window, cx);
+        }
+        if let Some(view) = detached_view {
+            this.adopt_view(view, window, cx);
         }
         this.sync_active(window, cx);
         this.sync_icon_theme(cx);
@@ -281,6 +322,52 @@ impl Workspace {
         }
     }
 
+    /// Adopts an existing item's view transferred from another Phantom window (drag-and-drop or move to new window).
+    fn adopt_view(&mut self, view: AnyView, window: &mut Window, cx: &mut Context<Self>) {
+        if let Ok(host) = view.downcast::<TermHost>() {
+            let id = host.entity_id();
+            if !self.terms.iter().any(|t| t.host.entity_id() == id) {
+                let term = host.read(cx).term.clone();
+                cx.subscribe_in(&term, window, Self::on_terminal).detach();
+                self.terms.push(Term { host: host.downgrade(), term: term.downgrade() });
+            }
+        }
+    }
+
+    /// Receives a tab dropped from another Phantom window and focuses it here.
+    fn receive_tab(&mut self, item: Box<dyn PaneItem>, window: &mut Window, cx: &mut Context<Self>) {
+        let view = item.view();
+        self.panes.update(cx, |p, cx| p.add_tab(item, window, cx));
+        self.adopt_view(view, window, cx);
+        self.sync_active(window, cx);
+        cx.notify();
+    }
+
+    /// Sends the active tab directly to another open Phantom window (no Alt+Tab needed!),
+    /// or pops it into a new window if only one Phantom window is open.
+    fn move_tab_to_other_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let my_handle = window.window_handle();
+        let target = cx
+            .try_global::<WindowRegistry>()
+            .and_then(|reg| reg.0.iter().find(|(_, h, _)| *h != my_handle).map(|(_, h, ws)| (*h, ws.clone())));
+        if let Some((target_handle, target_ws)) = target {
+            if let Some(boxed) = self.panes.update(cx, |p, cx| p.detach_active_tab(cx)) {
+                App::defer(cx, move |cx| {
+                    let _ = target_handle.update(cx, |_, win, cx| {
+                        if let Some(ws) = target_ws.upgrade() {
+                            ws.update(cx, |ws, cx| ws.receive_tab(boxed, win, cx));
+                        }
+                        win.activate_window();
+                    });
+                });
+            }
+        } else if let Some(boxed) = self.panes.update(cx, |p, cx| p.take_active_tab(cx)) {
+            App::defer(cx, move |cx| {
+                crate::open_main_window(Start::Item(boxed), cx);
+            });
+        }
+    }
+
     fn new_terminal(&mut self, shell: Option<ShellProfile>, cwd: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Box<dyn PaneItem> {
         let cwd = cwd.or_else(|| self.active_terminal(cx).and_then(|t| t.read(cx).cwd()));
         let (item, made) = make_terminal(SpawnOptions { shell, cwd, ..Default::default() }, window, cx);
@@ -289,6 +376,12 @@ impl Workspace {
     }
 
     fn open_terminal(&mut self, shell: Option<ShellProfile>, cwd: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
+        // New tabs follow Settings::new_tab_dir ("home" by default, or "active"); splits always inherit active CWD.
+        let cwd = match cwd {
+            Some(dir) => Some(dir),
+            None if Settings::get(cx).new_tab_dir == "active" => None,
+            None => Some(home()),
+        };
         let item = self.new_terminal(shell, cwd, window, cx);
         self.panes.update(cx, |p, cx| p.add_tab(item, window, cx));
     }
@@ -508,6 +601,11 @@ impl Workspace {
     fn on_panes(&mut self, _: &Entity<PaneGroup>, e: &PaneGroupEvent, window: &mut Window, cx: &mut Context<Self>) {
         match e {
             PaneGroupEvent::Empty => {
+                let closing_handle = window.window_handle();
+                if cx.has_global::<WindowRegistry>() {
+                    cx.update_global::<WindowRegistry, _>(|reg, _| reg.0.retain(|(_, h, _)| *h != closing_handle));
+                    cx.refresh_windows();
+                }
                 self.save_state(window, cx);
                 self.glass.stop();
                 window.remove_window();
@@ -523,6 +621,44 @@ impl Workspace {
                 self.panes.update(cx, |p, cx| p.close_item(pane, item, true, window, cx));
             }
             PaneGroupEvent::LayoutChanged => self.save_soon(cx),
+            PaneGroupEvent::TabReceived => {
+                if let Some(view) = self.panes.read(cx).active_item().map(|i| i.view()) {
+                    self.adopt_view(view, window, cx);
+                }
+                self.sync_active(window, cx);
+                cx.notify();
+            }
+            PaneGroupEvent::TabDroppedOutside { pane, item } => {
+                let (pane, item) = (*pane, *item);
+                let my_hwnd = hwnd_of(window);
+                let target_hwnd = crate::ai::cursor_root_hwnd();
+                // Never detach if the cursor is still over our own window (or HWND lookup failed)
+                if target_hwnd == 0 || my_hwnd == 0 || target_hwnd == my_hwnd {
+                    return;
+                }
+                let target = cx
+                    .try_global::<WindowRegistry>()
+                    .and_then(|reg| reg.0.iter().find(|(h, _, _)| *h == target_hwnd && *h != my_hwnd).map(|(_, wh, ws)| (*wh, ws.clone())));
+                if let Some((target_handle, target_ws)) = target {
+                    if let Some(boxed) = self.panes.update(cx, |p, cx| p.detach_tab(pane, item, cx)) {
+                        // Use App::defer (not window.defer!) so the transfer still completes if this window closes
+                        App::defer(cx, move |cx| {
+                            let _ = target_handle.update(cx, |_, win, cx| {
+                                if let Some(ws) = target_ws.upgrade() {
+                                    ws.update(cx, |ws, cx| ws.receive_tab(boxed, win, cx));
+                                }
+                                win.activate_window();
+                            });
+                        });
+                    }
+                } else if self.panes.read(cx).total_tabs() > 1 {
+                    if let Some(boxed) = self.panes.update(cx, |p, cx| p.detach_tab(pane, item, cx)) {
+                        App::defer(cx, move |cx| {
+                            crate::open_main_window(Start::Item(boxed), cx);
+                        });
+                    }
+                }
+            }
         }
     }
 
@@ -1933,12 +2069,12 @@ impl Workspace {
             return None;
         }
         const NOTES: &[(&str, &str)] = &[
-            ("Patch Notes automatiques", "Affiche une seule fois les nouveautés après chaque mise à jour (rouvrable via Ctrl+Shift+P)."),
-            ("Reprise de sessions & agents IA", "Sauvegarde synchrone à la fermeture et relance auto de claude --continue, agy, codex, gemini…"),
-            ("Halos lumineux GPU (0 Mo RAM)", "Halo discret autour de l'onglet actif, du split focus, de la palette, des menus et du bouton Update."),
-            ("Écran d'accueil flottant", "Agents IA détectés & actions rapides sur chaque nouvel onglet vide — s'efface dès que tu tapes."),
-            ("Suite Développeur IA", "Ctrl+Shift+A (Agents), Ctrl+Shift+L (AI Split), Ctrl+Shift+K (Snippets), Ctrl+Shift+Y (Copier 100 lignes) & Git live."),
-            ("Mise à jour en 1 clic", "Bouton « Mettre à jour vX.Y.Z » en haut à droite dès qu'une nouvelle release est prête."),
+            ("Dock de dépôt au survol (zéro Alt+Tab)", "Attrape un onglet : un dock flottant apparaît en bas avec tes autres fenêtres Phantom + « Nouvelle fenêtre » — survole et relâche !"),
+            ("2ᵉ fenêtre propre (zéro doublon)", "Lancer un 2ᵉ Phantom depuis la barre des tâches ouvre 1 seul onglet neuf dans le même process (sans dupliquer tes onglets)."),
+            ("Répétition clavier fluide (← → ↑ ↓ & Backspace)", "Corrigé en mode Kitty dans agy, claude et tous tes shells quand tu maintiens une touche enfoncée."),
+            ("Dossier des nouveaux onglets au choix", "Nouveaux onglets dans C:\\Users\\lucas par défaut, réglable à chaud dans Settings › Terminal › New tab folder."),
+            ("Reprise exacte par onglet (agy --resume <uuid>)", "Chaque onglet agy et claude reprend sa propre conversation exacte au redémarrage."),
+            ("Mode Administrateur (UAC) + badge ADMIN", "Ouvre une fenêtre Phantom élevée depuis le menu des shells ou Ctrl+Shift+P, avec badge rouge ADMIN."),
         ];
         let p = *Theme::get(cx).palette();
         let shadow = BoxShadow {
@@ -1963,12 +2099,15 @@ impl Workspace {
                     .flex()
                     .items_start()
                     .gap(px(9.))
+                    .w_full()
                     .child(div().mt(px(5.)).size(px(6.)).flex_none().rounded_full().bg(p.accent))
                     .child(
                         div()
+                            .flex_1()
+                            .min_w_0()
                             .flex()
                             .flex_col()
-                            .gap(px(1.))
+                            .gap(px(2.))
                             .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text).child(*title))
                             .child(div().text_size(px(11.5)).text_color(p.text_secondary).child(*desc)),
                     ),
@@ -1986,6 +2125,7 @@ impl Workspace {
             .border_1()
             .border_color(Hsla { a: 0.48, ..p.accent })
             .shadow(vec![shadow, halo])
+            .overflow_hidden()
             .flex()
             .flex_col()
             .gap(px(14.))
@@ -2116,6 +2256,141 @@ impl Workspace {
                 .into_any_element(),
         )
     }
+
+    /// Floating drop dock shown at the bottom of the window while dragging a tab:
+    /// hover & drop onto any other Phantom window pill (or "+ Nouvelle fenêtre") without Alt+Tab!
+    fn render_drag_dock(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if !self.panes.read(cx).is_dragging() {
+            return None;
+        }
+        let my_handle = window.window_handle();
+        let others: Vec<(AnyWindowHandle, WeakEntity<Workspace>)> = cx
+            .try_global::<WindowRegistry>()
+            .map(|reg| reg.0.iter().filter(|(_, h, _)| *h != my_handle).map(|(_, h, ws)| (*h, ws.clone())).collect())
+            .unwrap_or_default();
+        let can_tear_off = self.panes.read(cx).total_tabs() > 1;
+        if others.is_empty() && !can_tear_off {
+            return None;
+        }
+        let p = *Theme::get(cx).palette();
+        let accent = p.accent;
+        let shadow = BoxShadow {
+            color: Hsla { a: 0.36, ..gpui_kit::black() },
+            offset: point(px(0.), px(12.)),
+            blur_radius: px(32.),
+            spread_radius: px(-6.),
+            inset: false,
+        };
+        let halo = BoxShadow {
+            color: Hsla { a: 0.28, ..accent },
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(24.),
+            spread_radius: px(1.),
+            inset: false,
+        };
+        let hover_ring = move |s: StyleRefinement| {
+            s.bg(Hsla { a: 0.30, ..accent })
+                .border_color(accent)
+                .shadow(vec![BoxShadow {
+                    color: Hsla { a: 0.45, ..accent },
+                    offset: point(px(0.), px(0.)),
+                    blur_radius: px(16.),
+                    spread_radius: px(0.),
+                    inset: false,
+                }])
+        };
+
+        let mut dock = div()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .p(px(8.))
+            .rounded(px(12.))
+            .bg(Hsla { a: 0.94, ..p.card_bg })
+            .border_1()
+            .border_color(Hsla { a: 0.45, ..accent })
+            .shadow(vec![shadow, halo]);
+
+        for (i, (target_handle, target_ws)) in others.into_iter().enumerate() {
+            let label = format!("Déposer dans Fenêtre {}", i + 2);
+            dock = dock.child(
+                div()
+                    .id(("drag-dock-win", i))
+                    .occlude()
+                    .h(px(36.))
+                    .px(px(14.))
+                    .rounded(px(8.))
+                    .bg(p.tile_bg)
+                    .border_1()
+                    .border_color(p.divider)
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .text_xs()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(p.text)
+                    .child(icon(IconName::AppWindow, px(14.), accent))
+                    .child(label)
+                    .drag_over::<inal_panes::DraggedTab>(move |s, _, _, _| hover_ring(s))
+                    .on_drop::<inal_panes::DraggedTab>(cx.listener(move |this, d: &inal_panes::DraggedTab, _window, cx| {
+                        let target_ws = target_ws.clone();
+                        if let Some(boxed) = this.panes.update(cx, |p, cx| p.detach_tab(d.pane(), d.item(), cx)) {
+                            // Use App::defer (not window.defer!) so transferring the last tab still succeeds after this window closes
+                            App::defer(cx, move |cx| {
+                                let _ = target_handle.update(cx, |_, win, cx| {
+                                    if let Some(ws) = target_ws.upgrade() {
+                                        ws.update(cx, |ws, cx| ws.receive_tab(boxed, win, cx));
+                                    }
+                                    win.activate_window();
+                                });
+                            });
+                        }
+                    })),
+            );
+        }
+
+        if can_tear_off {
+            dock = dock.child(
+                div()
+                    .id("drag-dock-new")
+                    .occlude()
+                    .h(px(36.))
+                    .px(px(14.))
+                    .rounded(px(8.))
+                    .bg(p.tile_bg)
+                    .border_1()
+                    .border_color(p.divider)
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .text_xs()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(p.text_secondary)
+                    .child(icon(IconName::Plus, px(14.), accent))
+                    .child("Nouvelle fenêtre")
+                    .drag_over::<inal_panes::DraggedTab>(move |s, _, _, _| hover_ring(s))
+                    .on_drop::<inal_panes::DraggedTab>(cx.listener(|this, d: &inal_panes::DraggedTab, _window, cx| {
+                        if let Some(boxed) = this.panes.update(cx, |p, cx| p.detach_tab(d.pane(), d.item(), cx)) {
+                            App::defer(cx, move |cx| {
+                                crate::open_main_window(Start::Item(boxed), cx);
+                            });
+                        }
+                    })),
+            );
+        }
+
+        Some(
+            div()
+                .absolute()
+                .bottom(px(36.))
+                .left_0()
+                .right_0()
+                .flex()
+                .justify_center()
+                .child(dock)
+                .into_any_element(),
+        )
+    }
 }
 
 /// An item made while the pane group was being built, for the workspace to subscribe to.
@@ -2217,6 +2492,8 @@ fn command_rows(cx: &App) -> Vec<Row> {
         Row::new(t!("Previous tab"), IconName::ChevronLeft, a(Box::new(keys::PrevTab))).keys(hints::PREV_TAB),
         Row::new(t!("Move tab left"), IconName::ChevronsLeft, a(Box::new(keys::MoveTabLeft))),
         Row::new(t!("Move tab right"), IconName::ChevronsRight, a(Box::new(keys::MoveTabRight))),
+        Row::new("Move tab to new window", IconName::AppWindow, a(Box::new(keys::MoveTabToNewWindow))).keys(hints::MOVE_TAB_WINDOW).keywords("move tab detach window pop out"),
+        Row::new("Move tab to other Phantom window", IconName::AppWindow, a(Box::new(keys::MoveTabToOtherWindow))).keys(hints::MOVE_TAB_OTHER).keywords("move tab send other window transfer"),
         Row::new(t!("Maximize pane"), IconName::Maximize2, a(Box::new(keys::ToggleZoom))).keys(hints::ZOOM).keywords("zoom maximize restore"),
         Row::new(t!("Even out panes"), IconName::Columns2, a(Box::new(keys::Equalize))).keywords("equalize balance sizes"),
         Row::new(t!("Toggle file tree"), names::SIDEBAR, a(Box::new(keys::ToggleSidebar))).keys(hints::TOGGLE_SIDEBAR).keywords("sidebar explorer"),
@@ -2287,6 +2564,7 @@ impl Render for Workspace {
         let status_bar = self.render_status_bar(cx);
         let welcome = self.render_welcome_overlay(cx);
         let whats_new = self.render_whats_new(cx);
+        let drag_dock = self.render_drag_dock(window, cx);
         let menu = self.render_menu(now, window, cx);
         div()
             .id("workspace")
@@ -2334,6 +2612,12 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::Tab9, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(8, window, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabLeft, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(-1, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabRight, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(1, cx))))
+            .on_action(cx.listener(|this, _: &keys::MoveTabToNewWindow, _, cx| {
+                if let Some(item) = this.panes.update(cx, |p, cx| p.take_active_tab(cx)) {
+                    crate::open_main_window(Start::Item(item), cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &keys::MoveTabToOtherWindow, window, cx| this.move_tab_to_other_window(window, cx)))
             .on_action(cx.listener(|this, _: &keys::ToggleZoom, _, cx| this.panes.update(cx, |p, cx| p.toggle_zoom(cx))))
             .on_action(cx.listener(|this, _: &keys::Equalize, _, cx| this.panes.update(cx, |p, cx| p.equalize(cx))))
             .on_action(cx.listener(|this, _: &keys::ToggleSidebar, window, cx| this.toggle_sidebar(window, cx)))
@@ -2445,6 +2729,7 @@ impl Render for Workspace {
             .when_some(menu, |d, m| d.child(m))
             .when_some(self.palette.clone(), |d, palette| d.child(palette))
             .when_some(whats_new, |d, modal| d.child(modal))
+            .when_some(drag_dock, |d, dock| d.child(dock))
     }
 }
 

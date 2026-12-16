@@ -57,9 +57,14 @@ fn main() {
         let _ = std::fs::write(&path, format!("{info}\n\n{bt}\n"));
     }));
     // Velopack's install hooks, and a downloaded update applied before anything opens (see update.rs)
-    update::startup();
+    let alone = update::startup();
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
     let args = args::parse(std::env::args().skip(1));
+    // If another Phantom is already running and this is a normal launch from the taskbar/Start Menu,
+    // ask the existing process to open a fresh 1-tab window (enables cross-window tab drag & avoids duplicating tabs).
+    if !alone && args.cwd.is_none() && !ai::is_elevated() && ai::signal_existing_instance() {
+        return;
+    }
     let theme_arg = args.theme.as_deref().map(ThemePref::from_setting);
     // rustyfiles' and inalterm's settings, the theme folder and the accent: small files read once before the window
     // opens, so its first frame is already in the right colours; a thread keeps them live after that.
@@ -67,10 +72,11 @@ fn main() {
     inal_ui::i18n::init(Some(&first.settings.language), args.lang.as_deref());
     inal_ui::i18n::add_turkish(i18n_tr::TR);
     let _ = LANG_ARG.set(args.lang.clone());
-    // rustyfiles' "open in inalterm" passes a folder: a fresh window there; else the last layout comes back
+    // rustyfiles' "open in inalterm" passes a folder: a fresh window there; else restore only when first instance
     let start = match args.cwd.clone() {
         Some(cwd) => app::Start::Folder(Some(cwd)),
-        None => app::Start::Restore,
+        None if alone => app::Start::Restore,
+        None => app::Start::Folder(None),
     };
 
     gpui_kit::application().with_assets(Assets).run(move |cx| {
@@ -103,6 +109,19 @@ fn main() {
             }
         })
         .detach();
+
+        if alone {
+            let mut new_windows = ai::watch_new_window_requests();
+            cx.spawn(async move |cx| {
+                while new_windows.next().await.is_some() {
+                    let _ = cx.update(|cx| {
+                        open_main_window(app::Start::Folder(None), cx);
+                        cx.activate(true);
+                    });
+                }
+            })
+            .detach();
+        }
 
         open_main_window(start, cx);
         cx.activate(true);

@@ -208,17 +208,32 @@ pub enum PaneGroupEvent {
     CloseRequested { pane: PaneId, item: ItemId },
     /// Splits, sizes or tab order changed (save the layout if you keep it).
     LayoutChanged,
+    /// A tab was dropped into this window from another Phantom window (adopt its view/subscriptions).
+    TabReceived,
+    /// A tab drag ended outside this window (drop onto another Phantom window or tear off into a new window).
+    TabDroppedOutside { pane: PaneId, item: ItemId },
 }
 
 /// The tab being dragged (gpui's drag value).
 #[derive(Clone)]
 pub struct DraggedTab {
     group: EntityId,
+    source: WeakEntity<PaneGroup>,
     pane: PaneId,
     item: ItemId,
     title: SharedString,
     icon: Option<SharedString>,
     width: f32,
+}
+
+impl DraggedTab {
+    pub fn pane(&self) -> PaneId {
+        self.pane
+    }
+
+    pub fn item(&self) -> ItemId {
+        self.item
+    }
 }
 
 // sizes, in pixels
@@ -390,7 +405,7 @@ pub struct PaneGroup {
     drop: Option<DropTarget>,
     overlay: [Motion; 4],
     overlay_alpha: Motion,
-    dragging: Option<ItemId>,
+    dragging: Option<(PaneId, ItemId)>,
     divider_drag: Option<DividerDrag>,
     hover_divider: Option<DividerKey>,
     glow_key: Option<DividerKey>,
@@ -931,13 +946,75 @@ impl PaneGroup {
         Some((boxed, emptied))
     }
 
+    /// Detaches a tab so another window's `PaneGroup` can adopt it. Emits `Empty` if it was the last tab in this window.
+    pub fn detach_tab(&mut self, pane: PaneId, item: ItemId, cx: &mut Context<Self>) -> Option<Box<dyn PaneItem>> {
+        let now = self.now();
+        let animate = Theme::get(cx).animate();
+        let (boxed, emptied) = self.take_tab(pane, item, now, animate)?;
+        self.dragging = None;
+        self.set_drop(None, None);
+        if emptied {
+            if self.tree.leaves().len() <= 1 {
+                cx.emit(PaneGroupEvent::Empty);
+            } else {
+                let before = self.tree.leaves();
+                let at = before.iter().position(|p| *p == pane).unwrap_or(0);
+                if self.zoomed == Some(pane) || self.zoom_pane == Some(pane) {
+                    self.zoomed = None;
+                    self.zoom_pane = None;
+                    self.zoom.set_target(0.0, now, false);
+                }
+                if self.tree.remove(pane, now, animate) {
+                    if animate {
+                        if let Some(p) = self.pane_mut(pane) {
+                            p.closing = true;
+                        }
+                    } else {
+                        self.panes.retain(|p| p.id != pane);
+                    }
+                    let after = self.tree.leaves();
+                    if !after.is_empty() && (self.active == pane || !after.contains(&self.active)) {
+                        self.active = after[at.saturating_sub(1).min(after.len() - 1)];
+                    }
+                }
+            }
+        }
+        self.changed(cx);
+        cx.emit(PaneGroupEvent::LayoutChanged);
+        cx.notify();
+        Some(boxed)
+    }
+
+    /// Total number of live tabs across all panes in this window.
+    pub fn total_tabs(&self) -> usize {
+        self.panes.iter().map(|p| p.live_count()).sum()
+    }
+
+    /// True while the user is currently dragging a tab from this window.
+    pub fn is_dragging(&self) -> bool {
+        self.dragging.is_some()
+    }
+
+    /// Detaches the active tab (even if it is the last tab in this window) so it can be merged into another window.
+    pub fn detach_active_tab(&mut self, cx: &mut Context<Self>) -> Option<Box<dyn PaneItem>> {
+        let pane = self.active;
+        let item = self.pane(pane)?.active?;
+        self.detach_tab(pane, item, cx)
+    }
+
+    /// Detaches the active tab (if the window has at least 2 tabs) so it can be moved to a new Phantom window.
+    pub fn take_active_tab(&mut self, cx: &mut Context<Self>) -> Option<Box<dyn PaneItem>> {
+        if self.total_tabs() <= 1 {
+            return None;
+        }
+        self.detach_active_tab(cx)
+    }
+
     // ---- drag and drop ----
 
     fn drag_over_bar(&mut self, pane: PaneId, e: &DragMoveEvent<DraggedTab>, cx: &mut Context<Self>) {
         let d = e.drag(cx).clone();
-        if d.group != cx.entity_id() {
-            return;
-        }
+        let same_group = d.group == cx.entity_id();
         let pos = e.event.position;
         let mine = |t: &Option<DropTarget>| matches!(t, Some(DropTarget { pane: p, kind: DropKind::Tabs(_) }) if *p == pane);
         if !e.bounds.contains(&pos) {
@@ -959,7 +1036,7 @@ impl PaneGroup {
                 ids.push(t.id);
             }
         }
-        if d.pane == pane {
+        if same_group && d.pane == pane {
             let Some(from) = ids.iter().position(|i| *i == d.item) else { return };
             let to = insert_index(&xs, &ws, from, x);
             if to != from {
@@ -987,16 +1064,14 @@ impl PaneGroup {
 
     fn drag_over_content(&mut self, pane: PaneId, e: &DragMoveEvent<DraggedTab>, cx: &mut Context<Self>) {
         let d = e.drag(cx).clone();
-        if d.group != cx.entity_id() {
-            return;
-        }
+        let same_group = d.group == cx.entity_id();
         let pos = e.event.position;
         let mine = |t: &Option<DropTarget>| matches!(t, Some(DropTarget { pane: p, kind: DropKind::Zone(_) }) if *p == pane);
         let rect = to_rect(e.bounds);
         let inside = e.bounds.contains(&pos);
         let z = zone(rect, f32::from(pos.x), f32::from(pos.y));
-        let src_live = self.pane(d.pane).map(|p| p.live_count()).unwrap_or(0);
-        let noop = d.pane == pane && (z == Zone::Center || src_live <= 1);
+        let src_live = if same_group { self.pane(d.pane).map(|p| p.live_count()).unwrap_or(0) } else { 2 };
+        let noop = same_group && d.pane == pane && (z == Zone::Center || src_live <= 1);
         if !inside || noop || !self.live_pane(pane) {
             if mine(&self.drop) {
                 self.set_drop(None, None);
@@ -1032,12 +1107,46 @@ impl PaneGroup {
         self.set_drop(None, None);
         self.dragging = None;
         cx.notify();
-        if d.group != cx.entity_id() {
-            return;
-        }
         let Some(target) = target else { return };
         let now = self.now();
         let animate = Theme::get(cx).animate();
+        if d.group != cx.entity_id() {
+            if !self.live_pane(target.pane) {
+                return;
+            }
+            let Some(src) = d.source.upgrade() else { return };
+            let Some(item) = src.update(cx, |s, cx| s.detach_tab(d.pane, d.item, cx)) else { return };
+            let id = self.new_item_id();
+            match target.kind {
+                DropKind::Tabs(at) => {
+                    let tab = Tab::new(id, item, now, animate, cx);
+                    let p = self.pane_mut(target.pane).unwrap();
+                    let at = at.min(p.tabs.len());
+                    p.tabs.insert(at, tab);
+                    p.active = Some(id);
+                    self.set_active_pane(target.pane, now, animate);
+                    self.focus_active(window, cx);
+                    self.changed(cx);
+                    cx.emit(PaneGroupEvent::LayoutChanged);
+                }
+                DropKind::Zone(Zone::Center) => {
+                    let tab = Tab::new(id, item, now, animate, cx);
+                    let p = self.pane_mut(target.pane).unwrap();
+                    p.tabs.push(tab);
+                    p.active = Some(id);
+                    self.set_active_pane(target.pane, now, animate);
+                    self.focus_active(window, cx);
+                    self.changed(cx);
+                    cx.emit(PaneGroupEvent::LayoutChanged);
+                }
+                DropKind::Zone(Zone::Edge(dir)) => {
+                    let tab = Tab::new(id, item, now, false, cx);
+                    self.split_with(target.pane, dir, tab, now, animate, window, cx);
+                }
+            }
+            cx.emit(PaneGroupEvent::TabReceived);
+            return;
+        }
         match target.kind {
             DropKind::Tabs(_) if target.pane == d.pane => {}
             DropKind::Zone(Zone::Center) if target.pane == d.pane => {}
@@ -1416,7 +1525,7 @@ impl PaneGroup {
             );
         }
 
-        let dragging = self.dragging;
+        let dragging = self.dragging.map(|(_, i)| i);
         let group = cx.entity_id();
         let weak = cx.entity().downgrade();
         let pane = &self.panes[idx];
@@ -1490,6 +1599,7 @@ impl PaneGroup {
                     );
                 let dragged = DraggedTab {
                     group,
+                    source: weak.clone(),
                     pane: id,
                     item,
                     title: t.title.clone(),
@@ -1498,9 +1608,10 @@ impl PaneGroup {
                 };
                 let weak = weak.clone();
                 tab = tab.on_drag(dragged, move |d, _offset, _window, cx| {
+                    let pane = d.pane;
                     let item = d.item;
                     weak.update(cx, |this, cx| {
-                        this.dragging = Some(item);
+                        this.dragging = Some((pane, item));
                         cx.notify();
                     })
                     .ok();
@@ -1608,8 +1719,13 @@ impl Render for PaneGroup {
             p.tabs.retain(|t| t.live() || t.grow.running(now));
         }
         if !cx.has_active_drag() {
-            self.dragging = None;
-            if self.drop.is_some() {
+            let had_drop = self.drop.is_some();
+            if let Some((pane, item)) = self.dragging.take()
+                && !had_drop
+            {
+                cx.emit(PaneGroupEvent::TabDroppedOutside { pane, item });
+            }
+            if had_drop {
                 self.drop = None;
                 self.overlay_alpha.set_target(0.0, now, animate);
             }

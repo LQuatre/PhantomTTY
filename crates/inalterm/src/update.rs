@@ -36,9 +36,11 @@ impl Global for UpdateStatus {}
 static PENDING_INFO: LazyLock<Mutex<Option<UpdateInfo>>> = LazyLock::new(|| Mutex::new(None));
 
 /// Velopack's install, update and uninstall hooks, plus applying a downloaded update when alone.
-pub fn startup() {
+/// Returns `true` when this is the only running Phantom process.
+pub fn startup() -> bool {
     let alone = only_phantom_running();
     VelopackApp::build().set_auto_apply_on_startup(alone).run();
+    alone
 }
 
 pub fn init(cx: &mut App) {

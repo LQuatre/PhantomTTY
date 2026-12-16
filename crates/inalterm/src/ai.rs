@@ -287,3 +287,75 @@ pub fn open_as_admin(cwd: Option<&Path>) {
         let _ = cwd;
     }
 }
+
+/// Returns the root top-level HWND currently under the mouse cursor (0 on non-Windows or if none).
+pub fn cursor_root_hwnd() -> isize {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::POINT;
+        use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, GetCursorPos, WindowFromPoint};
+        let mut pt = POINT::default();
+        if unsafe { GetCursorPos(&mut pt) }.is_err() {
+            return 0;
+        }
+        let hwnd = unsafe { WindowFromPoint(pt) };
+        if hwnd.0.is_null() {
+            return 0;
+        }
+        let root = unsafe { GetAncestor(hwnd, GA_ROOT) };
+        if !root.0.is_null() { root.0 as isize } else { hwnd.0 as isize }
+    }
+    #[cfg(not(windows))]
+    {
+        0
+    }
+}
+
+/// Signals an already-running Phantom instance to open a fresh 1-tab window (returns `true` if delivered).
+pub fn signal_existing_instance() -> bool {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::System::Threading::{EVENT_MODIFY_STATE, OpenEventW, SetEvent};
+        use windows::core::w;
+        if let Ok(ev) = unsafe { OpenEventW(EVENT_MODIFY_STATE, false, w!("Local\\phantom.new_window")) } {
+            let ok = unsafe { SetEvent(ev) }.is_ok();
+            unsafe {
+                let _ = CloseHandle(ev);
+            }
+            return ok;
+        }
+        false
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+/// Listens for `signal_existing_instance()` wakeups on a 0%-CPU parked thread (Windows).
+pub fn watch_new_window_requests() -> futures::channel::mpsc::UnboundedReceiver<()> {
+    let (tx, rx) = futures::channel::mpsc::unbounded();
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::Threading::{CreateEventW, INFINITE, WaitForSingleObject};
+        use windows::core::w;
+        if let Ok(ev) = unsafe { CreateEventW(None, false, false, w!("Local\\phantom.new_window")) } {
+            let raw = ev.0 as usize;
+            std::thread::spawn(move || {
+                let handle = windows::Win32::Foundation::HANDLE(raw as *mut std::ffi::c_void);
+                loop {
+                    unsafe {
+                        let _ = WaitForSingleObject(handle, INFINITE);
+                    }
+                    if tx.unbounded_send(()).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = tx;
+    rx
+}
