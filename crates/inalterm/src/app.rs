@@ -191,6 +191,7 @@ impl Workspace {
         subs.push(cx.observe_global::<crate::ai::AiAgents>(|_, cx| cx.notify()));
         subs.push(cx.observe_global::<crate::ai::AiHistory>(|_, cx| cx.notify()));
         subs.push(cx.observe_global::<crate::update::UpdateStatus>(|_, cx| cx.notify()));
+        subs.push(cx.observe_global::<crate::update::ReleaseNotes>(|_, cx| cx.notify()));
         subs.push(cx.observe_window_appearance(window, |_, window, cx| {
             Theme::set_system_dark(inal_ui::look::is_dark(window.appearance()), cx);
         }));
@@ -261,6 +262,9 @@ impl Workspace {
             focus_handle: cx.focus_handle(),
             _subs: subs,
         };
+        if this.show_whats_new {
+            crate::update::fetch_release_notes(cx);
+        }
         for m in made.borrow_mut().drain(..) {
             this.adopt(m, window, cx);
         }
@@ -2213,14 +2217,20 @@ impl Workspace {
         if !self.show_whats_new {
             return None;
         }
-        const NOTES: &[(&str, &str)] = &[
-            ("Unified AI Sessions History (Ctrl+Shift+H)", "Search and resume past conversations across agy, claude, gemini, and codex (opens Claude sessions directly in their project folder)."),
-            ("Send Selection / Output to AI Pane (Ctrl+Shift+I)", "Sends your selection (or the last 60 clean lines) straight into your open AI agent split without copy-pasting."),
-            ("Organized Command Palette (Ctrl+Shift+P)", "Categorized commands (AI, Tabs, Panes, View, Terminal, Shells, Phantom) with fuzzy search and keycap hints."),
-            ("3D Keycap Shortcuts UI & Snippets Editor", "Click-to-record shortcuts with keystroke interception in Settings › Shortcuts, plus visual AI prompt management in Settings › Snippets."),
-            ("Smart @file Drag & Drop + AI Focus / Zen Mode (Ctrl+Shift+Z)", "Drop files onto an AI tab to insert @relative/path, jump to waiting agents from the status bar, or toggle distraction-free Zen mode."),
-            ("100% Consistent English UI & Welcome Overlay Fix", "All new UI elements aligned in English, and the Welcome Overlay now stays hidden over Settings and Extensions tabs."),
+        const FALLBACK_NOTES: &[(&str, &str)] = &[
+            ("Live GitHub Release Notes", "What's New now fetches release notes directly from GitHub Releases for every version."),
+            ("22 Built-in Interface Languages", "Full 267-key translations across 22 languages with live switching in Settings › Language."),
+            ("Unified AI Sessions History (Ctrl+Shift+H)", "Search and resume past conversations across agy, claude, gemini, and codex."),
+            ("Send Selection / Output to AI Pane (Ctrl+Shift+I)", "Sends your selection (or the last 60 clean lines) straight into your open AI agent split."),
+            ("Organized Command Palette & 3D Keycap Shortcuts", "Categorized Ctrl+Shift+P commands + click-to-record 3D keycaps in Settings › Shortcuts."),
+            ("Smart @file Drag & Drop + AI Focus / Zen Mode (Ctrl+Shift+Z)", "Drop files onto an AI tab to insert @relative/path, or toggle distraction-free Zen mode."),
         ];
+        let live_notes = crate::update::release_notes(cx);
+        let items: Vec<(String, String)> = if !live_notes.is_empty() {
+            live_notes.to_vec()
+        } else {
+            FALLBACK_NOTES.iter().map(|(t, d)| ((*t).to_string(), (*d).to_string())).collect()
+        };
         let p = *Theme::get(cx).palette();
         let shadow = BoxShadow {
             color: Hsla { a: 0.36, ..gpui_kit::black() },
@@ -2238,7 +2248,17 @@ impl Workspace {
         };
 
         let mut list = div().flex().flex_col().gap(px(9.));
-        for (title, desc) in NOTES {
+        for (title, desc) in items {
+            let mut body = div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text).child(title));
+            if !desc.is_empty() {
+                body = body.child(div().text_size(px(11.5)).text_color(p.text_secondary).child(desc));
+            }
             list = list.child(
                 div()
                     .flex()
@@ -2246,16 +2266,7 @@ impl Workspace {
                     .gap(px(9.))
                     .w_full()
                     .child(div().mt(px(5.)).size(px(6.)).flex_none().rounded_full().bg(p.accent))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .flex()
-                            .flex_col()
-                            .gap(px(2.))
-                            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text).child(*title))
-                            .child(div().text_size(px(11.5)).text_color(p.text_secondary).child(*desc)),
-                    ),
+                    .child(body),
             );
         }
 
@@ -2751,6 +2762,7 @@ impl Render for Workspace {
             .on_action(cx.listener(|_this, _: &keys::ReloadKeybindings, _, cx| crate::keys::apply_custom_keys(cx)))
             .on_action(cx.listener(|this, _: &keys::ShowWhatsNew, _, cx| {
                 this.show_whats_new = true;
+                crate::update::fetch_release_notes(cx);
                 cx.notify();
             }))
             .on_action(cx.listener(|this, _: &keys::CycleVisualEffect, _, cx| this.cycle_visual_effect(cx)))

@@ -166,3 +166,103 @@ fn only_phantom_running() -> bool {
 fn only_phantom_running() -> bool {
     true
 }
+
+// ---- Live GitHub Release Notes for What's New modal ----------------------------------------------------------------
+
+/// Cached release notes fetched from GitHub Releases (`(title, description)` pairs).
+#[derive(Default)]
+pub struct ReleaseNotes {
+    pub items: Vec<(String, String)>,
+    pub loading: bool,
+    pub fetched: bool,
+}
+
+impl Global for ReleaseNotes {}
+
+pub fn release_notes(cx: &App) -> &[(String, String)] {
+    cx.try_global::<ReleaseNotes>().map(|r| r.items.as_slice()).unwrap_or_default()
+}
+
+/// Fetches release notes for the current version from GitHub Releases (falls back to `/releases/latest`) off the UI thread.
+pub fn fetch_release_notes(cx: &mut App) {
+    {
+        let state = cx.default_global::<ReleaseNotes>();
+        if state.loading || state.fetched {
+            return;
+        }
+        state.loading = true;
+    }
+    let task = cx.background_executor().spawn(async { fetch_release_notes_blocking() });
+    cx.spawn(async move |cx| {
+        let items = task.await;
+        let _ = cx.update(|cx| {
+            let fetched = !items.is_empty();
+            cx.set_global(ReleaseNotes { items, loading: false, fetched });
+            cx.refresh_windows();
+        });
+    })
+    .detach();
+}
+
+fn fetch_release_notes_blocking() -> Vec<(String, String)> {
+    let agent = ureq::Agent::config_builder()
+        .user_agent(format!("PhantomTTY/{}", env!("CARGO_PKG_VERSION")))
+        .timeout_connect(Some(Duration::from_secs(5)))
+        .timeout_global(Some(Duration::from_secs(10)))
+        .build()
+        .new_agent();
+    let ver = env!("CARGO_PKG_VERSION");
+    let urls = [
+        format!("https://api.github.com/repos/LQuatre/PhantomTTY/releases/tags/v{ver}"),
+        "https://api.github.com/repos/LQuatre/PhantomTTY/releases/latest".to_string(),
+    ];
+    for url in urls {
+        let Ok(mut resp) = agent.get(&url).header("Accept", "application/vnd.github+json").call() else {
+            continue;
+        };
+        let Ok(text) = resp.body_mut().read_to_string() else { continue };
+        let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) else { continue };
+        if let Some(body) = json.get("body").and_then(|b| b.as_str()) {
+            let parsed = parse_release_markdown(body);
+            if !parsed.is_empty() {
+                return parsed;
+            }
+        }
+    }
+    Vec::new()
+}
+
+/// Parses GitHub release markdown bullets (`- **Title** — Description`, `- **Title**: Desc`, or `- Plain text`).
+fn parse_release_markdown(body: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for raw in body.lines() {
+        let line = raw.trim();
+        let Some(rest) = line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")) else {
+            continue;
+        };
+        let rest = rest.trim();
+        if rest.is_empty() || rest.starts_with("**Full Changelog**") {
+            continue;
+        }
+        let pair = if let Some(after_open) = rest.strip_prefix("**")
+            && let Some(end_bold) = after_open.find("**")
+        {
+            let title = after_open[..end_bold].trim().trim_end_matches(':').to_string();
+            let desc = after_open[end_bold + 2..]
+                .trim()
+                .trim_start_matches(['—', '–', '-', ':'])
+                .trim()
+                .to_string();
+            (title, desc)
+        } else {
+            (rest.to_string(), String::new())
+        };
+        if !pair.0.is_empty() {
+            out.push(pair);
+            if out.len() >= 8 {
+                break;
+            }
+        }
+    }
+    out
+}
