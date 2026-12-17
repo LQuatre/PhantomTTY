@@ -32,7 +32,42 @@
   </a>
 </p>
 
+<br>
+
+<img alt="PhantomTTY Welcome Overlay & AI Agents" src="docs/screenshots/01-welcome.png" width="100%">
+
 </div>
+
+---
+
+## Feature Preview
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img alt="Organized Command Palette (Ctrl+Shift+P)" src="docs/screenshots/02-command-palette.png" width="100%"><br>
+      <strong>Organized Command Palette (<code>Ctrl+Shift+P</code>)</strong><br>
+      <sub>Categorized actions (AI, Tabs, Panes, View, Terminal, Phantom) with fuzzy search & keycap hints</sub>
+    </td>
+    <td align="center" width="50%">
+      <img alt="Settings > Shortcuts with 3D Keycaps" src="docs/screenshots/05-settings-shortcuts.png" width="100%"><br>
+      <strong>Interactive Shortcuts UI (<em>Settings › Shortcuts</em>)</strong><br>
+      <sub>Click-to-record 3D keycaps with live keystroke interception & 1-click Reset</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img alt="AI Agent Quick Launcher (Ctrl+Shift+A)" src="docs/screenshots/03-ai-launcher.png" width="100%"><br>
+      <strong>AI Agent Quick Launcher (<code>Ctrl+Shift+A</code>)</strong><br>
+      <sub>Auto-detects Claude Code, Antigravity CLI, Gemini CLI, Codex, OpenCode & Aider</sub>
+    </td>
+    <td align="center" width="50%">
+      <img alt="AI Snippets & Quick Prompts (Ctrl+Shift+K)" src="docs/screenshots/04-ai-snippets.png" width="100%"><br>
+      <strong>AI Snippets & Quick Prompts (<code>Ctrl+Shift+K</code>)</strong><br>
+      <sub>One-keystroke AI prompts & dev commands, editable visually in <em>Settings › Snippets</em></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -80,20 +115,27 @@
 | **Built-in Themes** | Inal Night / Day | **Phantom Obsidian / Frost** |
 | **Ghostty Plain-Text Theme Parser** (`background = #...`, `palette = N=#...`) | — | **Yes** |
 | **Zero-RAM GPU Shader FX & Accent Halos** (`Glow`, `CRT`, `Cyber` + glowing active tab/split/palette) | — | **Yes (`Ctrl+Shift+G`)** |
-| **Configurable Terminal Padding** (`Compact` / `Normal` / `Comfort` / `Wide`) | — | **Yes** |
+| **Configurable Terminal Padding & Font Weight** (`Compact`–`Wide`, `Normal` / `Medium` / `SemiBold` / `Bold`) | — | **Yes** |
 | **Coding Font Ligatures Toggle** (`=>`, `!=`, `->`) | Hardcoded off | **Configurable in Settings** |
-| **Direct Tab Jumping** (`Ctrl+1` .. `Ctrl+9`) | — | **Yes** |
-| **One-Key WSL Ubuntu Tab** (`Ctrl+Shift+U` + title bar button) | — | **Yes** |
+| **Interactive 3D Keycap Shortcuts UI & Visual Snippets Editor** (`keybindings.toml` + `snippets.toml`) | — | **Yes (*Settings*)** |
+| **Categorized Command Palette** (`AI`, `Tabs`, `Panes`, `View`, `Terminal`, `Shells`, `Phantom`) | Flat list | **Yes (`Ctrl+Shift+P`)** |
+| **Cross-Window Tab Drag & Hover Drop Dock + Clean 2nd Window** (zero duplicate tabs, zero Alt+Tab) | — | **Yes** |
+| **Direct Tab Jumping & Live *New Tab Folder* Setting** (`Ctrl+1`..`Ctrl+9`, Home vs Active folder) | — | **Yes** |
+| **One-Key WSL Ubuntu Tab & Windows Admin Mode (UAC)** (`Ctrl+Shift+U` + red `ADMIN` title badge) | — | **Yes** |
 | **Ghostty Split Shortcuts** (`Ctrl+Shift+O` / `Alt+Shift+D`) | — | **Yes** |
 | **Interactive Welcome Overlay** (AI agents + quick actions, auto-hides on first keypress) | — | **Yes** |
-| **Persistent AI Agent Sessions** (auto-resumes `claude --continue`, `agy`, `codex`, etc. on restart) | Shell + folder only | **Yes (sync save)** |
+| **Persistent AI Agent Sessions** (per-tab exact `agy --resume <uuid>` & `claude --continue` on restart) | Shell + folder only | **Yes (sync save)** |
+| **Unified AI Sessions History** (search & resume `agy`, `claude`, `gemini`, `codex` in project folder) | — | **Yes (`Ctrl+Shift+H`)** |
+| **Send Selection / Last 60 Lines to AI Pane** (bracketed paste straight into open AI split) | — | **Yes (`Ctrl+Shift+I`)** |
+| **Smart `@file` Drag & Drop into AI Tabs** (inserts `@relative/path` instead of raw quoted paths) | — | **Yes** |
+| **Clickable Background AI Counter Pill & AI Focus / Zen Mode** (`✨ N IA · En attente`, `Ctrl+Shift+Z`) | — | **Yes** |
 | **AI Agent Quick Launcher** (`claude`, `agy`, `codex`, `gemini`, `opencode`, `aider`) | — | **Yes (`Ctrl+Shift+A`)** |
 | **AI Split Workspace** (File tree + right split with preferred AI agent) | — | **Yes (`Ctrl+Shift+L`)** |
-| **AI Snippets & Quick Prompts** (`%APPDATA%\phantom\snippets.toml`) | — | **Yes (`Ctrl+Shift+K`)** |
+| **AI Snippets & Quick Prompts** (`%APPDATA%\phantom\snippets.toml` + *Settings › Snippets*) | — | **Yes (`Ctrl+Shift+K`)** |
 | **Copy Last 100 Clean Lines** (stripped output for pasting into AI) | — | **Yes (`Ctrl+Shift+Y`)** |
 | **Live Git Branch + Dirty (`*`) Status Bar** (async, zero lag) | — | **Yes** |
 | **Background AI Notification Sound** (toggleable in Settings) | — | **Yes** |
-| **One-Click Title Bar Update Pill** (`Mettre à jour vX.Y.Z` + manual check) | Silent on restart | **Yes** |
+| **One-Click Title Bar Update Pill + Automatic *What's New* Modal** (`Mettre à jour vX.Y.Z`) | Silent on restart | **Yes** |
 | **Settings Scroll & Sidebar Indicator Fix** (real section bounds) | — | **Fixed** |
 | **Tab Switching View Cache Fix & Auto-Create `settings.toml`** | — | **Fixed** |
 | **Automatic Panic Crash Logger** (`%APPDATA%\phantom\crash.log`) | — | **Yes** |
@@ -107,16 +149,20 @@
 Designed for long sessions with **Claude Code**, **Antigravity CLI**, **Codex CLI**, **Gemini CLI**, **OpenCode**, and **Aider**:
 
 - **Interactive Welcome Overlay:** Fresh empty terminals display a floating Phantom card with 1-click detected AI agents and quick actions that vanishes the instant you start typing.
-- **Persistent AI Sessions:** Phantom remembers which AI agent was running in every tab/split, sync-saves `state.toml` on exit and update, and automatically relaunches them on restart (`claude --continue` resumes your exact conversation in each folder).
+- **Send Selection / Output to AI Pane (`Ctrl+Shift+I`):** Sends your selection (or the last 60 clean lines of terminal output) straight into your open AI agent split via bracketed paste — or opens your preferred agent in a right split if none is running yet.
+- **Unified AI Sessions History (`Ctrl+Shift+H`):** Search and resume past conversations across **Antigravity CLI (`agy`)**, **Claude Code (`claude`)** (opens directly in the session's project folder), **Gemini CLI (`gemini`)**, and **Codex CLI (`codex`)**.
+- **Smart `@file` Drag & Drop:** Dropping files or folders from the sidebar (or Explorer) onto a tab running `claude`, `agy`, `codex`, `gemini`, `opencode`, or `aider` automatically inserts `@relative/path` mentions instead of raw quoted paths.
+- **Clickable AI Counter Pill & Zen Mode (`Ctrl+Shift+Z`):** The bottom status bar shows a clickable `✨ N IA · En attente` pill that jumps straight to whichever agent awaits your reply. Toggle distraction-free **AI Focus / Zen mode** with `Ctrl+Shift+Z`.
+- **Persistent AI Sessions:** Phantom remembers which AI agent (and exact `agy` conversation UUID) was running in every tab/split, sync-saves `state.toml` on exit and update, and automatically relaunches them on restart (`agy --resume <uuid>`, `claude --continue`).
 - **AI Agent Quick Launcher (`Ctrl+Shift+A` + title bar button):** Auto-detects installed AI CLIs on your `PATH` and launches them in a side-by-side split in your active folder.
 - **AI Split Workspace (`Ctrl+Shift+L`):** One shortcut opens the file tree sidebar + splits right with your preferred detected AI agent in the current project folder.
 - **Copy Last 100 Clean Lines (`Ctrl+Shift+Y`):** Captures the last 100 lines of scrollback, strips empty padding, and copies them to your clipboard — ready to paste into an AI prompt.
-- **AI Snippets & Quick Prompts (`Ctrl+Shift+K`):** Editable `%APPDATA%\phantom\snippets.toml` preloaded with dev/AI review prompts and commands (inject or auto-run in one keystroke).
+- **AI Snippets & Quick Prompts (`Ctrl+Shift+K`):** Visually editable in *Settings › Snippets* (`%APPDATA%\phantom\snippets.toml`), preloaded with dev/AI review prompts and commands (toggle Auto-run or Paste in one click).
 - **Live Git Status Bar & Background Chime:** Displays the active Git branch and dirty (`*`) state asynchronously at the bottom, and plays a gentle system chime when a background AI agent finishes or awaits input (toggleable in *Settings › Terminal*).
 - **Screenshot Paste (`Ctrl+V`):** Images on your clipboard are encoded to PNG off the UI thread (~44 ms for a 4K screenshot) and pasted straight as a file path into your agent prompt. Copied files paste as quoted paths.
-- **Modern Keyboard Protocols:** Kitty keyboard protocol + ConPTY `win32-input-mode` so `Shift+Enter` inserts a clean newline without submitting, and `Tab`, `Ctrl+C`, `Ctrl+B` always reach your CLI tool.
+- **Modern Keyboard Protocols:** Kitty keyboard protocol (with smooth key repeat for arrows & Backspace) + ConPTY `win32-input-mode` so `Shift+Enter` inserts a clean newline without submitting, and `Tab`, `Ctrl+C`, `Ctrl+B` always reach your CLI tool.
 - **Tab Activity Indicators (OSC 7501 & Notifications):** Live spinner while an agent is working, accent dot when it awaits input, fading check when done, plus taskbar flashing on background notifications (OSC 9 / 777 / 99).
-- **One-Click Updates:** When a new release is ready, a **`Mettre à jour vX.Y.Z`** pill appears in the top-right title bar to apply and restart immediately (or trigger manually via *Command Palette → Check for updates*).
+- **One-Click Updates & What's New Modal:** When a new release is ready, a **`Mettre à jour vX.Y.Z`** pill appears in the top-right title bar to apply and restart immediately, followed by a one-time *What's New* summary modal.
 - **Clean Environment:** Each shell launches with a fresh user environment (no leaked `NO_COLOR` or foreign emulator variables).
 
 ---
@@ -143,11 +189,15 @@ Download `Phantom-linux-x64.tar.gz` from [Releases](https://github.com/LQuatre/P
 | Shortcut | Action |
 | :--- | :--- |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> | Launch AI Agent palette (`claude`, `agy`, `codex`, `gemini`, `opencode`, `aider`) |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> | **Send selection / last 60 lines** straight into your open AI agent pane |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> | **Unified AI Sessions History** (`agy`, `claude`, `gemini`, `codex`) |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Open **AI Split Workspace** (File tree + preferred AI agent split) |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> | Open **AI Snippets / Quick Prompts** (`snippets.toml`) |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> | Open **AI Snippets / Quick Prompts** (*Settings › Snippets*) |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd> | Copy last 100 clean lines of terminal output (for AI) |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | Toggle **AI Focus / Zen mode** (hides sidebar, status bar & single-tab bar) |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | New tab (default shell) |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> | New **WSL Ubuntu** tab |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> / <kbd>J</kbd> | Move tab to new window / other Phantom window *(or drag to hover Drop Dock)* |
 | <kbd>Ctrl</kbd>+<kbd>1</kbd> .. <kbd>Ctrl</kbd>+<kbd>9</kbd> | Jump directly to tab 1–9 |
 | <kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> | Next / previous tab |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> | Close active tab |
