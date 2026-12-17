@@ -26,6 +26,32 @@ pub struct AiAgents {
 
 impl Global for AiAgents {}
 
+/// Cached list of saved Antigravity CLI conversations (`(uuid, is_active, title)`), refreshed off the UI thread.
+#[derive(Default)]
+pub struct AgyHistory {
+    pub list: Vec<(String, bool, String)>,
+    pub loading: bool,
+}
+
+impl Global for AgyHistory {}
+
+pub fn agy_history(cx: &App) -> &[(String, bool, String)] {
+    cx.try_global::<AgyHistory>().map(|h| h.list.as_slice()).unwrap_or_default()
+}
+
+pub fn refresh_agy_history(cx: &mut App) {
+    cx.default_global::<AgyHistory>().loading = true;
+    let task = cx.background_executor().spawn(async { list_agy_conversations() });
+    cx.spawn(async move |cx| {
+        let list = task.await;
+        let _ = cx.update(|cx| {
+            cx.set_global(AgyHistory { list, loading: false });
+            cx.refresh_windows();
+        });
+    })
+    .detach();
+}
+
 const KNOWN_AGENTS: &[(&str, &str, &str)] = &[
     ("claude", "Claude Code", "claude"),
     ("agy", "Antigravity CLI", "agy"),
@@ -208,6 +234,19 @@ fn default_snippets() -> Vec<Snippet> {
             keywords: "rust cargo test".into(),
         },
     ]
+}
+
+/// Saves the given snippets list atomically to `%APPDATA%\phantom\snippets.toml`.
+pub fn save_snippets(list: &[Snippet]) {
+    let file = SnippetsFile { snippets: list.to_vec() };
+    if let Ok(s) = toml::to_string_pretty(&file) {
+        let _ = inal_ui::paths::write_atomic(&snippets_file(), s.as_bytes());
+    }
+}
+
+/// Resets `%APPDATA%\phantom\snippets.toml` back to the built-in default AI prompts.
+pub fn reset_snippets() {
+    save_snippets(&default_snippets());
 }
 
 /// Loads `%APPDATA%\phantom\snippets.toml`, creating it with defaults if missing.

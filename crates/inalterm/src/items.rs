@@ -26,15 +26,33 @@ impl TermHost {
 }
 
 /// Paths as a shell takes them: each quoted for the terminal's shell, a space after each.
+/// When an AI coding agent (`claude`, `agy`, `codex`, `gemini`, `opencode`, `aider`) is running in the terminal,
+/// dropped files are formatted as `@relative/path` mentions for instant AI context!
 pub fn typed_paths(term: &Entity<TerminalView>, paths: &[PathBuf], cx: &App) -> String {
-    let shell = term.read(cx).shell();
+    let t = term.read(cx);
+    let is_ai = t.detected_agent().is_some();
+    let cwd = t.cwd();
+    let shell = t.shell();
     let wsl = shell.is_some_and(|s| s.id.starts_with("wsl"));
     let kind = shell.map(|s| ShellKind::from_program(&s.program.to_string_lossy())).unwrap_or(ShellKind::Pwsh);
     let mut out = String::new();
     for p in paths {
-        let q = if wsl { quote_path(Path::new(&wsl_path(p)), ShellKind::Posix) } else { quote_path(p, kind) };
-        out.push_str(&q);
-        out.push(' ');
+        if is_ai {
+            let rel = cwd
+                .as_deref()
+                .and_then(|base| p.strip_prefix(base).ok())
+                .unwrap_or(p.as_path());
+            let clean = rel.to_string_lossy().replace('\\', "/");
+            if clean.contains(' ') {
+                out.push_str(&format!("@\"{clean}\" "));
+            } else {
+                out.push_str(&format!("@{clean} "));
+            }
+        } else {
+            let q = if wsl { quote_path(Path::new(&wsl_path(p)), ShellKind::Posix) } else { quote_path(p, kind) };
+            out.push_str(&q);
+            out.push(' ');
+        }
     }
     out
 }

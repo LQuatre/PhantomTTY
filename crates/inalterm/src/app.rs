@@ -84,6 +84,8 @@ pub struct Workspace {
     git_task: Option<Task<()>>,
     /// Shown once automatically after updating to a new PhantomTTY version (or on demand from the palette).
     show_whats_new: bool,
+    /// Distraction-free AI Focus / Zen mode (Ctrl+Shift+Z): hides sidebar, status bar & single-tab bar.
+    zen_mode: bool,
     focus_handle: FocusHandle,
     _subs: Vec<Subscription>,
 }
@@ -187,6 +189,7 @@ impl Workspace {
         }));
         subs.push(cx.observe_global::<shells::Shells>(|_, cx| cx.notify()));
         subs.push(cx.observe_global::<crate::ai::AiAgents>(|_, cx| cx.notify()));
+        subs.push(cx.observe_global::<crate::ai::AgyHistory>(|_, cx| cx.notify()));
         subs.push(cx.observe_global::<crate::update::UpdateStatus>(|_, cx| cx.notify()));
         subs.push(cx.observe_window_appearance(window, |_, window, cx| {
             Theme::set_system_dark(inal_ui::look::is_dark(window.appearance()), cx);
@@ -254,6 +257,7 @@ impl Workspace {
             git_info: None,
             git_task: None,
             show_whats_new,
+            zen_mode: false,
             focus_handle: cx.focus_handle(),
             _subs: subs,
         };
@@ -443,6 +447,34 @@ impl Workspace {
         let handle = t.read(cx).focus_handle(cx);
         handle.focus(window, cx);
         t.update(cx, |t, cx| t.send_text(&payload, cx));
+    }
+
+    /// Sends the current selection (or last 60 clean lines) directly into an open AI agent pane,
+    /// or copies it & opens the preferred AI agent in a right split if none is open yet.
+    fn send_to_ai_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(src) = self.active_terminal(cx) else { return };
+        let Some(text) = src.read(cx).selection_or_last_lines(60) else { return };
+        let target = self
+            .live_terms()
+            .find(|(_, t)| t != &src && t.read(cx).detected_agent().is_some());
+        if let Some((host, ai_term)) = target {
+            self.activate_view(host.entity_id(), window, cx);
+            let handle = ai_term.read(cx).focus_handle(cx);
+            handle.focus(window, cx);
+            ai_term.update(cx, |t, cx| t.paste(&text, cx));
+        } else {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
+            let agent = crate::ai::preferred_agent(cx);
+            self.launch_ai_agent(agent, true, window, cx);
+        }
+    }
+
+    /// Toggles distraction-free AI Focus / Zen mode (hides sidebar, status bar & single-tab bar).
+    fn toggle_zen_mode(&mut self, cx: &mut Context<Self>) {
+        self.zen_mode = !self.zen_mode;
+        let zen = self.zen_mode;
+        self.panes.update(cx, |p, cx| p.set_hide_single_tab_bar(zen, cx));
+        cx.notify();
     }
 
     fn refresh_git_info(&mut self, cwd: Option<PathBuf>, cx: &mut Context<Self>) {
@@ -738,8 +770,14 @@ impl Workspace {
     /// with the program Windows has for it. A folder becomes the tree's root.
     fn open_file(&mut self, path: &Path, cx: &mut Context<Self>) {
         if path.is_dir() {
-            let p = path.to_path_buf();
-            self.tree.update(cx, |tree, cx| tree.set_root(p, cx));
+            // with the file tree in view it shows the folder; with it closed a click on a folder did nothing that
+            // could be seen, so the folder opens in the file manager
+            if self.state.sidebar_open {
+                let p = path.to_path_buf();
+                self.tree.update(cx, |tree, cx| tree.set_root(p, cx));
+            } else {
+                cx.open_with_system(path);
+            }
             return;
         }
         let editor = std::env::var("VISUAL").ok().or_else(|| std::env::var("EDITOR").ok()).filter(|e| !e.trim().is_empty());
@@ -907,6 +945,9 @@ impl Workspace {
             }
         }
         self.close_menu(cx);
+        if mode == Mode::AgyHistory {
+            crate::ai::refresh_agy_history(cx);
+        }
         let returning = window.focused(cx).filter(|f| !self.palette.as_ref().is_some_and(|p| p.read(cx).owns(f, cx)));
         if returning.is_some() {
             self.palette_return = returning;
@@ -1021,6 +1062,26 @@ fn palette_rows(mode: Mode, cx: &App) -> Vec<Row> {
                     Row::new("Edit snippets.toml in Settings", IconName::FileText, Cmd::Action(Box::new(keys::OpenSettings)))
                         .keywords("snippets edit toml config"),
                 );
+                rows
+            }
+            Mode::AgyHistory => {
+                let list = crate::ai::agy_history(cx);
+                let mut rows: Vec<Row> = list
+                    .iter()
+                    .map(|(id, active, title)| {
+                        let label = if title.is_empty() { id.clone() } else { title.clone() };
+                        let mut r = Row::new(label, IconName::Sparkles, Cmd::LaunchAgent(format!("agy --resume {id}")))
+                            .keywords(&format!("agy conversation resume {id}"));
+                        r.note = Some(if *active { "active".into() } else { id.get(..8).unwrap_or(id).to_string().into() });
+                        r
+                    })
+                    .collect();
+                if rows.is_empty() {
+                    rows.push(
+                        Row::new("Start new Antigravity CLI session (agy)", IconName::Sparkles, Cmd::LaunchAgent("agy".into()))
+                            .keywords("agy new conversation"),
+                    );
+                }
                 rows
             }
         }
@@ -1508,10 +1569,68 @@ impl Workspace {
         row.into_any_element()
     }
 
-    fn render_status_bar(&self, cx: &App) -> AnyElement {
+    fn render_status_bar(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = Theme::get(cx);
         let p = *theme.palette();
         let term = self.active_terminal(cx);
+        // Count live AI agents across tabs & pick a waiting/active one to jump to on click
+        let mut ai_total = 0usize;
+        let mut ai_working = 0usize;
+        let mut ai_waiting_host: Option<EntityId> = None;
+        let mut ai_any_host: Option<EntityId> = None;
+        for (host, t) in self.live_terms() {
+            let tr = t.read(cx);
+            if tr.detected_agent().is_some() {
+                ai_total += 1;
+                if ai_any_host.is_none() {
+                    ai_any_host = Some(host.entity_id());
+                }
+                match tr.activity() {
+                    Some(inal_term::Activity::Waiting | inal_term::Activity::Attention { .. } | inal_term::Activity::Done { .. }) => {
+                        if ai_waiting_host.is_none() {
+                            ai_waiting_host = Some(host.entity_id());
+                        }
+                    }
+                    Some(inal_term::Activity::Working(_)) => ai_working += 1,
+                    _ => {}
+                }
+            }
+        }
+        let ai_pill: Option<AnyElement> = (ai_total > 0).then(|| {
+            let waiting = ai_waiting_host.is_some();
+            let target_id = ai_waiting_host.or(ai_any_host);
+            let label = if waiting {
+                format!("{ai_total} IA · En attente")
+            } else if ai_working > 0 {
+                format!("{ai_total} IA · En cours…")
+            } else {
+                format!("{ai_total} IA")
+            };
+            div()
+                .id("status-ai-pill")
+                .h(px(18.))
+                .px(px(7.))
+                .rounded(px(999.))
+                .bg(if waiting { Hsla { a: 0.24, ..p.accent } } else { Hsla { a: 0.12, ..p.accent } })
+                .border_1()
+                .border_color(if waiting { p.accent } else { Hsla { a: 0.35, ..p.accent } })
+                .flex()
+                .items_center()
+                .gap(px(4.))
+                .text_size(px(10.5))
+                .font_weight(if waiting { FontWeight::SEMIBOLD } else { FontWeight::MEDIUM })
+                .text_color(if waiting { p.text } else { p.text_secondary })
+                .cursor_pointer()
+                .hover(|s| s.bg(Hsla { a: 0.32, ..p.accent }).text_color(p.text))
+                .child(icon(IconName::Sparkles, px(10.), p.accent))
+                .child(label)
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if let Some(id) = target_id {
+                        this.activate_view(id, window, cx);
+                    }
+                }))
+                .into_any_element()
+        });
         let t = term.as_ref().map(|t| t.read(cx));
         let shell = t.and_then(|t| t.shell());
         let shell_icon = shell.map(shells::icon_of).unwrap_or(names::TERMINAL);
@@ -1582,6 +1701,7 @@ impl Workspace {
                     .flex_none()
                     .items_center()
                     .gap(px(8.))
+                    .when_some(ai_pill, |d, pill| d.child(pill).child(dot()))
                     .when_some(grid, |d, g| d.child(g).child(dot()))
                     .child(div().flex().items_center().gap(px(4.)).child(icon(IconName::Palette, px(11.), p.text_tertiary)).child(theme_name))
                     .child(dot())
@@ -2069,12 +2189,12 @@ impl Workspace {
             return None;
         }
         const NOTES: &[(&str, &str)] = &[
-            ("Raccourcis clavier modifiables (keybindings.toml)", "Édite %APPDATA%\\phantom\\keybindings.toml (lien dans Settings) + « Reload keybindings » à chaud dans Ctrl+Shift+P."),
-            ("Fix Default Shell + Font Weight (issues upstream #3 & #5)", "Changement de shell par défaut corrigé dans Settings + nouvelle option Font weight (Normal / Medium / SemiBold / Bold)."),
-            ("Dock de dépôt au survol (zéro Alt+Tab)", "Attrape un onglet : un dock flottant apparaît en bas avec tes autres fenêtres Phantom + « Nouvelle fenêtre » — survole et relâche !"),
-            ("2ᵉ fenêtre propre (zéro doublon)", "Lancer un 2ᵉ Phantom depuis la barre des tâches ouvre 1 seul onglet neuf dans le même process (sans dupliquer tes onglets)."),
-            ("Répétition clavier fluide (← → ↑ ↓ & Backspace)", "Corrigé en mode Kitty dans agy, claude et tous tes shells quand tu maintiens une touche enfoncée."),
-            ("Reprise exacte par onglet (agy --resume <uuid>)", "Chaque onglet agy et claude reprend sa propre conversation exacte au redémarrage."),
+            ("Envoyer vers l'Agent IA (Ctrl+Shift+I)", "Envoie ta sélection (ou les 60 dernières lignes) directement dans le panneau de ton agent IA, sans copier-coller !"),
+            ("Historique des conversations agy (Ctrl+Shift+H)", "Recherche par titre et reprends n'importe quelle conversation Antigravity CLI en 1 clic."),
+            ("Drag & Drop intelligent @fichier", "Glisser un fichier sur un onglet claude ou agy insère automatiquement @chemin/relatif."),
+            ("Compteur d'agents IA cliquable + Mode Zen (Ctrl+Shift+Z)", "Saute sur l'agent qui attend ta réponse depuis la barre du bas, ou passe en mode Focus plein écran."),
+            ("Sections visuelles Shortcuts & Snippets dans Settings", "Enregistre tes raccourcis au clavier (click-to-record) et gère tes prompts IA sans éditer les TOML."),
+            ("Fix Default Shell + Font Weight (upstream #3 & #5)", "Changement de shell par défaut corrigé + option Font weight (Normal / Medium / SemiBold / Bold)."),
         ];
         let p = *Theme::get(cx).palette();
         let shadow = BoxShadow {
@@ -2462,6 +2582,9 @@ fn command_rows(cx: &App) -> Vec<Row> {
         Row::new("AI Snippets / Quick Prompts…", IconName::FileText, Cmd::Open(Mode::Snippets)).keys(hints::AI_SNIPPETS).keywords("ai snippets prompts templates"),
         Row::new("AI Split Workspace (Tree + Agent)", IconName::Columns2, a(Box::new(keys::AiWorkspace))).keys(hints::AI_WORKSPACE).keywords("ai workspace split sidebar"),
         Row::new("Copy last 100 lines (for AI)", names::COPY, a(Box::new(keys::CopyLastOutput))).keys(hints::COPY_LAST).keywords("copy output scrollback ai paste"),
+        Row::new("Send selection/output to AI pane", IconName::Sparkles, a(Box::new(keys::SendToAiPane))).keys(hints::SEND_TO_AI).keywords("send ai pane error selection context"),
+        Row::new("Resume agy conversation history…", IconName::Sparkles, Cmd::Open(Mode::AgyHistory)).keys(hints::AGY_HISTORY).keywords("agy history conversations resume"),
+        Row::new("Toggle AI Focus / Zen mode", IconName::Maximize2, a(Box::new(keys::ToggleZenMode))).keys(hints::ZEN_MODE).keywords("zen focus fullscreen distraction free"),
         Row::new("Check for updates", IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack"),
         Row::new("Reload keybindings (keybindings.toml)", IconName::RotateCcw, a(Box::new(keys::ReloadKeybindings))).keywords("keybindings shortcuts keys reload toml"),
         Row::new("What's New (Patch Notes)", IconName::Sparkles, a(Box::new(keys::ShowWhatsNew))).keywords("whats new patch notes changelog release"),
@@ -2553,7 +2676,7 @@ impl Render for Workspace {
         let window_bg = p.window_bg;
 
         // the sidebar opens and closes on a spring; frames are asked for only while it moves
-        let target = if self.state.sidebar_open { self.state.sidebar_width } else { 0. };
+        let target = if self.state.sidebar_open && !self.zen_mode { self.state.sidebar_width } else { 0. };
         self.sidebar.set_target(target, now, animate && !self.resizing_sidebar);
         let sidebar_w = self.sidebar.value(now).max(0.);
         if self.sidebar.running(now) {
@@ -2584,6 +2707,9 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::AiSnippets, window, cx| this.toggle_palette(Mode::Snippets, window, cx)))
             .on_action(cx.listener(|this, _: &keys::AiWorkspace, window, cx| this.open_ai_workspace(window, cx)))
             .on_action(cx.listener(|this, _: &keys::CopyLastOutput, window, cx| this.with_terminal(window, cx, |t, cx| t.copy_last_output(100, cx))))
+            .on_action(cx.listener(|this, _: &keys::SendToAiPane, window, cx| this.send_to_ai_pane(window, cx)))
+            .on_action(cx.listener(|this, _: &keys::AgyHistory, window, cx| this.toggle_palette(Mode::AgyHistory, window, cx)))
+            .on_action(cx.listener(|this, _: &keys::ToggleZenMode, _, cx| this.toggle_zen_mode(cx)))
             .on_action(cx.listener(|_this, _: &keys::CheckForUpdates, _, cx| crate::update::check_now(cx)))
             .on_action(cx.listener(|_this, _: &keys::ReloadKeybindings, _, cx| crate::keys::apply_custom_keys(cx)))
             .on_action(cx.listener(|this, _: &keys::ShowWhatsNew, _, cx| {
@@ -2727,7 +2853,7 @@ impl Render for Workspace {
                             .when_some(welcome, |d, w| d.child(w)),
                     ),
             )
-            .child(status_bar)
+            .when(!self.zen_mode, |d| d.child(status_bar))
             .when_some(menu, |d, m| d.child(m))
             .when_some(self.palette.clone(), |d, palette| d.child(palette))
             .when_some(whats_new, |d, modal| d.child(modal))

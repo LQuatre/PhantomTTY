@@ -75,8 +75,8 @@ pub struct SettingsPage {
     width: Rc<Cell<f32>>,
     /// Measured screen Y of the scroll container's top edge.
     scroll_top: Rc<Cell<f32>>,
-    /// Measured screen Y of each settings section (Look, Terminal, File tree, Shortcuts, Language).
-    section_tops: [Rc<Cell<Option<f32>>>; 5],
+    /// Measured screen Y of each settings section (Look, Terminal, File tree, Shortcuts, Snippets, Language).
+    section_tops: [Rc<Cell<Option<f32>>>; 6],
     /// When set, the next key combination pressed records a custom shortcut for this action.
     recording_key: Option<&'static str>,
     /// The theme under the pointer, shown on the window (after a short rest) until the pointer leaves it.
@@ -1452,9 +1452,142 @@ impl Render for SettingsPage {
                 r(self, label, None, control)
             })
             .collect();
+        let snippets = crate::ai::load_snippets();
+        let mut snippet_rows: Vec<AnyElement> = snippets
+            .iter()
+            .enumerate()
+            .map(|(i, sn)| {
+                let name = sn.name.clone();
+                let preview = sn.text.clone();
+                let run = sn.run;
+                let toggle_btn = div()
+                    .id(("snippet-mode", i))
+                    .h(px(26.))
+                    .px(px(9.))
+                    .rounded(px(7.))
+                    .bg(if run { Hsla { a: 0.16, ..p.accent } } else { p.tile_bg })
+                    .border_1()
+                    .border_color(if run { p.accent } else { p.divider })
+                    .flex()
+                    .items_center()
+                    .text_xs()
+                    .text_color(if run { p.text } else { p.text_secondary })
+                    .cursor_pointer()
+                    .hover(|s| s.bg(p.hover).text_color(p.text))
+                    .child(if run { "Auto-run" } else { "Paste" })
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        let mut list = crate::ai::load_snippets();
+                        if let Some(item) = list.get_mut(i) {
+                            item.run = !item.run;
+                            crate::ai::save_snippets(&list);
+                        }
+                        cx.notify();
+                    }));
+                let del_btn = div()
+                    .id(("snippet-del", i))
+                    .size(px(26.))
+                    .rounded(px(7.))
+                    .bg(p.tile_bg)
+                    .border_1()
+                    .border_color(p.divider)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .cursor_pointer()
+                    .hover(|s| {
+                        let danger = Hsla { h: 0.0, s: 0.72, l: 0.54, a: 1.0 };
+                        s.bg(Hsla { a: 0.22, ..danger }).border_color(danger)
+                    })
+                    .child(icon(IconName::X, px(12.), p.text_tertiary))
+                    .on_click(cx.listener(move |_, _, _, cx| {
+                        let mut list = crate::ai::load_snippets();
+                        if i < list.len() {
+                            list.remove(i);
+                            crate::ai::save_snippets(&list);
+                        }
+                        cx.notify();
+                    }));
+                div()
+                    .w_full()
+                    .py(px(12.))
+                    .border_t_1()
+                    .border_color(p.divider)
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(12.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .flex_col()
+                            .gap(px(2.))
+                            .child(div().text_sm().text_color(p.text).truncate().child(name))
+                            .child(div().text_xs().text_color(p.text_tertiary).truncate().child(preview)),
+                    )
+                    .child(div().flex().flex_none().items_center().gap(px(6.)).child(toggle_btn).child(del_btn))
+                    .into_any_element()
+            })
+            .collect();
+        snippet_rows.push(
+            div()
+                .w_full()
+                .py(px(12.))
+                .border_t_1()
+                .border_color(p.divider)
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .id("snippet-edit-toml")
+                        .h(px(28.))
+                        .px(px(10.))
+                        .rounded(px(7.))
+                        .bg(Hsla { a: 0.16, ..p.accent })
+                        .border_1()
+                        .border_color(p.accent)
+                        .flex()
+                        .items_center()
+                        .text_xs()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(p.text)
+                        .cursor_pointer()
+                        .hover(|s| s.bg(Hsla { a: 0.28, ..p.accent }))
+                        .child("Edit in snippets.toml")
+                        .on_click(|_, _, cx| {
+                            let path = crate::ai::snippets_file();
+                            let _ = crate::ai::load_snippets();
+                            cx.open_with_system(&path);
+                        }),
+                )
+                .child(
+                    div()
+                        .id("snippet-reset-all")
+                        .h(px(28.))
+                        .px(px(10.))
+                        .rounded(px(7.))
+                        .bg(p.tile_bg)
+                        .border_1()
+                        .border_color(p.divider)
+                        .flex()
+                        .items_center()
+                        .text_xs()
+                        .text_color(p.text_secondary)
+                        .cursor_pointer()
+                        .hover(|s| s.bg(p.hover).text_color(p.text))
+                        .child("Reset defaults")
+                        .on_click(cx.listener(|_, _, _, cx| {
+                            crate::ai::reset_snippets();
+                            cx.notify();
+                        })),
+                )
+                .into_any_element(),
+        );
         let language_rows = vec![r(self, t!("Language"), None, language)];
 
-        let titles = [t!("Look"), t!("Terminal"), t!("File tree"), "Shortcuts", t!("Language")];
+        let titles = [t!("Look"), t!("Terminal"), t!("File tree"), "Shortcuts", "Snippets", t!("Language")];
         let section = |ix: usize, top: Vec<AnyElement>, rows: Vec<AnyElement>| {
             let sec_slot = self.section_tops[ix].clone();
             div()
@@ -1493,7 +1626,8 @@ impl Render for SettingsPage {
             section(1, vec![], terminal_rows),
             section(2, vec![], tree_rows),
             section(3, vec![], shortcut_rows),
-            section(4, vec![], language_rows),
+            section(4, vec![], snippet_rows),
+            section(5, vec![], language_rows),
         ];
 
         // ---- the nav rail ----

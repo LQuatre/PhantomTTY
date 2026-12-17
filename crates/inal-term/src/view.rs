@@ -156,6 +156,8 @@ pub struct TerminalView {
     ctrl_held: bool,
     hover: Option<HoverLink>,
     hover_cache: Option<(String, Option<LinkTarget>)>,
+    /// A relative path under the mouse that is not in the terminal's folder, to be looked for below it.
+    search_below: Option<String>,
 
     marked_text: Option<String>,
     /// Keys whose press went to the program: only their releases are sent.
@@ -285,6 +287,7 @@ impl TerminalView {
             ctrl_held: false,
             hover: None,
             hover_cache: None,
+            search_below: None,
             marked_text: None,
             keys_down: Vec::new(),
             status: Default::default(),
@@ -557,10 +560,13 @@ impl TerminalView {
         }
     }
 
-    /// Copies the last `max_lines` non-empty lines of terminal scrollback/screen to the clipboard (clean text, no ANSI).
-    pub fn copy_last_output(&mut self, max_lines: usize, cx: &mut Context<Self>) {
-        let Some(engine) = &self.engine else { return };
+    /// Returns the selected text if any, otherwise the last `max_lines` clean non-empty lines of terminal output.
+    pub fn selection_or_last_lines(&self, max_lines: usize) -> Option<String> {
+        let engine = self.engine.as_ref()?;
         let term = engine.term.lock();
+        if let Some(sel) = term.selection_to_string().filter(|s| !s.trim().is_empty()) {
+            return Some(sel);
+        }
         let grid = term.grid();
         let cols = grid.columns();
         let screen_lines = grid.screen_lines() as i32;
@@ -589,8 +595,13 @@ impl TerminalView {
         while lines.first().is_some_and(|l| l.is_empty()) {
             lines.remove(0);
         }
-        if !lines.is_empty() {
-            cx.write_to_clipboard(ClipboardItem::new_string(lines.join("\n")));
+        (!lines.is_empty()).then(|| lines.join("\n"))
+    }
+
+    /// Copies the last `max_lines` non-empty lines of terminal scrollback/screen to the clipboard (clean text, no ANSI).
+    pub fn copy_last_output(&mut self, max_lines: usize, cx: &mut Context<Self>) {
+        if let Some(text) = self.selection_or_last_lines(max_lines) {
+            cx.write_to_clipboard(ClipboardItem::new_string(text));
             // Subtle visual bell flash to confirm copy
             let now = Instant::now();
             self.bell = Fade::at(0.6, now);
@@ -674,6 +685,8 @@ impl TerminalView {
             EngineEvent::Cwd(path) => {
                 if self.cwd.as_ref() != Some(&path) {
                     self.cwd = Some(path.clone());
+                    // a relative path names another file from another folder
+                    self.hover_cache = None;
                     cx.emit(TerminalEvent::CwdChanged(path));
                 }
             }
@@ -1589,6 +1602,27 @@ impl TerminalView {
             self.hover = found;
             cx.notify();
         }
+        self.start_search_below(cx);
+    }
+
+    /// A relative path that is not in the terminal's folder is often written from a folder below it (a tool's
+    /// `out\bench.png` while the shell stands at the repository's root): look for it there, off the UI thread, and
+    /// make it a link once it is found.
+    fn start_search_below(&mut self, cx: &mut Context<Self>) {
+        let (Some(rel), Some(cwd)) = (self.search_below.take(), self.cwd.clone()) else { return };
+        let Some(token) = self.hover_cache.as_ref().map(|(t, _)| t.clone()) else { return };
+        let task = cx.background_executor().spawn(async move { links::find_below(&cwd, &rel, links::SEARCH_BUDGET) });
+        cx.spawn(async move |this, cx| {
+            let Some(found) = task.await else { return };
+            let _ = this.update(cx, |v, cx| {
+                if v.hover_cache.as_ref().is_some_and(|(t, r)| *t == token && r.is_none()) {
+                    v.hover_cache = Some((token, Some(LinkTarget::Path(found))));
+                    v.hover = if v.ctrl_held { v.link_at_mouse() } else { None };
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     fn link_at_mouse(&mut self) -> Option<HoverLink> {
@@ -1651,7 +1685,13 @@ impl TerminalView {
             _ => {
                 let result = match candidate {
                     Candidate::Url(u) => Some(LinkTarget::Url(u)),
-                    Candidate::Path(p) => links::resolve_path(&p, self.cwd.as_deref()).map(LinkTarget::Path),
+                    Candidate::Path(p) => {
+                        let found = links::resolve_path(&p, self.cwd.as_deref()).map(LinkTarget::Path);
+                        if found.is_none() && links::worth_searching_below(&p) {
+                            self.search_below = Some(p);
+                        }
+                        found
+                    }
                 };
                 self.hover_cache = Some((token, result.clone()));
                 result

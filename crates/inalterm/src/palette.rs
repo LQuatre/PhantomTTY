@@ -84,6 +84,7 @@ pub enum Mode {
     Shells,
     AiAgents,
     Snippets,
+    AgyHistory,
 }
 
 /// One line of a list.
@@ -164,6 +165,14 @@ impl Palette {
             // opened before the shells were found: their rows come in when they are
             cx.observe_global::<crate::shells::Shells>(|this, cx| {
                 if !matches!(this.mode, Mode::Commands | Mode::Shells) {
+                    return;
+                }
+                this.rows = (this.source)(this.mode, cx);
+                this.search(cx);
+                cx.notify();
+            }),
+            cx.observe_global::<crate::ai::AgyHistory>(|this, cx| {
+                if this.mode != Mode::AgyHistory {
                     return;
                 }
                 this.rows = (this.source)(this.mode, cx);
@@ -361,6 +370,7 @@ fn placeholder(mode: Mode) -> &'static str {
         Mode::Shells => t!("Open a new tab with"),
         Mode::AiAgents => "Launch an AI coding agent in a split",
         Mode::Snippets => "Insert an AI prompt or dev snippet",
+        Mode::AgyHistory => "Search and resume an Antigravity CLI conversation",
     }
 }
 
@@ -461,6 +471,7 @@ impl Render for Palette {
             Mode::Shells => Some(t!("New tab")),
             Mode::AiAgents => Some("AI Agent"),
             Mode::Snippets => Some("Snippets"),
+            Mode::AgyHistory => Some("agy History"),
         };
         let count = self.hits.len();
         let shadow = BoxShadow {

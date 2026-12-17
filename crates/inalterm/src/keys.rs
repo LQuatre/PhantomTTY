@@ -16,6 +16,9 @@ gpui_kit::actions!(
         AiSnippets,
         AiWorkspace,
         CopyLastOutput,
+        SendToAiPane,
+        AgyHistory,
+        ToggleZenMode,
         CheckForUpdates,
         ShowWhatsNew,
         ReloadKeybindings,
@@ -73,6 +76,9 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("ctrl-shift-k", AiSnippets, c),
         KeyBinding::new("ctrl-shift-l", AiWorkspace, c),
         KeyBinding::new("ctrl-shift-y", CopyLastOutput, c),
+        KeyBinding::new("ctrl-shift-i", SendToAiPane, c),
+        KeyBinding::new("ctrl-shift-h", AgyHistory, c),
+        KeyBinding::new("ctrl-shift-z", ToggleZenMode, c),
         KeyBinding::new("ctrl-shift-n", NewWindow, c),
         KeyBinding::new("ctrl-shift-m", MoveTabToNewWindow, c),
         KeyBinding::new("ctrl-shift-j", MoveTabToOtherWindow, c),
@@ -142,6 +148,9 @@ pub const BINDABLE: &[(&str, &str, &str)] = &[
     ("ai_snippets", "AI Snippets / Quick Prompts", "ctrl-shift-k"),
     ("ai_workspace", "AI Split Workspace", "ctrl-shift-l"),
     ("copy_last_output", "Copy last 100 lines (AI)", "ctrl-shift-y"),
+    ("send_to_ai_pane", "Send selection/output to AI pane", "ctrl-shift-i"),
+    ("agy_history", "Resume agy conversation history", "ctrl-shift-h"),
+    ("zen_mode", "Toggle AI Focus / Zen mode", "ctrl-shift-z"),
     ("cycle_shader", "Cycle Phantom Shader FX", "ctrl-shift-g"),
     ("split_right", "Split pane right", "alt-shift-="),
     ("split_down", "Split pane down", "alt-shift--"),
@@ -276,6 +285,9 @@ pub fn apply_custom_keys(cx: &mut App) {
             "ai_snippets" => make_binding("ctrl-shift-k", || Box::new(AiSnippets)),
             "ai_workspace" => make_binding("ctrl-shift-l", || Box::new(AiWorkspace)),
             "copy_last_output" => make_binding("ctrl-shift-y", || Box::new(CopyLastOutput)),
+            "send_to_ai_pane" => make_binding("ctrl-shift-i", || Box::new(SendToAiPane)),
+            "agy_history" => make_binding("ctrl-shift-h", || Box::new(AgyHistory)),
+            "zen_mode" => make_binding("ctrl-shift-z", || Box::new(ToggleZenMode)),
             "cycle_shader" => make_binding("ctrl-shift-g", || Box::new(CycleVisualEffect)),
             "split_right" => make_binding("alt-shift-=", || Box::new(SplitRight)),
             "split_down" => make_binding("alt-shift--", || Box::new(SplitDown)),
@@ -312,6 +324,9 @@ pub mod hints {
     pub const AI_SNIPPETS: &str = "ctrl-shift-k";
     pub const AI_WORKSPACE: &str = "ctrl-shift-l";
     pub const COPY_LAST: &str = "ctrl-shift-y";
+    pub const SEND_TO_AI: &str = "ctrl-shift-i";
+    pub const AGY_HISTORY: &str = "ctrl-shift-h";
+    pub const ZEN_MODE: &str = "ctrl-shift-z";
     pub const NEW_WINDOW: &str = "ctrl-shift-n";
     pub const MOVE_TAB_WINDOW: &str = "ctrl-shift-m";
     pub const MOVE_TAB_OTHER: &str = "ctrl-shift-j";
