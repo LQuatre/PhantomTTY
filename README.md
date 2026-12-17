@@ -1,7 +1,7 @@
 <div align="center">
 
 <picture>
-  <img alt="PhantomTTY Logo" src="crates/inalterm/assets/icon.svg" width="76" height="76">
+  <img alt="PhantomTTY Logo" src="docs/logo.svg" width="84" height="84">
 </picture>
 
 # PhantomTTY
