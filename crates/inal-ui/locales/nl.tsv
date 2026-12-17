@@ -1,0 +1,118 @@
+Look	Uiterlijk
+Terminal	Terminal
+File tree	Bestandsboom
+Shortcuts	Sneltoetsen
+Snippets	Fragmenten
+Language	Taal
+Automatic	Automatisch
+Settings	Instellingen
+Extensions	Extensies
+Theme	Thema
+Themes	Thema's
+Icon theme	Pictogramthema
+Icon themes	Pictogramthema's
+Colour mode	Kleurmodus
+Backdrop	Achtergrond
+Accent	Accent
+Tint	Tint
+Terminal opacity	Terminaldekking
+Animations	Animaties
+Font	Lettertype
+Font size	Tekengrootte
+Font weight	Letterdikte
+Line height	Regelhoogte
+Cursor	Cursor
+Blinking cursor	Knipperende cursor
+Copy on select	Kopiëren bij selectie
+Default shell	Standaardshell
+Scrollback	Geschiedenis
+Open at start	Openen bij opstarten
+Follow the terminal's folder	Terminalmap volgen
+Show hidden files	Verborgen bestanden tonen
+System	Systeem
+Light	Licht
+Dark	Donker
+Black	Zwart
+Solid	Dekkend
+On	Aan
+Off	Uit
+Block	Blok
+Bar	Balk
+Underline	Onderstrepen
+Built in	Ingebouwd
+Yours	Eigen
+New theme	Nieuw thema
+Edit theme	Thema bewerken
+Save theme	Thema opslaan
+Cancel	Annuleren
+Apply	Toepassen
+Delete	Verwijderen
+Install	Installeren
+Installed	Geïnstalleerd
+Remove	Verwijderen
+Retry	Opnieuw
+New tab	Nieuw tabblad
+New window	Nieuw venster
+New tab with…	Nieuw tabblad met…
+New tab: {shell}	Nieuw tabblad: {shell}
+Close tab	Tabblad sluiten
+Close pane	Deelvenster sluiten
+Next tab	Volgend tabblad
+Previous tab	Vorig tabblad
+Move tab left	Tabblad naar links
+Move tab right	Tabblad naar rechts
+Split right	Rechts splitsen
+Split down	Onder splitsen
+Split left	Links splitsen
+Split up	Boven splitsen
+Focus pane on the left	Focus linker paneel
+Focus pane on the right	Focus rechter paneel
+Focus pane above	Focus bovenste paneel
+Focus pane below	Focus onderste paneel
+Maximize pane	Paneel maximaliseren
+Restore pane	Paneel herstellen
+Even out panes	Panelen gelijkmaken
+Toggle file tree	Bestandsboom tonen/verbergen
+Focus file tree	Focus bestandsboom
+Command palette	Opdrachtenpalet
+Select theme…	Thema kiezen…
+Select icon theme…	Pictogramthema kiezen…
+Bigger font	Groter lettertype
+Smaller font	Kleiner lettertype
+Reset font size	Tekengrootte herstellen
+Find	Zoeken
+Find in terminal	Zoeken in terminal
+Copy	Kopiëren
+Paste	Plakken
+Select all	Alles selecteren
+Clear terminal	Terminal wissen
+Scroll to top	Naar boven
+Scroll to bottom	Naar beneden
+Restart shell	Shell herstarten
+Restart	Herstarten
+Quit	Afsluiten
+Type a command	Typ een opdracht
+Open a new tab with	Nieuw tabblad openen met
+No results	Geen resultaten
+Open settings.toml	settings.toml openen
+Open the themes folder	Themamap openen
+Process exited	Proces beëindigd
+Process exited with code {code}	Proces beëindigd (code {code})
+default	standaard
+current	huidig
+DETECTED AI AGENTS	GEDETECTEERDE AI-AGENTS
+QUICK ACTIONS	SNELLE ACTIES
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Begin te typen om te sluiten · Ctrl+Shift+P voor palet
+Press a shortcut…	Druk op een sneltoets…
+Click any shortcut to record a new keybinding (Esc to cancel)	Klik op een sneltoets om op te nemen (Esc om te annuleren)
+Reset all	Alles herstellen
+Reset defaults	Standaard herstellen
+What's New in PhantomTTY	Nieuw in PhantomTTY
+Here is what just got updated	Dit is zojuist bijgewerkt
+View release on GitHub	Release op GitHub bekijken
+Let's go!	Aan de slag!
+Launch AI Agent…	AI-agent starten…
+AI Sessions History (All Agents)…	AI-sessiegeschiedenis (alle agents)…
+Send selection / output to AI pane	Selectie / uitvoer naar AI-paneel sturen
+Toggle AI Focus / Zen mode	AI Focus / Zen-modus wisselen
+Check for updates	Controleren op updates

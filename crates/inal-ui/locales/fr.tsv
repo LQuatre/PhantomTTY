@@ -1,0 +1,119 @@
+Look	Apparence
+Terminal	Terminal
+File tree	Arborescence
+Shortcuts	Raccourcis
+Snippets	Snippets
+Language	Langue
+Automatic	Automatique
+Settings	Paramètres
+Extensions	Extensions
+Theme	Thème
+Themes	Thèmes
+Icon theme	Thème d'icônes
+Icon themes	Thèmes d'icônes
+Colour mode	Mode de couleur
+Backdrop	Arrière-plan
+Accent	Accent
+Tint	Teinte
+Terminal opacity	Opacité du terminal
+Animations	Animations
+Font	Police
+Font size	Taille de police
+Font weight	Graisse de police
+Line height	Hauteur de ligne
+Cursor	Curseur
+Blinking cursor	Curseur clignotant
+Copy on select	Copier à la sélection
+Default shell	Shell par défaut
+Scrollback	Historique
+Open at start	Ouvrir au démarrage
+Follow the terminal's folder	Suivre le dossier du terminal
+Show hidden files	Afficher les fichiers cachés
+System	Système
+Light	Clair
+Dark	Sombre
+Black	Noir
+Solid	Opaque
+On	Activé
+Off	Désactivé
+Block	Bloc
+Bar	Barre
+Underline	Souligné
+Built in	Intégrés
+Yours	Les vôtres
+New theme	Nouveau thème
+Edit theme	Modifier le thème
+Save theme	Enregistrer le thème
+Cancel	Annuler
+Apply	Appliquer
+Delete	Supprimer
+Install	Installer
+Installed	Installé
+Remove	Supprimer
+Retry	Réessayer
+New tab	Nouvel onglet
+New window	Nouvelle fenêtre
+New tab with…	Nouvel onglet avec…
+New tab: {shell}	Nouvel onglet : {shell}
+Close tab	Fermer l'onglet
+Close pane	Fermer le panneau
+Next tab	Onglet suivant
+Previous tab	Onglet précédent
+Move tab left	Déplacer l'onglet à gauche
+Move tab right	Déplacer l'onglet à droite
+Split right	Scinder à droite
+Split down	Scinder en bas
+Split left	Scinder à gauche
+Split up	Scinder en haut
+Focus pane on the left	Focus panneau de gauche
+Focus pane on the right	Focus panneau de droite
+Focus pane above	Focus panneau du haut
+Focus pane below	Focus panneau du bas
+Maximize pane	Agrandir le panneau
+Restore pane	Restaurer le panneau
+Even out panes	Égaliser les panneaux
+Toggle file tree	Afficher/masquer l'arborescence
+Focus file tree	Focus sur l'arborescence
+Command palette	Palette de commandes
+Select theme…	Choisir un thème…
+Select icon theme…	Choisir un thème d'icônes…
+Bigger font	Agrandir la police
+Smaller font	Réduire la police
+Reset font size	Réinitialiser la taille
+Find	Rechercher
+Find in terminal	Rechercher dans le terminal
+Copy	Copier
+Paste	Coller
+Select all	Tout sélectionner
+Clear terminal	Effacer le terminal
+Scroll to top	Aller en haut
+Scroll to bottom	Aller en bas
+Restart shell	Redémarrer le shell
+Restart	Redémarrer
+Quit	Quitter
+Type a command	Taper une commande
+Open a new tab with	Ouvrir un nouvel onglet avec
+No results	Aucun résultat
+Nothing matches "{q}"	Aucun résultat pour « {q} »
+Open settings.toml	Ouvrir settings.toml
+Open the themes folder	Ouvrir le dossier des thèmes
+Process exited	Processus terminé
+Process exited with code {code}	Processus terminé (code {code})
+default	par défaut
+current	actuel
+DETECTED AI AGENTS	AGENTS IA DÉTECTÉS
+QUICK ACTIONS	ACTIONS RAPIDES
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Commencez à écrire pour masquer · Ctrl+Shift+P pour la palette
+Press a shortcut…	Appuyez sur un raccourci…
+Click any shortcut to record a new keybinding (Esc to cancel)	Cliquez sur un raccourci pour l'enregistrer (Échap pour annuler)
+Reset all	Tout réinitialiser
+Reset defaults	Réinitialiser par défaut
+What's New in PhantomTTY	Nouveautés PhantomTTY
+Here is what just got updated	Voici ce qui vient d'être mis à jour
+View release on GitHub	Voir la release sur GitHub
+Let's go!	C'est parti !
+Launch AI Agent…	Lancer un agent IA…
+AI Sessions History (All Agents)…	Historique des sessions IA (tous agents)…
+Send selection / output to AI pane	Envoyer la sélection / sortie vers le panneau IA
+Toggle AI Focus / Zen mode	Basculer le mode Focus / Zen IA
+Check for updates	Vérifier les mises à jour

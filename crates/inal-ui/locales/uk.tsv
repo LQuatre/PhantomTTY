@@ -1,0 +1,118 @@
+Look	Вигляд
+Terminal	Термінал
+File tree	Дерево файлів
+Shortcuts	Гарячі клавіші
+Snippets	Сніпети
+Language	Мова
+Automatic	Автоматично
+Settings	Налаштування
+Extensions	Розширення
+Theme	Тема
+Themes	Теми
+Icon theme	Тема іконок
+Icon themes	Теми іконок
+Colour mode	Колірний режим
+Backdrop	Тло
+Accent	Акцент
+Tint	Відтінок
+Terminal opacity	Прозорість термінала
+Animations	Анімації
+Font	Шрифт
+Font size	Розмір шрифту
+Font weight	Товщина шрифту
+Line height	Висота рядка
+Cursor	Курсор
+Blinking cursor	Миготливий курсор
+Copy on select	Копіювати при виділенні
+Default shell	Оболонка за замовчуванням
+Scrollback	Історія
+Open at start	Відкривати при запуску
+Follow the terminal's folder	Слідувати за папкою термінала
+Show hidden files	Показувати приховані файли
+System	Системна
+Light	Світла
+Dark	Темна
+Black	Чорна
+Solid	Суцільний
+On	Увімк.
+Off	Вимк.
+Block	Блок
+Bar	Риска
+Underline	Підкреслення
+Built in	Вбудовані
+Yours	Ваші
+New theme	Нова тема
+Edit theme	Редагувати тему
+Save theme	Зберегти тему
+Cancel	Скасувати
+Apply	Застосувати
+Delete	Видалити
+Install	Встановити
+Installed	Встановлено
+Remove	Видалити
+Retry	Повторити
+New tab	Нова вкладка
+New window	Нове вікно
+New tab with…	Нова вкладка з…
+New tab: {shell}	Нова вкладка: {shell}
+Close tab	Закрити вкладку
+Close pane	Закрити панель
+Next tab	Наступна вкладка
+Previous tab	Попередня вкладка
+Move tab left	Перемістити вкладку ліворуч
+Move tab right	Перемістити вкладку праворуч
+Split right	Розділити праворуч
+Split down	Розділити вниз
+Split left	Розділити ліворуч
+Split up	Розділити вгору
+Focus pane on the left	Фокус на ліву панель
+Focus pane on the right	Фокус на праву панель
+Focus pane above	Фокус на верхню панель
+Focus pane below	Фокус на нижню панель
+Maximize pane	Розгорнути панель
+Restore pane	Відновити панель
+Even out panes	Вирівняти панелі
+Toggle file tree	Показати/сховати дерево файлів
+Focus file tree	Фокус на дерево файлів
+Command palette	Палітра команд
+Select theme…	Обрати тему…
+Select icon theme…	Обрати тему іконок…
+Bigger font	Збільшити шрифт
+Smaller font	Зменшити шрифт
+Reset font size	Скинути розмір шрифту
+Find	Пошук
+Find in terminal	Знайти в терміналі
+Copy	Копіювати
+Paste	Вставити
+Select all	Виділити все
+Clear terminal	Очистити термінал
+Scroll to top	Прокрутити вгору
+Scroll to bottom	Прокрутити вниз
+Restart shell	Перезапустити оболонку
+Restart	Перезапустити
+Quit	Вийти
+Type a command	Введіть команду
+Open a new tab with	Відкрити нову вкладку з
+No results	Немає результатів
+Open settings.toml	Відкрити settings.toml
+Open the themes folder	Відкрити папку тем
+Process exited	Процес завершено
+Process exited with code {code}	Процес завершено (код {code})
+default	за замовчуванням
+current	поточна
+DETECTED AI AGENTS	ВИЯВЛЕНІ ШІ-АГЕНТИ
+QUICK ACTIONS	ШВИДКІ ДІЇ
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Почніть вводити, щоб сховати · Ctrl+Shift+P для палітри
+Press a shortcut…	Натисніть комбінацію…
+Click any shortcut to record a new keybinding (Esc to cancel)	Натисніть для запису (Esc — скасувати)
+Reset all	Скинути все
+Reset defaults	Скинути за замовчуванням
+What's New in PhantomTTY	Що нового в PhantomTTY
+Here is what just got updated	Ось що щойно оновилося
+View release on GitHub	Переглянути реліз на GitHub
+Let's go!	Поїхали!
+Launch AI Agent…	Запустити ШІ-агента…
+AI Sessions History (All Agents)…	Історія ШІ-сесій (усі агенти)…
+Send selection / output to AI pane	Надіслати виділення / вивід у ШІ-панель
+Toggle AI Focus / Zen mode	Перемкнути режим Фокус / Дзен
+Check for updates	Перевірити оновлення

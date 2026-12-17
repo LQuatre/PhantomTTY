@@ -1359,17 +1359,39 @@ impl Render for SettingsPage {
         let follow = self.switch("follow", s.follow_cwd, |s| s.follow_cwd = !s.follow_cwd, cx);
         let tree_at_start = self.switch("tree-at-start", s.show_file_tree, |s| s.show_file_tree = !s.show_file_tree, cx);
         let hidden = self.switch("hidden", s.show_hidden, |s| s.show_hidden = !s.show_hidden, cx);
-        let language = self.segmented(
-            "language",
-            &[("inherit", t!("Automatic")), ("en", "English"), ("tr", "Türkçe")],
-            &s.language,
-            |s, v| {
-                s.language = v.into();
-                // "inherit" falls back to rustyfiles' --lang, then Windows'
-                inal_ui::i18n::init(Some(v), crate::LANG_ARG.get().and_then(|a| a.as_deref()));
-            },
-            cx,
-        );
+        let mut lang_chips = div().w_full().flex().flex_wrap().gap(px(6.));
+        let lang_choices: Vec<(&'static str, &'static str)> = std::iter::once(("inherit", t!("Automatic")))
+            .chain(inal_ui::i18n::LANGUAGES.iter().copied())
+            .collect();
+        for (i, (code, label)) in lang_choices.into_iter().enumerate() {
+            let active = s.language.eq_ignore_ascii_case(code);
+            lang_chips = lang_chips.child(
+                div()
+                    .id(("lang-chip", i))
+                    .h(px(28.))
+                    .px(px(10.))
+                    .rounded(px(7.))
+                    .bg(if active { Hsla { a: 0.20, ..p.accent } } else { p.tile_bg })
+                    .border_1()
+                    .border_color(if active { p.accent } else { p.divider })
+                    .flex()
+                    .items_center()
+                    .text_xs()
+                    .font_weight(if active { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
+                    .text_color(if active { p.text } else { p.text_secondary })
+                    .cursor_pointer()
+                    .hover(|st| st.bg(p.hover).border_color(p.accent).text_color(p.text))
+                    .child(label)
+                    .on_click(move |_, _, cx| {
+                        Settings::update(cx, |s| {
+                            s.language = code.into();
+                            inal_ui::i18n::init(Some(code), crate::LANG_ARG.get().and_then(|a| a.as_deref()));
+                        });
+                        cx.refresh_windows();
+                    }),
+            );
+        }
+        let language = lang_chips.into_any_element();
 
         let r = |this: &Self, label: &'static str, hint: Option<&'static str>, control: AnyElement| this.row(label, hint, control, stack, &p);
         let look_rows = vec![
@@ -1485,7 +1507,7 @@ impl Render for SettingsPage {
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(p.text)
                     .cursor_pointer()
-                    .child("Press a shortcut…")
+                    .child(t!("Press a shortcut…"))
                     .child(keycap("Esc".into(), true))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.focus_handle.focus(window, cx);
@@ -1576,7 +1598,7 @@ impl Render for SettingsPage {
                 .items_center()
                 .justify_between()
                 .gap(px(8.))
-                .child(div().text_xs().text_color(p.text_tertiary).child("Click any shortcut to record a new keybinding (Esc to cancel)"))
+                .child(div().text_xs().text_color(p.text_tertiary).child(t!("Click any shortcut to record a new keybinding (Esc to cancel)")))
                 .when(has_overrides, |d| {
                     d.child(
                         div()
@@ -1595,7 +1617,7 @@ impl Render for SettingsPage {
                             .cursor_pointer()
                             .hover(|s| s.bg(p.hover).border_color(p.accent).text_color(p.text))
                             .child(icon(IconName::RotateCcw, px(11.), p.text_tertiary))
-                            .child("Reset all")
+                            .child(t!("Reset all"))
                             .on_click(cx.listener(|_, _, _, cx| {
                                 crate::keys::reset_all_custom_keys(cx);
                                 cx.notify();
@@ -1729,7 +1751,7 @@ impl Render for SettingsPage {
                         .text_color(p.text_secondary)
                         .cursor_pointer()
                         .hover(|s| s.bg(p.hover).text_color(p.text))
-                        .child("Reset defaults")
+                        .child(t!("Reset defaults"))
                         .on_click(cx.listener(|_, _, _, cx| {
                             crate::ai::reset_snippets();
                             cx.notify();
@@ -1737,9 +1759,21 @@ impl Render for SettingsPage {
                 )
                 .into_any_element(),
         );
-        let language_rows = vec![r(self, t!("Language"), None, language)];
+        let language_rows = vec![
+            div()
+                .w_full()
+                .py(px(14.))
+                .border_t_1()
+                .border_color(p.divider)
+                .flex()
+                .flex_col()
+                .gap(px(10.))
+                .child(div().text_sm().text_color(p.text).child(t!("Language")))
+                .child(language)
+                .into_any_element(),
+        ];
 
-        let titles = [t!("Look"), t!("Terminal"), t!("File tree"), "Shortcuts", "Snippets", t!("Language")];
+        let titles = [t!("Look"), t!("Terminal"), t!("File tree"), t!("Shortcuts"), t!("Snippets"), t!("Language")];
         let section = |ix: usize, top: Vec<AnyElement>, rows: Vec<AnyElement>| {
             let sec_slot = self.section_tops[ix].clone();
             div()

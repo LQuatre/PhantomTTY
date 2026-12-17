@@ -1,0 +1,118 @@
+Look	Aspetto
+Terminal	Terminale
+File tree	Albero file
+Shortcuts	Scorciatoie
+Snippets	Snippet
+Language	Lingua
+Automatic	Automatico
+Settings	Impostazioni
+Extensions	Estensioni
+Theme	Tema
+Themes	Temi
+Icon theme	Tema icone
+Icon themes	Temi icone
+Colour mode	Modalità colore
+Backdrop	Sfondo
+Accent	Accento
+Tint	Tinta
+Terminal opacity	Opacità terminale
+Animations	Animazioni
+Font	Carattere
+Font size	Dimensione carattere
+Font weight	Spessore carattere
+Line height	Altezza riga
+Cursor	Cursore
+Blinking cursor	Cursore lampeggiante
+Copy on select	Copia alla selezione
+Default shell	Shell predefinita
+Scrollback	Cronologia
+Open at start	Apri all'avvio
+Follow the terminal's folder	Segui la cartella del terminale
+Show hidden files	Mostra file nascosti
+System	Sistema
+Light	Chiaro
+Dark	Scuro
+Black	Nero
+Solid	Solido
+On	Attivo
+Off	Disattivo
+Block	Blocco
+Bar	Barra
+Underline	Sottolineato
+Built in	Integrati
+Yours	Tuoi
+New theme	Nuovo tema
+Edit theme	Modifica tema
+Save theme	Salva tema
+Cancel	Annulla
+Apply	Applica
+Delete	Elimina
+Install	Installa
+Installed	Installato
+Remove	Rimuovi
+Retry	Riprova
+New tab	Nuova scheda
+New window	Nuova finestra
+New tab with…	Nuova scheda con…
+New tab: {shell}	Nuova scheda: {shell}
+Close tab	Chiudi scheda
+Close pane	Chiudi riquadro
+Next tab	Scheda successiva
+Previous tab	Scheda precedente
+Move tab left	Sposta scheda a sinistra
+Move tab right	Sposta scheda a destra
+Split right	Dividi a destra
+Split down	Dividi in basso
+Split left	Dividi a sinistra
+Split up	Dividi in alto
+Focus pane on the left	Attiva riquadro sinistro
+Focus pane on the right	Attiva riquadro destro
+Focus pane above	Attiva riquadro superiore
+Focus pane below	Attiva riquadro inferiore
+Maximize pane	Ingrandisci riquadro
+Restore pane	Ripristina riquadro
+Even out panes	Uniforma riquadri
+Toggle file tree	Mostra/nascondi albero file
+Focus file tree	Attiva albero file
+Command palette	Palette comandi
+Select theme…	Seleziona tema…
+Select icon theme…	Seleziona tema icone…
+Bigger font	Carattere più grande
+Smaller font	Carattere più piccolo
+Reset font size	Ripristina dimensione carattere
+Find	Trova
+Find in terminal	Trova nel terminale
+Copy	Copia
+Paste	Incolla
+Select all	Seleziona tutto
+Clear terminal	Pulisci terminale
+Scroll to top	Scorri in cima
+Scroll to bottom	Scorri in fondo
+Restart shell	Riavvia shell
+Restart	Riavvia
+Quit	Esci
+Type a command	Digita un comando
+Open a new tab with	Apri una nuova scheda con
+No results	Nessun risultato
+Open settings.toml	Apri settings.toml
+Open the themes folder	Apri cartella temi
+Process exited	Processo terminato
+Process exited with code {code}	Processo terminato (codice {code})
+default	predefinito
+current	attuale
+DETECTED AI AGENTS	AGENTI IA RILEVATI
+QUICK ACTIONS	AZIONI RAPIDE
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Inizia a scrivere per nascondere · Ctrl+Shift+P per la palette
+Press a shortcut…	Premi una scorciatoia…
+Click any shortcut to record a new keybinding (Esc to cancel)	Clicca su una scorciatoia per registrarla (Esc per annullare)
+Reset all	Ripristina tutto
+Reset defaults	Ripristina predefiniti
+What's New in PhantomTTY	Novità di PhantomTTY
+Here is what just got updated	Ecco cosa è stato aggiornato
+View release on GitHub	Vedi release su GitHub
+Let's go!	Andiamo!
+Launch AI Agent…	Avvia agente IA…
+AI Sessions History (All Agents)…	Cronologia sessioni IA (tutti gli agenti)…
+Send selection / output to AI pane	Invia selezione / output al riquadro IA
+Toggle AI Focus / Zen mode	Attiva/disattiva modalità Focus / Zen IA
+Check for updates	Controlla aggiornamenti

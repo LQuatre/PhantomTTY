@@ -1,0 +1,118 @@
+Look	Vzhled
+Terminal	Terminál
+File tree	Strom souborů
+Shortcuts	Zkratky
+Snippets	Úryvky
+Language	Jazyk
+Automatic	Automaticky
+Settings	Nastavení
+Extensions	Rozšíření
+Theme	Motiv
+Themes	Motivy
+Icon theme	Motiv ikon
+Icon themes	Motivy ikon
+Colour mode	Barevný režim
+Backdrop	Pozadí
+Accent	Akcent
+Tint	Odstín
+Terminal opacity	Průhlednost terminálu
+Animations	Animace
+Font	Písmo
+Font size	Velikost písma
+Font weight	Tloušťka písma
+Line height	Výška řádku
+Cursor	Kurzor
+Blinking cursor	Blikající kurzor
+Copy on select	Kopírovat při výběru
+Default shell	Výchozí shell
+Scrollback	Historie
+Open at start	Otevřít při spuštění
+Follow the terminal's folder	Sledovat složku terminálu
+Show hidden files	Zobrazit skryté soubory
+System	Systém
+Light	Světlý
+Dark	Tmavý
+Black	Černý
+Solid	Plný
+On	Zap.
+Off	Vyp.
+Block	Blok
+Bar	Čára
+Underline	Podtržítko
+Built in	Vestavěné
+Yours	Vlastní
+New theme	Nový motiv
+Edit theme	Upravit motiv
+Save theme	Uložit motiv
+Cancel	Zrušit
+Apply	Použít
+Delete	Smazat
+Install	Instalovat
+Installed	Nainstalováno
+Remove	Odebrat
+Retry	Zkusit znovu
+New tab	Nová karta
+New window	Nové okno
+New tab with…	Nová karta s…
+New tab: {shell}	Nová karta: {shell}
+Close tab	Zavřít kartu
+Close pane	Zavřít panel
+Next tab	Další karta
+Previous tab	Předchozí karta
+Move tab left	Posunout kartu vlevo
+Move tab right	Posunout kartu vpravo
+Split right	Rozdělit vpravo
+Split down	Rozdělit dolů
+Split left	Rozdělit vlevo
+Split up	Rozdělit nahoru
+Focus pane on the left	Zaměřit levý panel
+Focus pane on the right	Zaměřit pravý panel
+Focus pane above	Zaměřit horní panel
+Focus pane below	Zaměřit dolní panel
+Maximize pane	Maximalizovat panel
+Restore pane	Obnovit panel
+Even out panes	Vyrovnat panely
+Toggle file tree	Přepnout strom souborů
+Focus file tree	Zaměřit strom souborů
+Command palette	Paleta příkazů
+Select theme…	Vybrat motiv…
+Select icon theme…	Vybrat motiv ikon…
+Bigger font	Zvětšit písmo
+Smaller font	Zmenšit písmo
+Reset font size	Obnovit velikost písma
+Find	Hledat
+Find in terminal	Hledat v terminálu
+Copy	Kopírovat
+Paste	Vložit
+Select all	Vybrat vše
+Clear terminal	Vyčistit terminál
+Scroll to top	Posunout nahoru
+Scroll to bottom	Posunout dolů
+Restart shell	Restartovat shell
+Restart	Restartovat
+Quit	Ukončit
+Type a command	Zadejte příkaz
+Open a new tab with	Otevřít novou kartu s
+No results	Žádné výsledky
+Open settings.toml	Otevřít settings.toml
+Open the themes folder	Otevřít složku motivů
+Process exited	Proces ukončen
+Process exited with code {code}	Proces ukončen (kód {code})
+default	výchozí
+current	aktuální
+DETECTED AI AGENTS	ZJIŠTĚNÍ AI AGENTI
+QUICK ACTIONS	RYCHLÉ AKCE
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Začněte psát pro skrytí · Ctrl+Shift+P pro paletu
+Press a shortcut…	Stiskněte zkratku…
+Click any shortcut to record a new keybinding (Esc to cancel)	Klikněte pro nahrání zkratky (Esc zruší)
+Reset all	Obnovit vše
+Reset defaults	Obnovit výchozí
+What's New in PhantomTTY	Novinky v PhantomTTY
+Here is what just got updated	Co bylo právě aktualizováno
+View release on GitHub	Zobrazit vydání na GitHubu
+Let's go!	Jdeme na to!
+Launch AI Agent…	Spustit AI agenta…
+AI Sessions History (All Agents)…	Historie AI relací (všichni agenti)…
+Send selection / output to AI pane	Poslat výběr / výstup do AI panelu
+Toggle AI Focus / Zen mode	Přepnout režim Focus / Zen AI
+Check for updates	Zkontrolovat aktualizace

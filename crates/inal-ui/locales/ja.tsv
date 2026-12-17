@@ -1,0 +1,118 @@
+Look	外観
+Terminal	ターミナル
+File tree	ファイルツリー
+Shortcuts	ショートカット
+Snippets	スニペット
+Language	言語
+Automatic	自動
+Settings	設定
+Extensions	拡張機能
+Theme	テーマ
+Themes	テーマ
+Icon theme	アイコンテーマ
+Icon themes	アイコンテーマ
+Colour mode	カラーモード
+Backdrop	背景
+Accent	アクセント
+Tint	色合い
+Terminal opacity	ターミナルの不透明度
+Animations	アニメーション
+Font	フォント
+Font size	フォントサイズ
+Font weight	フォントの太さ
+Line height	行の高さ
+Cursor	カーソル
+Blinking cursor	カーソルを点滅
+Copy on select	選択時にコピー
+Default shell	デフォルトシェル
+Scrollback	スクロール履歴
+Open at start	起動時に開く
+Follow the terminal's folder	ターミナルのフォルダに追従
+Show hidden files	隠しファイルを表示
+System	システム
+Light	ライト
+Dark	ダーク
+Black	ブラック
+Solid	不透明
+On	オン
+Off	オフ
+Block	ブロック
+Bar	バー
+Underline	下線
+Built in	内蔵
+Yours	カスタム
+New theme	新しいテーマ
+Edit theme	テーマを編集
+Save theme	テーマを保存
+Cancel	キャンセル
+Apply	適用
+Delete	削除
+Install	インストール
+Installed	インストール済み
+Remove	削除
+Retry	再試行
+New tab	新しいタブ
+New window	新しいウィンドウ
+New tab with…	シェルを選んで新しいタブ…
+New tab: {shell}	新しいタブ: {shell}
+Close tab	タブを閉じる
+Close pane	ペインを閉じる
+Next tab	次のタブ
+Previous tab	前のタブ
+Move tab left	タブを左へ移動
+Move tab right	タブを右へ移動
+Split right	右に分割
+Split down	下に分割
+Split left	左に分割
+Split up	上に分割
+Focus pane on the left	左のペインにフォーカス
+Focus pane on the right	右のペインにフォーカス
+Focus pane above	上のペインにフォーカス
+Focus pane below	下のペインにフォーカス
+Maximize pane	ペインを最大化
+Restore pane	ペインを元に戻す
+Even out panes	ペインを均等化
+Toggle file tree	ファイルツリーを切替
+Focus file tree	ファイルツリーにフォーカス
+Command palette	コマンドパレット
+Select theme…	テーマを選択…
+Select icon theme…	アイコンテーマを選択…
+Bigger font	フォントを拡大
+Smaller font	フォントを縮小
+Reset font size	フォントサイズをリセット
+Find	検索
+Find in terminal	ターミナル内を検索
+Copy	コピー
+Paste	貼り付け
+Select all	すべて選択
+Clear terminal	ターミナルをクリア
+Scroll to top	先頭へスクロール
+Scroll to bottom	末尾へスクロール
+Restart shell	シェルを再起動
+Restart	再起動
+Quit	終了
+Type a command	コマンドを入力
+Open a new tab with	新しいタブを開く
+No results	結果なし
+Open settings.toml	settings.toml を開く
+Open the themes folder	テーマフォルダを開く
+Process exited	プロセス終了
+Process exited with code {code}	プロセス終了 (コード {code})
+default	デフォルト
+current	現在
+DETECTED AI AGENTS	検出された AI エージェント
+QUICK ACTIONS	クイックアクション
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	入力すると非表示 · Ctrl+Shift+P でコマンドパレット
+Press a shortcut…	ショートカットを入力…
+Click any shortcut to record a new keybinding (Esc to cancel)	クリックしてキーを記録 (Esc でキャンセル)
+Reset all	すべてリセット
+Reset defaults	デフォルトに戻す
+What's New in PhantomTTY	PhantomTTY の新機能
+Here is what just got updated	最新のアップデート内容
+View release on GitHub	GitHub でリリースを見る
+Let's go!	はじめよう！
+Launch AI Agent…	AI エージェントを起動…
+AI Sessions History (All Agents)…	AI セッション履歴 (全エージェント)…
+Send selection / output to AI pane	選択範囲 / 出力を AI ペインへ送信
+Toggle AI Focus / Zen mode	AI フォーカス / Zen モード切替
+Check for updates	アップデートを確認

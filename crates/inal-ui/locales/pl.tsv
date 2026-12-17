@@ -1,0 +1,118 @@
+Look	Wygląd
+Terminal	Terminal
+File tree	Drzewo plików
+Shortcuts	Skróty
+Snippets	Snippety
+Language	Język
+Automatic	Automatyczny
+Settings	Ustawienia
+Extensions	Rozszerzenia
+Theme	Motyw
+Themes	Motywy
+Icon theme	Motyw ikon
+Icon themes	Motywy ikon
+Colour mode	Tryb kolorów
+Backdrop	Tło
+Accent	Akcent
+Tint	Odcień
+Terminal opacity	Krycie terminala
+Animations	Animacje
+Font	Czcionka
+Font size	Rozmiar czcionki
+Font weight	Grubość czcionki
+Line height	Wysokość linii
+Cursor	Kursor
+Blinking cursor	Migający kursor
+Copy on select	Kopiuj przy zaznaczeniu
+Default shell	Domyślna powłoka
+Scrollback	Historia
+Open at start	Otwórz przy starcie
+Follow the terminal's folder	Śledź folder terminala
+Show hidden files	Pokaż ukryte pliki
+System	Systemowy
+Light	Jasny
+Dark	Ciemny
+Black	Czarny
+Solid	Jednolity
+On	Wł.
+Off	Wył.
+Block	Blok
+Bar	Kreska
+Underline	Podkreślenie
+Built in	Wbudowane
+Yours	Twoje
+New theme	Nowy motyw
+Edit theme	Edytuj motyw
+Save theme	Zapisz motyw
+Cancel	Anuluj
+Apply	Zastosuj
+Delete	Usuń
+Install	Zainstaluj
+Installed	Zainstalowano
+Remove	Usuń
+Retry	Ponów
+New tab	Nowa karta
+New window	Nowe okno
+New tab with…	Nowa karta z…
+New tab: {shell}	Nowa karta: {shell}
+Close tab	Zamknij kartę
+Close pane	Zamknij panel
+Next tab	Następna karta
+Previous tab	Poprzednia karta
+Move tab left	Przesuń kartę w lewo
+Move tab right	Przesuń kartę w prawo
+Split right	Podziel w prawo
+Split down	Podziel w dół
+Split left	Podziel w lewo
+Split up	Podziel w górę
+Focus pane on the left	Aktywuj lewy panel
+Focus pane on the right	Aktywuj prawy panel
+Focus pane above	Aktywuj górny panel
+Focus pane below	Aktywuj dolny panel
+Maximize pane	Maksymalizuj panel
+Restore pane	Przywróć panel
+Even out panes	Wyrównaj panele
+Toggle file tree	Przełącz drzewo plików
+Focus file tree	Aktywuj drzewo plików
+Command palette	Paleta poleceń
+Select theme…	Wybierz motyw…
+Select icon theme…	Wybierz motyw ikon…
+Bigger font	Powiększ czcionkę
+Smaller font	Pomniejsz czcionkę
+Reset font size	Resetuj rozmiar czcionki
+Find	Szukaj
+Find in terminal	Szukaj w terminalu
+Copy	Kopiuj
+Paste	Wklej
+Select all	Zaznacz wszystko
+Clear terminal	Wyczyść terminal
+Scroll to top	Przewiń na górę
+Scroll to bottom	Przewiń na dół
+Restart shell	Uruchom powłokę ponownie
+Restart	Uruchom ponownie
+Quit	Zakończ
+Type a command	Wpisz polecenie
+Open a new tab with	Otwórz nową kartę z
+No results	Brak wyników
+Open settings.toml	Otwórz settings.toml
+Open the themes folder	Otwórz folder motywów
+Process exited	Proces zakończony
+Process exited with code {code}	Proces zakończony (kod {code})
+default	domyślny
+current	bieżący
+DETECTED AI AGENTS	WYKRYCI AGENCI AI
+QUICK ACTIONS	SZYBKIE AKCJE
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Zacznij pisać, aby ukryć · Ctrl+Shift+P dla palety
+Press a shortcut…	Naciśnij skrót…
+Click any shortcut to record a new keybinding (Esc to cancel)	Kliknij skrót, aby nagrać (Esc anuluje)
+Reset all	Resetuj wszystko
+Reset defaults	Przywróć domyślne
+What's New in PhantomTTY	Nowości w PhantomTTY
+Here is what just got updated	Oto co zostało zaktualizowane
+View release on GitHub	Zobacz wydanie na GitHubie
+Let's go!	Zaczynamy!
+Launch AI Agent…	Uruchom agenta AI…
+AI Sessions History (All Agents)…	Historia sesji AI (wszyscy agenci)…
+Send selection / output to AI pane	Wyślij zaznaczenie / wyjście do panelu AI
+Toggle AI Focus / Zen mode	Przełącz tryb Focus / Zen AI
+Check for updates	Sprawdź aktualizacje

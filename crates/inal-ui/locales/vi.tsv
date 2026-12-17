@@ -1,0 +1,118 @@
+Look	Giao diện
+Terminal	Terminal
+File tree	Cây thư mục
+Shortcuts	Phím tắt
+Snippets	Đoạn mã
+Language	Ngôn ngữ
+Automatic	Tự động
+Settings	Cài đặt
+Extensions	Tiện ích mở rộng
+Theme	Chủ đề
+Themes	Chủ đề
+Icon theme	Chủ đề biểu tượng
+Icon themes	Chủ đề biểu tượng
+Colour mode	Chế độ màu
+Backdrop	Nền
+Accent	Màu nhấn
+Tint	Sắc thái
+Terminal opacity	Độ mờ terminal
+Animations	Hiệu ứng
+Font	Phông chữ
+Font size	Cỡ chữ
+Font weight	Độ đậm chữ
+Line height	Chiều cao dòng
+Cursor	Con trỏ
+Blinking cursor	Con trỏ nhấp nháy
+Copy on select	Sao chép khi chọn
+Default shell	Shell mặc định
+Scrollback	Lịch sử cuộn
+Open at start	Mở khi khởi động
+Follow the terminal's folder	Theo thư mục terminal
+Show hidden files	Hiện tệp ẩn
+System	Hệ thống
+Light	Sáng
+Dark	Tối
+Black	Đen
+Solid	Đục
+On	Bật
+Off	Tắt
+Block	Khối
+Bar	Thanh
+Underline	Gạch dưới
+Built in	Tích hợp
+Yours	Của bạn
+New theme	Chủ đề mới
+Edit theme	Sửa chủ đề
+Save theme	Lưu chủ đề
+Cancel	Hủy
+Apply	Áp dụng
+Delete	Xóa
+Install	Cài đặt
+Installed	Đã cài
+Remove	Gỡ bỏ
+Retry	Thử lại
+New tab	Tab mới
+New window	Cửa sổ mới
+New tab with…	Tab mới với…
+New tab: {shell}	Tab mới: {shell}
+Close tab	Đóng tab
+Close pane	Đóng khung
+Next tab	Tab tiếp theo
+Previous tab	Tab trước
+Move tab left	Di chuyển tab sang trái
+Move tab right	Di chuyển tab sang phải
+Split right	Chia sang phải
+Split down	Chia xuống dưới
+Split left	Chia sang trái
+Split up	Chia lên trên
+Focus pane on the left	Chọn khung bên trái
+Focus pane on the right	Chọn khung bên phải
+Focus pane above	Chọn khung phía trên
+Focus pane below	Chọn khung phía dưới
+Maximize pane	Phóng to khung
+Restore pane	Khôi phục khung
+Even out panes	Cân bằng khung
+Toggle file tree	Bật/tắt cây thư mục
+Focus file tree	Chọn cây thư mục
+Command palette	Bảng lệnh
+Select theme…	Chọn chủ đề…
+Select icon theme…	Chọn chủ đề biểu tượng…
+Bigger font	Tăng cỡ chữ
+Smaller font	Giảm cỡ chữ
+Reset font size	Đặt lại cỡ chữ
+Find	Tìm kiếm
+Find in terminal	Tìm trong terminal
+Copy	Sao chép
+Paste	Dán
+Select all	Chọn tất cả
+Clear terminal	Xóa terminal
+Scroll to top	Cuộn lên đầu
+Scroll to bottom	Cuộn xuống cuối
+Restart shell	Khởi động lại shell
+Restart	Khởi động lại
+Quit	Thoát
+Type a command	Nhập lệnh
+Open a new tab with	Mở tab mới với
+No results	Không có kết quả
+Open settings.toml	Mở settings.toml
+Open the themes folder	Mở thư mục chủ đề
+Process exited	Tiến trình đã kết thúc
+Process exited with code {code}	Tiến trình kết thúc (mã {code})
+default	mặc định
+current	hiện tại
+DETECTED AI AGENTS	CÁC TÁC NHÂN AI ĐƯỢC PHÁT HIỆN
+QUICK ACTIONS	THAO TÁC NHANH
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Bắt đầu gõ để ẩn · Ctrl+Shift+P mở bảng lệnh
+Press a shortcut…	Nhấn phím tắt…
+Click any shortcut to record a new keybinding (Esc to cancel)	Nhấn vào phím tắt để ghi (Esc để hủy)
+Reset all	Đặt lại tất cả
+Reset defaults	Khôi phục mặc định
+What's New in PhantomTTY	Có gì mới trong PhantomTTY
+Here is what just got updated	Các cập nhật mới nhất
+View release on GitHub	Xem bản phát hành trên GitHub
+Let's go!	Bắt đầu thôi!
+Launch AI Agent…	Khởi chạy tác nhân AI…
+AI Sessions History (All Agents)…	Lịch sử phiên AI (mọi tác nhân)…
+Send selection / output to AI pane	Gửi vùng chọn / đầu ra tới khung AI
+Toggle AI Focus / Zen mode	Bật/tắt chế độ Tập trung / Zen AI
+Check for updates	Kiểm tra cập nhật

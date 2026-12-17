@@ -1,0 +1,118 @@
+Look	Darstellung
+Terminal	Terminal
+File tree	Dateibaum
+Shortcuts	Tastenkürzel
+Snippets	Snippets
+Language	Sprache
+Automatic	Automatisch
+Settings	Einstellungen
+Extensions	Erweiterungen
+Theme	Design
+Themes	Designs
+Icon theme	Symbol-Design
+Icon themes	Symbol-Designs
+Colour mode	Farbmodus
+Backdrop	Hintergrund
+Accent	Akzent
+Tint	Tönung
+Terminal opacity	Terminal-Deckkraft
+Animations	Animationen
+Font	Schriftart
+Font size	Schriftgröße
+Font weight	Schriftstärke
+Line height	Zeilenhöhe
+Cursor	Cursor
+Blinking cursor	Blinkender Cursor
+Copy on select	Bei Auswahl kopieren
+Default shell	Standard-Shell
+Scrollback	Verlauf
+Open at start	Beim Start öffnen
+Follow the terminal's folder	Terminal-Ordner folgen
+Show hidden files	Versteckte Dateien anzeigen
+System	System
+Light	Hell
+Dark	Dunkel
+Black	Schwarz
+Solid	Deckend
+On	Ein
+Off	Aus
+Block	Block
+Bar	Strich
+Underline	Unterstrich
+Built in	Integriert
+Yours	Eigene
+New theme	Neues Design
+Edit theme	Design bearbeiten
+Save theme	Design speichern
+Cancel	Abbrechen
+Apply	Anwenden
+Delete	Löschen
+Install	Installieren
+Installed	Installiert
+Remove	Entfernen
+Retry	Erneut versuchen
+New tab	Neuer Tab
+New window	Neues Fenster
+New tab with…	Neuer Tab mit…
+New tab: {shell}	Neuer Tab: {shell}
+Close tab	Tab schließen
+Close pane	Bereich schließen
+Next tab	Nächster Tab
+Previous tab	Vorheriger Tab
+Move tab left	Tab nach links verschieben
+Move tab right	Tab nach rechts verschieben
+Split right	Rechts teilen
+Split down	Unten teilen
+Split left	Links teilen
+Split up	Oben teilen
+Focus pane on the left	Linken Bereich fokussieren
+Focus pane on the right	Rechten Bereich fokussieren
+Focus pane above	Oberen Bereich fokussieren
+Focus pane below	Unteren Bereich fokussieren
+Maximize pane	Bereich maximieren
+Restore pane	Bereich wiederherstellen
+Even out panes	Bereiche ausgleichen
+Toggle file tree	Dateibaum umschalten
+Focus file tree	Dateibaum fokussieren
+Command palette	Befehlspalette
+Select theme…	Design auswählen…
+Select icon theme…	Symbol-Design auswählen…
+Bigger font	Schrift vergrößern
+Smaller font	Schrift verkleinern
+Reset font size	Schriftgröße zurücksetzen
+Find	Suchen
+Find in terminal	Im Terminal suchen
+Copy	Kopieren
+Paste	Einfügen
+Select all	Alles auswählen
+Clear terminal	Terminal leeren
+Scroll to top	Nach oben scrollen
+Scroll to bottom	Nach unten scrollen
+Restart shell	Shell neu starten
+Restart	Neu starten
+Quit	Beenden
+Type a command	Befehl eingeben
+Open a new tab with	Neuen Tab öffnen mit
+No results	Keine Ergebnisse
+Open settings.toml	settings.toml öffnen
+Open the themes folder	Design-Ordner öffnen
+Process exited	Prozess beendet
+Process exited with code {code}	Prozess beendet (Code {code})
+default	Standard
+current	aktuell
+DETECTED AI AGENTS	ERKANNTE KI-AGENTEN
+QUICK ACTIONS	SCHNELLAKTIONEN
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Tippen zum Ausblenden · Strg+Umschalt+P für Befehlspalette
+Press a shortcut…	Tastenkürzel drücken…
+Click any shortcut to record a new keybinding (Esc to cancel)	Zum Aufnehmen anklicken (Esc zum Abbrechen)
+Reset all	Alle zurücksetzen
+Reset defaults	Standard wiederherstellen
+What's New in PhantomTTY	Neu in PhantomTTY
+Here is what just got updated	Das wurde gerade aktualisiert
+View release on GitHub	Release auf GitHub ansehen
+Let's go!	Los geht's!
+Launch AI Agent…	KI-Agent starten…
+AI Sessions History (All Agents)…	KI-Sitzungsverlauf (alle Agenten)…
+Send selection / output to AI pane	Auswahl / Ausgabe an KI-Bereich senden
+Toggle AI Focus / Zen mode	KI-Fokus- / Zen-Modus umschalten
+Check for updates	Nach Updates suchen

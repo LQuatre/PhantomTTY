@@ -1,0 +1,118 @@
+Look	दिखावट
+Terminal	टर्मिनल
+File tree	फ़ाइल ट्री
+Shortcuts	शॉर्टकट
+Snippets	स्निपेट्स
+Language	भाषा
+Automatic	स्वचालित
+Settings	सेटिंग्स
+Extensions	एक्सटेंशन
+Theme	थीम
+Themes	थीम्स
+Icon theme	आइकन थीम
+Icon themes	आइकन थीम्स
+Colour mode	रंग मोड
+Backdrop	पृष्ठभूमि
+Accent	एक्सेंट
+Tint	रंगत
+Terminal opacity	टर्मिनल अपारदर्शिता
+Animations	एनिमेशन
+Font	फ़ॉन्ट
+Font size	फ़ॉन्ट आकार
+Font weight	फ़ॉन्ट मोटाई
+Line height	पंक्ति ऊंचाई
+Cursor	कर्सर
+Blinking cursor	झपकता कर्सर
+Copy on select	चुनने पर कॉपी करें
+Default shell	डिफ़ॉल्ट शेल
+Scrollback	इतिहास
+Open at start	शुरू में खोलें
+Follow the terminal's folder	टर्मिनल फ़ोल्डर का पालन करें
+Show hidden files	छिपी फ़ाइलें दिखाएं
+System	सिस्टम
+Light	हल्का
+Dark	गहरा
+Black	काला
+Solid	ठोस
+On	चालू
+Off	बंद
+Block	ब्लॉक
+Bar	बार
+Underline	अंडरलाइन
+Built in	अंतर्निहित
+Yours	आपका
+New theme	नई थीम
+Edit theme	थीम संपादित करें
+Save theme	थीम सहेजें
+Cancel	रद्द करें
+Apply	लागू करें
+Delete	हटाएं
+Install	इंस्टॉल करें
+Installed	इंस्टॉल किया गया
+Remove	हटाएं
+Retry	पुनः प्रयास करें
+New tab	नया टैब
+New window	नई विंडो
+New tab with…	इसके साथ नया टैब…
+New tab: {shell}	नया टैब: {shell}
+Close tab	टैब बंद करें
+Close pane	पेन बंद करें
+Next tab	अगला टैब
+Previous tab	पिछला टैब
+Move tab left	टैब बाईं ओर ले जाएं
+Move tab right	टैब दाईं ओर ले जाएं
+Split right	दाईं ओर विभाजित करें
+Split down	नीचे विभाजित करें
+Split left	बाईं ओर विभाजित करें
+Split up	ऊपर विभाजित करें
+Focus pane on the left	बाएं पेन पर फ़ोकस करें
+Focus pane on the right	दाएं पेन पर फ़ोकस करें
+Focus pane above	ऊपरी पेन पर फ़ोकस करें
+Focus pane below	निचले पेन पर फ़ोकस करें
+Maximize pane	पेन बड़ा करें
+Restore pane	पेन पुनर्स्थापित करें
+Even out panes	पेन बराबर करें
+Toggle file tree	फ़ाइल ट्री टॉगल करें
+Focus file tree	फ़ाइल ट्री पर फ़ोकस करें
+Command palette	कमांड पैलेट
+Select theme…	थीम चुनें…
+Select icon theme…	आइकन थीम चुनें…
+Bigger font	बड़ा फ़ॉन्ट
+Smaller font	छोटा फ़ॉन्ट
+Reset font size	फ़ॉन्ट आकार रीसेट करें
+Find	खोजें
+Find in terminal	टर्मिनल में खोजें
+Copy	कॉपी करें
+Paste	पेस्ट करें
+Select all	सभी चुनें
+Clear terminal	टर्मिनल साफ़ करें
+Scroll to top	शीर्ष पर स्क्रॉल करें
+Scroll to bottom	नीचे स्क्रॉल करें
+Restart shell	शेल पुनः आरंभ करें
+Restart	पुनः आरंभ करें
+Quit	बाहर निकलें
+Type a command	कमांड टाइप करें
+Open a new tab with	इसके साथ नया टैब खोलें
+No results	कोई परिणाम नहीं
+Open settings.toml	settings.toml खोलें
+Open the themes folder	थीम्स फ़ोल्डर खोलें
+Process exited	प्रक्रिया समाप्त
+Process exited with code {code}	प्रक्रिया समाप्त (कोड {code})
+default	डिफ़ॉल्ट
+current	वर्तमान
+DETECTED AI AGENTS	पाए गए AI एजेंट
+QUICK ACTIONS	त्वरित क्रियाएं
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	छिपाने के लिए टाइप करें · पैलेट के लिए Ctrl+Shift+P
+Press a shortcut…	शॉर्टकट दबाएं…
+Click any shortcut to record a new keybinding (Esc to cancel)	रिकॉर्ड करने के लिए क्लिक करें (रद्द करने के लिए Esc)
+Reset all	सभी रीसेट करें
+Reset defaults	डिफ़ॉल्ट रीसेट करें
+What's New in PhantomTTY	PhantomTTY में नया क्या है
+Here is what just got updated	अभी क्या अपडेट हुआ है
+View release on GitHub	GitHub पर रिलीज़ देखें
+Let's go!	चलिए शुरू करें!
+Launch AI Agent…	AI एजेंट लॉन्च करें…
+AI Sessions History (All Agents)…	AI सत्र इतिहास (सभी एजेंट)…
+Send selection / output to AI pane	चयन / आउटपुट AI पेन में भेजें
+Toggle AI Focus / Zen mode	AI फ़ोकस / ज़ेन मोड टॉगल करें
+Check for updates	अपडेट जांचें

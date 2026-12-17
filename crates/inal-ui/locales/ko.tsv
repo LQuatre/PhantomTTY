@@ -1,0 +1,118 @@
+Look	외관
+Terminal	터미널
+File tree	파일 트리
+Shortcuts	단축키
+Snippets	스니펫
+Language	언어
+Automatic	자동
+Settings	설정
+Extensions	확장 프로그램
+Theme	테마
+Themes	테마
+Icon theme	아이콘 테마
+Icon themes	아이콘 테마
+Colour mode	색상 모드
+Backdrop	배경
+Accent	강조색
+Tint	색조
+Terminal opacity	터미널 불투명도
+Animations	애니메이션
+Font	글꼴
+Font size	글꼴 크기
+Font weight	글꼴 굵기
+Line height	줄 높이
+Cursor	커서
+Blinking cursor	커서 깜박임
+Copy on select	선택 시 복사
+Default shell	기본 셸
+Scrollback	스크롤 기록
+Open at start	시작 시 열기
+Follow the terminal's folder	터미널 폴더 따라가기
+Show hidden files	숨김 파일 표시
+System	시스템
+Light	라이트
+Dark	다크
+Black	블랙
+Solid	불투명
+On	켜기
+Off	끄기
+Block	블록
+Bar	막대
+Underline	밑줄
+Built in	기본 제공
+Yours	사용자
+New theme	새 테마
+Edit theme	테마 편집
+Save theme	테마 저장
+Cancel	취소
+Apply	적용
+Delete	삭제
+Install	설치
+Installed	설치됨
+Remove	제거
+Retry	다시 시도
+New tab	새 탭
+New window	새 창
+New tab with…	다음으로 새 탭…
+New tab: {shell}	새 탭: {shell}
+Close tab	탭 닫기
+Close pane	창 분할 닫기
+Next tab	다음 탭
+Previous tab	이전 탭
+Move tab left	탭 왼쪽으로 이동
+Move tab right	탭 오른쪽으로 이동
+Split right	오른쪽으로 분할
+Split down	아래로 분할
+Split left	왼쪽으로 분할
+Split up	위로 분할
+Focus pane on the left	왼쪽 창 포커스
+Focus pane on the right	오른쪽 창 포커스
+Focus pane above	위쪽 창 포커스
+Focus pane below	아래쪽 창 포커스
+Maximize pane	창 최대화
+Restore pane	창 복원
+Even out panes	창 크기 균등화
+Toggle file tree	파일 트리 전환
+Focus file tree	파일 트리 포커스
+Command palette	명령 팔레트
+Select theme…	테마 선택…
+Select icon theme…	아이콘 테마 선택…
+Bigger font	글꼴 크게
+Smaller font	글꼴 작게
+Reset font size	글꼴 크기 초기화
+Find	찾기
+Find in terminal	터미널에서 찾기
+Copy	복사
+Paste	붙여넣기
+Select all	모두 선택
+Clear terminal	터미널 지우기
+Scroll to top	맨 위로 스크롤
+Scroll to bottom	맨 아래로 스크롤
+Restart shell	셸 재시작
+Restart	재시작
+Quit	종료
+Type a command	명령 입력
+Open a new tab with	새 탭 열기
+No results	결과 없음
+Open settings.toml	settings.toml 열기
+Open the themes folder	테마 폴더 열기
+Process exited	프로세스 종료됨
+Process exited with code {code}	프로세스 종료됨 (코드 {code})
+default	기본값
+current	현재
+DETECTED AI AGENTS	감지된 AI 에이전트
+QUICK ACTIONS	빠른 작업
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	입력하면 숨김 · Ctrl+Shift+P로 명령 팔레트
+Press a shortcut…	단축키 입력…
+Click any shortcut to record a new keybinding (Esc to cancel)	클릭하여 단축키 기록 (Esc 취소)
+Reset all	모두 초기화
+Reset defaults	기본값 복원
+What's New in PhantomTTY	PhantomTTY 새로운 기능
+Here is what just got updated	방금 업데이트된 내용
+View release on GitHub	GitHub에서 릴리스 보기
+Let's go!	시작하기!
+Launch AI Agent…	AI 에이전트 실행…
+AI Sessions History (All Agents)…	AI 세션 기록 (모든 에이전트)…
+Send selection / output to AI pane	선택 영역 / 출력을 AI 창으로 전송
+Toggle AI Focus / Zen mode	AI 집중 / Zen 모드 전환
+Check for updates	업데이트 확인

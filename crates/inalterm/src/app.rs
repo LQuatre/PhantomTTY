@@ -2131,7 +2131,7 @@ impl Workspace {
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.text_tertiary)
                             .child(icon(IconName::Sparkles, px(11.), p.accent))
-                            .child("DETECTED AI AGENTS"),
+                            .child(t!("DETECTED AI AGENTS")),
                     )
                     .child(agent_chips),
             )
@@ -2146,7 +2146,7 @@ impl Workspace {
                             .text_size(px(10.5))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.text_tertiary)
-                            .child("QUICK ACTIONS"),
+                            .child(t!("QUICK ACTIONS")),
                     )
                     .child(
                         div()
@@ -2184,7 +2184,7 @@ impl Workspace {
                     .justify_center()
                     .text_size(px(11.))
                     .text_color(p.text_tertiary)
-                    .child("Start typing to dismiss · Ctrl+Shift+P for Command Palette"),
+                    .child(t!("Start typing to dismiss · Ctrl+Shift+P for Command Palette")),
             );
 
         Some(
@@ -2307,7 +2307,7 @@ impl Workspace {
                                             .flex()
                                             .items_center()
                                             .gap(px(8.))
-                                            .child(div().text_sm().font_weight(FontWeight::BOLD).text_color(p.text).child("What's New in PhantomTTY"))
+                                            .child(div().text_sm().font_weight(FontWeight::BOLD).text_color(p.text).child(t!("What's New in PhantomTTY")))
                                             .child(
                                                 div()
                                                     .px(px(7.))
@@ -2320,7 +2320,7 @@ impl Workspace {
                                                     .child(concat!("v", env!("CARGO_PKG_VERSION"))),
                                             ),
                                     )
-                                    .child(div().text_size(px(11.)).text_color(p.text_tertiary).child("Here is what just got updated")),
+                                    .child(div().text_size(px(11.)).text_color(p.text_tertiary).child(t!("Here is what just got updated"))),
                             ),
                     )
                     .child(
@@ -2360,7 +2360,7 @@ impl Workspace {
                             .text_color(p.text_secondary)
                             .cursor_pointer()
                             .hover(|s| s.bg(p.hover).text_color(p.text))
-                            .child("View release on GitHub")
+                            .child(t!("View release on GitHub"))
                             .on_click(|_, _, cx| cx.open_url("https://github.com/LQuatre/PhantomTTY/releases/latest")),
                     )
                     .child(
@@ -2381,7 +2381,7 @@ impl Workspace {
                             .cursor_pointer()
                             .hover(|s| s.bg(Hsla { a: 0.36, ..p.accent }))
                             .active(|s| s.bg(Hsla { a: 0.48, ..p.accent }))
-                            .child("Let's go!")
+                            .child(t!("Let's go!"))
                             .on_click(cx.listener(|this, _, window, cx| this.dismiss_whats_new(window, cx))),
                     ),
             );
@@ -2604,13 +2604,13 @@ fn command_rows(cx: &App) -> Vec<Row> {
     let a = |a: Box<dyn Action>| Cmd::Action(a);
     let mut rows = vec![
         // ---- AI & Workflow ----
-        Row::new("Launch AI Agent…", IconName::Sparkles, Cmd::Open(Mode::AiAgents)).keys(hints::AI_AGENT).keywords("claude agy codex gemini opencode aider agent").group("AI"),
-        Row::new("AI Sessions History (All Agents)…", IconName::Sparkles, Cmd::Open(Mode::AiHistory)).keys(hints::AGY_HISTORY).keywords("agy claude gemini codex history conversations resume").group("AI"),
-        Row::new("Send selection / output to AI pane", IconName::Sparkles, a(Box::new(keys::SendToAiPane))).keys(hints::SEND_TO_AI).keywords("send pane error selection context").group("AI"),
+        Row::new(t!("Launch AI Agent…"), IconName::Sparkles, Cmd::Open(Mode::AiAgents)).keys(hints::AI_AGENT).keywords("claude agy codex gemini opencode aider agent").group("AI"),
+        Row::new(t!("AI Sessions History (All Agents)…"), IconName::Sparkles, Cmd::Open(Mode::AiHistory)).keys(hints::AGY_HISTORY).keywords("agy claude gemini codex history conversations resume").group("AI"),
+        Row::new(t!("Send selection / output to AI pane"), IconName::Sparkles, a(Box::new(keys::SendToAiPane))).keys(hints::SEND_TO_AI).keywords("send pane error selection context").group("AI"),
         Row::new("AI Split Workspace (Tree + Agent)", IconName::Columns2, a(Box::new(keys::AiWorkspace))).keys(hints::AI_WORKSPACE).keywords("workspace split sidebar").group("AI"),
         Row::new("AI Snippets / Quick Prompts…", IconName::FileText, Cmd::Open(Mode::Snippets)).keys(hints::AI_SNIPPETS).keywords("snippets prompts templates").group("AI"),
         Row::new("Copy last 100 lines (for AI)", names::COPY, a(Box::new(keys::CopyLastOutput))).keys(hints::COPY_LAST).keywords("copy output scrollback paste").group("AI"),
-        Row::new("Toggle AI Focus / Zen mode", IconName::Maximize2, a(Box::new(keys::ToggleZenMode))).keys(hints::ZEN_MODE).keywords("zen focus fullscreen distraction free").group("AI"),
+        Row::new(t!("Toggle AI Focus / Zen mode"), IconName::Maximize2, a(Box::new(keys::ToggleZenMode))).keys(hints::ZEN_MODE).keywords("zen focus fullscreen distraction free").group("AI"),
 
         // ---- Tabs & Windows ----
         Row::new(t!("New tab"), names::NEW_TERMINAL, a(Box::new(keys::NewTab))).keys(hints::NEW_TAB).keywords("new terminal tab").group("Tabs"),
@@ -2672,7 +2672,7 @@ fn command_rows(cx: &App) -> Vec<Row> {
         Row::new(t!("Settings"), names::SETTINGS, a(Box::new(keys::OpenSettings))).keys(hints::SETTINGS).keywords("preferences options shortcuts snippets").group("Phantom"),
         Row::new(t!("Extensions"), names::EXTENSIONS, a(Box::new(keys::OpenExtensions))).keys(hints::EXTENSIONS).keywords("zed themes install").group("Phantom"),
         Row::new("What's New (Patch Notes)", IconName::Sparkles, a(Box::new(keys::ShowWhatsNew))).keywords("whats new patch notes changelog release").group("Phantom"),
-        Row::new("Check for updates", IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack").group("Phantom"),
+        Row::new(t!("Check for updates"), IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack").group("Phantom"),
         Row::new("Reload keybindings (keybindings.toml)", IconName::RotateCcw, a(Box::new(keys::ReloadKeybindings))).keywords("keybindings shortcuts keys reload toml").group("Phantom"),
         Row::new(t!("Quit"), IconName::Power, a(Box::new(keys::Quit))).keywords("exit close app").group("Phantom"),
     ]);

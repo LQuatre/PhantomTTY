@@ -1,0 +1,118 @@
+Look	Utseende
+Terminal	Terminal
+File tree	Filträd
+Shortcuts	Genvägar
+Snippets	Kodsnuttar
+Language	Språk
+Automatic	Automatisk
+Settings	Inställningar
+Extensions	Tillägg
+Theme	Tema
+Themes	Teman
+Icon theme	Ikontema
+Icon themes	Ikonteman
+Colour mode	Färgläge
+Backdrop	Bakgrund
+Accent	Accent
+Tint	Färgton
+Terminal opacity	Terminalens opacitet
+Animations	Animationer
+Font	Teckensnitt
+Font size	Teckenstorlek
+Font weight	Teckenvikt
+Line height	Radhöjd
+Cursor	Markör
+Blinking cursor	Blinkande markör
+Copy on select	Kopiera vid markering
+Default shell	Standardskal
+Scrollback	Historik
+Open at start	Öppna vid start
+Follow the terminal's folder	Följ terminalens mapp
+Show hidden files	Visa dolda filer
+System	System
+Light	Ljust
+Dark	Mörkt
+Black	Svart
+Solid	Heltäckande
+On	På
+Off	Av
+Block	Block
+Bar	Streck
+Underline	Understrykning
+Built in	Inbyggda
+Yours	Dina
+New theme	Nytt tema
+Edit theme	Redigera tema
+Save theme	Spara tema
+Cancel	Avbryt
+Apply	Verkställ
+Delete	Ta bort
+Install	Installera
+Installed	Installerad
+Remove	Ta bort
+Retry	Försök igen
+New tab	Ny flik
+New window	Nytt fönster
+New tab with…	Ny flik med…
+New tab: {shell}	Ny flik: {shell}
+Close tab	Stäng flik
+Close pane	Stäng ruta
+Next tab	Nästa flik
+Previous tab	Föregående flik
+Move tab left	Flytta flik åt vänster
+Move tab right	Flytta flik åt höger
+Split right	Dela åt höger
+Split down	Dela nedåt
+Split left	Dela åt vänster
+Split up	Dela uppåt
+Focus pane on the left	Fokusera vänster ruta
+Focus pane on the right	Fokusera höger ruta
+Focus pane above	Fokusera övre ruta
+Focus pane below	Fokusera nedre ruta
+Maximize pane	Maximera ruta
+Restore pane	Återställ ruta
+Even out panes	Jämna ut rutor
+Toggle file tree	Visa/dölj filträd
+Focus file tree	Fokusera filträd
+Command palette	Kommandopalett
+Select theme…	Välj tema…
+Select icon theme…	Välj ikontema…
+Bigger font	Större text
+Smaller font	Mindre text
+Reset font size	Återställ textstorlek
+Find	Sök
+Find in terminal	Sök i terminalen
+Copy	Kopiera
+Paste	Klistra in
+Select all	Markera allt
+Clear terminal	Rensa terminal
+Scroll to top	Rulla till toppen
+Scroll to bottom	Rulla till botten
+Restart shell	Starta om skal
+Restart	Starta om
+Quit	Avsluta
+Type a command	Skriv ett kommando
+Open a new tab with	Öppna ny flik med
+No results	Inga resultat
+Open settings.toml	Öppna settings.toml
+Open the themes folder	Öppna temamappen
+Process exited	Processen avslutades
+Process exited with code {code}	Processen avslutades (kod {code})
+default	standard
+current	aktuell
+DETECTED AI AGENTS	UPPTÄCKTA AI-AGENTER
+QUICK ACTIONS	SNABBÅTGÄRDER
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Börja skriva för att dölja · Ctrl+Shift+P för paletten
+Press a shortcut…	Tryck på en genväg…
+Click any shortcut to record a new keybinding (Esc to cancel)	Klicka på en genväg för att spela in (Esc avbryter)
+Reset all	Återställ alla
+Reset defaults	Återställ standard
+What's New in PhantomTTY	Nyheter i PhantomTTY
+Here is what just got updated	Det här har just uppdaterats
+View release on GitHub	Visa release på GitHub
+Let's go!	Kör igång!
+Launch AI Agent…	Starta AI-agent…
+AI Sessions History (All Agents)…	AI-sessionshistorik (alla agenter)…
+Send selection / output to AI pane	Skicka markering / utdata till AI-ruta
+Toggle AI Focus / Zen mode	Växla AI Fokus / Zen-läge
+Check for updates	Sök efter uppdateringar

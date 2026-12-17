@@ -1,0 +1,118 @@
+Look	Tampilan
+Terminal	Terminal
+File tree	Pohon berkas
+Shortcuts	Pintasan
+Snippets	Cuplikan
+Language	Bahasa
+Automatic	Otomatis
+Settings	Pengaturan
+Extensions	Ekstensi
+Theme	Tema
+Themes	Tema
+Icon theme	Tema ikon
+Icon themes	Tema ikon
+Colour mode	Mode warna
+Backdrop	Latar belakang
+Accent	Aksen
+Tint	Nuansa
+Terminal opacity	Opasitas terminal
+Animations	Animasi
+Font	Font
+Font size	Ukuran font
+Font weight	Ketebalan font
+Line height	Tinggi baris
+Cursor	Kursor
+Blinking cursor	Kursor berkedip
+Copy on select	Salin saat memilih
+Default shell	Shell bawaan
+Scrollback	Riwayat gulir
+Open at start	Buka saat mulai
+Follow the terminal's folder	Ikuti folder terminal
+Show hidden files	Tampilkan berkas tersembunyi
+System	Sistem
+Light	Terang
+Dark	Gelap
+Black	Hitam
+Solid	Solid
+On	Aktif
+Off	Nonaktif
+Block	Blok
+Bar	Batang
+Underline	Garis bawah
+Built in	Bawaan
+Yours	Milik Anda
+New theme	Tema baru
+Edit theme	Ubah tema
+Save theme	Simpan tema
+Cancel	Batal
+Apply	Terapkan
+Delete	Hapus
+Install	Pasang
+Installed	Terpasang
+Remove	Hapus
+Retry	Coba lagi
+New tab	Tab baru
+New window	Jendela baru
+New tab with…	Tab baru dengan…
+New tab: {shell}	Tab baru: {shell}
+Close tab	Tutup tab
+Close pane	Tutup panel
+Next tab	Tab berikutnya
+Previous tab	Tab sebelumnya
+Move tab left	Pindah tab ke kiri
+Move tab right	Pindah tab ke kanan
+Split right	Bagi ke kanan
+Split down	Bagi ke bawah
+Split left	Bagi ke kiri
+Split up	Bagi ke atas
+Focus pane on the left	Fokus panel kiri
+Focus pane on the right	Fokus panel kanan
+Focus pane above	Fokus panel atas
+Focus pane below	Fokus panel bawah
+Maximize pane	Maksimalkan panel
+Restore pane	Pulihkan panel
+Even out panes	Ratakan panel
+Toggle file tree	Tampilkan/sembunyikan pohon berkas
+Focus file tree	Fokus pohon berkas
+Command palette	Palet perintah
+Select theme…	Pilih tema…
+Select icon theme…	Pilih tema ikon…
+Bigger font	Perbesar font
+Smaller font	Perkecil font
+Reset font size	Atur ulang ukuran font
+Find	Cari
+Find in terminal	Cari di terminal
+Copy	Salin
+Paste	Tempel
+Select all	Pilih semua
+Clear terminal	Bersihkan terminal
+Scroll to top	Gulir ke atas
+Scroll to bottom	Gulir ke bawah
+Restart shell	Mulai ulang shell
+Restart	Mulai ulang
+Quit	Keluar
+Type a command	Ketik perintah
+Open a new tab with	Buka tab baru dengan
+No results	Tidak ada hasil
+Open settings.toml	Buka settings.toml
+Open the themes folder	Buka folder tema
+Process exited	Proses selesai
+Process exited with code {code}	Proses selesai (kode {code})
+default	bawaan
+current	saat ini
+DETECTED AI AGENTS	AGEN AI TERDETEKSI
+QUICK ACTIONS	AKSI CEPAT
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Mulai mengetik untuk menutup · Ctrl+Shift+P untuk palet
+Press a shortcut…	Tekan pintasan…
+Click any shortcut to record a new keybinding (Esc to cancel)	Klik pintasan untuk merekam (Esc batal)
+Reset all	Atur ulang semua
+Reset defaults	Kembalikan bawaan
+What's New in PhantomTTY	Yang Baru di PhantomTTY
+Here is what just got updated	Inilah yang baru saja diperbarui
+View release on GitHub	Lihat rilis di GitHub
+Let's go!	Ayo mulai!
+Launch AI Agent…	Jalankan Agen AI…
+AI Sessions History (All Agents)…	Riwayat Sesi AI (Semua Agen)…
+Send selection / output to AI pane	Kirim pilihan / keluaran ke panel AI
+Toggle AI Focus / Zen mode	Alihkan mode Fokus / Zen AI
+Check for updates	Periksa pembaruan

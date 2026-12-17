@@ -1,0 +1,118 @@
+Look	المظهر
+Terminal	الطرفية
+File tree	شجرة الملفات
+Shortcuts	الاختصارات
+Snippets	المقتطفات
+Language	اللغة
+Automatic	تلقائي
+Settings	الإعدادات
+Extensions	الإضافات
+Theme	السمة
+Themes	السمات
+Icon theme	سمة الأيقونات
+Icon themes	سمات الأيقونات
+Colour mode	وضع الألوان
+Backdrop	الخلفية
+Accent	اللون المميز
+Tint	الصبغة
+Terminal opacity	شفافية الطرفية
+Animations	الحركات
+Font	الخط
+Font size	حجم الخط
+Font weight	سماكة الخط
+Line height	ارتفاع السطر
+Cursor	المؤشر
+Blinking cursor	مؤشر وامض
+Copy on select	نسخ عند التحديد
+Default shell	الصدفة الافتراضية
+Scrollback	السجل
+Open at start	فتح عند البدء
+Follow the terminal's folder	متابعة مجلد الطرفية
+Show hidden files	إظهار الملفات المخفية
+System	النظام
+Light	فاتح
+Dark	داكن
+Black	أسود
+Solid	مصمت
+On	تشغيل
+Off	إيقاف
+Block	مربع
+Bar	شريط
+Underline	تسطير
+Built in	مدمجة
+Yours	الخاصة بك
+New theme	سمة جديدة
+Edit theme	تعديل السمة
+Save theme	حفظ السمة
+Cancel	إلغاء
+Apply	تطبيق
+Delete	حذف
+Install	تثبيت
+Installed	مثبت
+Remove	إزالة
+Retry	إعادة المحاولة
+New tab	لسان جديد
+New window	نافذة جديدة
+New tab with…	لسان جديد باستخدام…
+New tab: {shell}	لسان جديد: {shell}
+Close tab	إغلاق اللسان
+Close pane	إغلاق الجزء
+Next tab	اللسان التالي
+Previous tab	اللسان السابق
+Move tab left	نقل اللسان يساراً
+Move tab right	نقل اللسان يميناً
+Split right	تقسيم لليمين
+Split down	تقسيم للأسفل
+Split left	تقسيم لليسار
+Split up	تقسيم للأعلى
+Focus pane on the left	التركيز على الجزء الأيسر
+Focus pane on the right	التركيز على الجزء الأيمن
+Focus pane above	التركيز على الجزء العلوي
+Focus pane below	التركيز على الجزء السفلي
+Maximize pane	تكبير الجزء
+Restore pane	استعادة الجزء
+Even out panes	موازنة الأجزاء
+Toggle file tree	إظهار/إخفاء شجرة الملفات
+Focus file tree	التركيز على شجرة الملفات
+Command palette	لوحة الأوامر
+Select theme…	اختر سمة…
+Select icon theme…	اختر سمة أيقونات…
+Bigger font	تكبير الخط
+Smaller font	تصغير الخط
+Reset font size	إعادة تعيين حجم الخط
+Find	بحث
+Find in terminal	بحث في الطرفية
+Copy	نسخ
+Paste	لصق
+Select all	تحديد الكل
+Clear terminal	مسح الطرفية
+Scroll to top	التمرير للأعلى
+Scroll to bottom	التمرير للأسفل
+Restart shell	إعادة تشغيل الصدفة
+Restart	إعادة تشغيل
+Quit	خروج
+Type a command	اكتب أمراً
+Open a new tab with	فتح لسان جديد باستخدام
+No results	لا توجد نتائج
+Open settings.toml	فتح settings.toml
+Open the themes folder	فتح مجلد السمات
+Process exited	انتهت العملية
+Process exited with code {code}	انتهت العملية (الرمز {code})
+default	افتراضي
+current	حالي
+DETECTED AI AGENTS	وكلاء الذكاء الاصطناعي المكتشفون
+QUICK ACTIONS	إجراءات سريعة
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	ابدأ الكتابة للإخفاء · Ctrl+Shift+P للوحة الأوامر
+Press a shortcut…	اضغط اختصاراً…
+Click any shortcut to record a new keybinding (Esc to cancel)	انقر لتسجيل اختصار جديد (Esc للإلغاء)
+Reset all	إعادة تعيين الكل
+Reset defaults	استعادة الافتراضي
+What's New in PhantomTTY	الجديد في PhantomTTY
+Here is what just got updated	إليك ما تم تحديثه للتو
+View release on GitHub	عرض الإصدار على GitHub
+Let's go!	لننطلق!
+Launch AI Agent…	تشغيل وكيل الذكاء الاصطناعي…
+AI Sessions History (All Agents)…	سجل جلسات الذكاء الاصطناعي (كل الوكلاء)…
+Send selection / output to AI pane	إرسال التحديد / المخرجات إلى لوحة الذكاء
+Toggle AI Focus / Zen mode	تبديل وضع التركيز / Zen
+Check for updates	التحقق من التحديثات

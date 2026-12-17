@@ -1,0 +1,118 @@
+Look	Aspect
+Terminal	Terminal
+File tree	Arbore fișiere
+Shortcuts	Scurtături
+Snippets	Fragmente
+Language	Limbă
+Automatic	Automat
+Settings	Setări
+Extensions	Extensii
+Theme	Temă
+Themes	Teme
+Icon theme	Temă pictograme
+Icon themes	Teme pictograme
+Colour mode	Mod culoare
+Backdrop	Fundal
+Accent	Accent
+Tint	Nuanță
+Terminal opacity	Opacitate terminal
+Animations	Animații
+Font	Font
+Font size	Dimensiune font
+Font weight	Grosime font
+Line height	Înălțime linie
+Cursor	Cursor
+Blinking cursor	Cursor intermitent
+Copy on select	Copiază la selecție
+Default shell	Shell implicit
+Scrollback	Istoric
+Open at start	Deschide la pornire
+Follow the terminal's folder	Urmărește folderul terminalului
+Show hidden files	Arată fișierele ascunse
+System	Sistem
+Light	Luminos
+Dark	Întunecat
+Black	Negru
+Solid	Solid
+On	Pornit
+Off	Oprit
+Block	Bloc
+Bar	Bară
+Underline	Subliniat
+Built in	Integrate
+Yours	Ale tale
+New theme	Temă nouă
+Edit theme	Editează tema
+Save theme	Salvează tema
+Cancel	Anulează
+Apply	Aplică
+Delete	Șterge
+Install	Instalează
+Installed	Instalat
+Remove	Elimină
+Retry	Reîncearcă
+New tab	Filă nouă
+New window	Fereastră nouă
+New tab with…	Filă nouă cu…
+New tab: {shell}	Filă nouă: {shell}
+Close tab	Închide fila
+Close pane	Închide panoul
+Next tab	Fila următoare
+Previous tab	Fila anterioară
+Move tab left	Mută fila la stânga
+Move tab right	Mută fila la dreapta
+Split right	Împarte la dreapta
+Split down	Împarte în jos
+Split left	Împarte la stânga
+Split up	Împarte în sus
+Focus pane on the left	Focalizează panoul din stânga
+Focus pane on the right	Focalizează panoul din dreapta
+Focus pane above	Focalizează panoul de sus
+Focus pane below	Focalizează panoul de jos
+Maximize pane	Maximizează panoul
+Restore pane	Restaurează panoul
+Even out panes	Egalizează panourile
+Toggle file tree	Comută arborele de fișiere
+Focus file tree	Focalizează arborele de fișiere
+Command palette	Paletă de comenzi
+Select theme…	Alege tema…
+Select icon theme…	Alege tema de pictograme…
+Bigger font	Mărește fontul
+Smaller font	Micșorează fontul
+Reset font size	Resetează dimensiunea fontului
+Find	Caută
+Find in terminal	Caută în terminal
+Copy	Copiază
+Paste	Lipește
+Select all	Selectează tot
+Clear terminal	Curăță terminalul
+Scroll to top	Derulează sus
+Scroll to bottom	Derulează jos
+Restart shell	Repornește shell-ul
+Restart	Repornește
+Quit	Ieșire
+Type a command	Tastează o comandă
+Open a new tab with	Deschide o filă nouă cu
+No results	Niciun rezultat
+Open settings.toml	Deschide settings.toml
+Open the themes folder	Deschide folderul de teme
+Process exited	Proces încheiat
+Process exited with code {code}	Proces încheiat (cod {code})
+default	implicit
+current	curent
+DETECTED AI AGENTS	AGENȚI AI DETECTAȚI
+QUICK ACTIONS	ACȚIUNI RAPIDE
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	Începe să tastezi pentru a ascunde · Ctrl+Shift+P pentru paletă
+Press a shortcut…	Apasă o scurtătură…
+Click any shortcut to record a new keybinding (Esc to cancel)	Apasă pe o scurtătură pentru a înregistra (Esc anulează)
+Reset all	Resetează tot
+Reset defaults	Resetează valorile implicite
+What's New in PhantomTTY	Noutăți în PhantomTTY
+Here is what just got updated	Ce tocmai a fost actualizat
+View release on GitHub	Vezi versiunea pe GitHub
+Let's go!	Să începem!
+Launch AI Agent…	Pornește agent AI…
+AI Sessions History (All Agents)…	Istoric sesiuni AI (toți agenții)…
+Send selection / output to AI pane	Trimite selecția / ieșirea către panoul AI
+Toggle AI Focus / Zen mode	Comută modul Focus / Zen AI
+Check for updates	Caută actualizări

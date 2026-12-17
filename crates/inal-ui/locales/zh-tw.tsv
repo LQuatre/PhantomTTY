@@ -1,0 +1,118 @@
+Look	外觀
+Terminal	終端機
+File tree	檔案樹
+Shortcuts	快捷鍵
+Snippets	程式碼片段
+Language	語言
+Automatic	自動
+Settings	設定
+Extensions	擴充功能
+Theme	佈景主題
+Themes	佈景主題
+Icon theme	圖示主題
+Icon themes	圖示主題
+Colour mode	色彩模式
+Backdrop	背景效果
+Accent	強調色
+Tint	色調
+Terminal opacity	終端機不透明度
+Animations	動畫
+Font	字型
+Font size	字型大小
+Font weight	字重
+Line height	行高
+Cursor	游標
+Blinking cursor	閃爍游標
+Copy on select	選取即複製
+Default shell	預設 Shell
+Scrollback	捲動歷史
+Open at start	啟動時開啟
+Follow the terminal's folder	跟隨終端機資料夾
+Show hidden files	顯示隱藏檔案
+System	跟隨系統
+Light	淺色
+Dark	深色
+Black	純黑
+Solid	不透明
+On	開啟
+Off	關閉
+Block	方塊
+Bar	直線
+Underline	底線
+Built in	內建
+Yours	自訂
+New theme	新增主題
+Edit theme	編輯主題
+Save theme	儲存主題
+Cancel	取消
+Apply	套用
+Delete	刪除
+Install	安裝
+Installed	已安裝
+Remove	移除
+Retry	重試
+New tab	新分頁
+New window	新視窗
+New tab with…	以指定 Shell 開啟新分頁…
+New tab: {shell}	新分頁: {shell}
+Close tab	關閉分頁
+Close pane	關閉窗格
+Next tab	下一個分頁
+Previous tab	上一個分頁
+Move tab left	向左移動分頁
+Move tab right	向右移動分頁
+Split right	向右分割
+Split down	向下分割
+Split left	向左分割
+Split up	向上分割
+Focus pane on the left	聚焦左側窗格
+Focus pane on the right	聚焦右側窗格
+Focus pane above	聚焦上方窗格
+Focus pane below	聚焦下方窗格
+Maximize pane	最大化窗格
+Restore pane	還原窗格
+Even out panes	均分窗格
+Toggle file tree	切換檔案樹
+Focus file tree	聚焦檔案樹
+Command palette	命令面板
+Select theme…	選擇主題…
+Select icon theme…	選擇圖示主題…
+Bigger font	放大字型
+Smaller font	縮小字型
+Reset font size	重設字型大小
+Find	尋找
+Find in terminal	在終端機中尋找
+Copy	複製
+Paste	貼上
+Select all	全選
+Clear terminal	清除終端機
+Scroll to top	捲動到頂部
+Scroll to bottom	捲動到底部
+Restart shell	重新啟動 Shell
+Restart	重新啟動
+Quit	結束
+Type a command	輸入命令
+Open a new tab with	開啟新分頁
+No results	無結果
+Open settings.toml	開啟 settings.toml
+Open the themes folder	開啟主題資料夾
+Process exited	處理程序已結束
+Process exited with code {code}	處理程序已結束 (代碼 {code})
+default	預設
+current	目前
+DETECTED AI AGENTS	已偵測到的 AI 代理
+QUICK ACTIONS	快捷操作
+Start typing to dismiss · Ctrl+Shift+P for Command Palette	開始輸入即可隱藏 · Ctrl+Shift+P 開啟命令面板
+Press a shortcut…	請按下快捷鍵…
+Click any shortcut to record a new keybinding (Esc to cancel)	點擊任意快捷鍵錄製 (Esc 取消)
+Reset all	全部重設
+Reset defaults	恢復預設
+What's New in PhantomTTY	PhantomTTY 更新內容
+Here is what just got updated	最新更新項目
+View release on GitHub	在 GitHub 檢視版本
+Let's go!	開始使用！
+Launch AI Agent…	啟動 AI 代理…
+AI Sessions History (All Agents)…	AI 工作階段歷史 (所有代理)…
+Send selection / output to AI pane	傳送選取內容 / 輸出到 AI 窗格
+Toggle AI Focus / Zen mode	切換 AI 專注 / 禪模式
+Check for updates	檢查更新
