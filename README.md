@@ -113,9 +113,9 @@
 **PhantomTTY** is an independent, opinionated fork of [inalterm](https://github.com/gelenmedya/inalterm) (MIT) combining the speed and tiny memory footprint of **GPUI + `alacritty_terminal` + bundled ConPTY 1.25** with Ghostty-inspired ergonomics, a distinct visual identity, and deeper customization:
 
 - **Own Identity & Themes:** Built-in **Phantom Obsidian** (dark, low-glare `#0b0c10` + soft violet `#9d8aff` accent) and **Phantom Frost** (light) themes, plus native support for both **Zed themes** (`Ctrl+Shift+X`) and plain-text **Ghostty theme files**.
-- **Zero-RAM GPU Shader FX:** Optional **Neon Cursor Glow** and **CRT Scanlines** painted directly as GPU quads (`Ctrl+Shift+G` or *Settings › Look › Phantom Shader FX*) with **0 MB extra RAM**.
-- **Power-User Ergonomics:** Direct tab switching (`Ctrl+1`..`Ctrl+9`), one-keystroke **WSL Ubuntu** tab (`Ctrl+Shift+U`), configurable **terminal padding** (`Compact` / `Normal` / `Comfort` / `Wide`), and toggleable **coding font ligatures** (`=>`, `!=`, `->`).
-- **Automated Upstream Sync:** GitHub Actions checks `gelenmedya/inalterm` every 6 hours, merges upstream fixes while preserving Phantom's identity, and publishes multi-platform builds (`X.Y.Z00` versioning) delivered via **Velopack** delta auto-updates.
+- **Built for AI Coding Agents:** Unified session history across **Claude Code**, **Antigravity CLI**, **Gemini CLI**, and **Codex CLI** (`Ctrl+Shift+H`), 1-keystroke send selection/output to AI pane (`Ctrl+Shift+I`), smart `@file` drag & drop, clickable background AI counter pill, and distraction-free **Zen mode** (`Ctrl+Shift+Z`).
+- **22 Built-in Languages & Visual Customization:** Instant live language switching across **22 languages** (with OS auto-detect and lazy ~4 KB tables), **3D keycap click-to-record Shortcuts UI**, visual **Snippets editor**, configurable **font weight** & **padding**, coding **ligatures**, and **0 MB extra RAM GPU Shader FX** (`Ctrl+Shift+G`).
+- **Effortless Multi-Window Ergonomics:** Clean single-instance 2nd windows (zero duplicate tabs), floating **hover Drop Dock** for cross-window tab transfers (zero Alt+Tab), Windows **Administrator (UAC)** mode with `ADMIN` badge, and automated **Velopack** delta updates with live GitHub Release Notes.
 
 ### PhantomTTY vs `inalterm`
 
@@ -146,7 +146,7 @@
 | **Copy Last 100 Clean Lines** (stripped output for pasting into AI) | — | **Yes (`Ctrl+Shift+Y`)** |
 | **Live Git Branch + Dirty (`*`) Status Bar** (async, zero lag) | — | **Yes** |
 | **Background AI Notification Sound** (toggleable in Settings) | — | **Yes** |
-| **One-Click Title Bar Update Pill + Automatic *What's New* Modal** (`Update to vX.Y.Z`) | Silent on restart | **Yes** |
+| **One-Click Title Bar Update Pill + Live GitHub *What's New* Modal** (`Update to vX.Y.Z`) | Silent on restart | **Yes** |
 | **Settings Scroll & Sidebar Indicator Fix** (real section bounds) | — | **Fixed** |
 | **Tab Switching View Cache Fix & Auto-Create `settings.toml`** | — | **Fixed** |
 | **Automatic Panic Crash Logger** (`%APPDATA%\phantom\crash.log`) | — | **Yes** |
@@ -173,7 +173,7 @@ Designed for long sessions with **Claude Code**, **Antigravity CLI**, **Codex CL
 - **Screenshot Paste (`Ctrl+V`):** Images on your clipboard are encoded to PNG off the UI thread (~44 ms for a 4K screenshot) and pasted straight as a file path into your agent prompt. Copied files paste as quoted paths.
 - **Modern Keyboard Protocols:** Kitty keyboard protocol (with smooth key repeat for arrows & Backspace) + ConPTY `win32-input-mode` so `Shift+Enter` inserts a clean newline without submitting, and `Tab`, `Ctrl+C`, `Ctrl+B` always reach your CLI tool.
 - **Tab Activity Indicators (OSC 7501 & Notifications):** Live spinner while an agent is working, accent dot when it awaits input, fading check when done, plus taskbar flashing on background notifications (OSC 9 / 777 / 99).
-- **One-Click Updates & What's New Modal:** When a new release is ready, an **`Update to vX.Y.Z`** pill appears in the top-right title bar to apply and restart immediately, followed by a one-time *What's New* summary modal.
+- **One-Click Updates & Live GitHub *What's New* Modal:** When a new release is ready, an **`Update to vX.Y.Z`** pill appears in the top-right title bar to apply and restart immediately — followed by a *What's New* modal that fetches real release notes live from GitHub Releases (with offline fallback).
 - **Clean Environment:** Each shell launches with a fresh user environment (no leaked `NO_COLOR` or foreign emulator variables).
 
 ---
@@ -231,8 +231,8 @@ Download `Phantom-linux-x64.tar.gz` from [Releases](https://github.com/LQuatre/P
 
 PhantomTTY uses a SemVer-compatible `X.Y.Z00` scheme so you can see both the upstream base and Phantom's revision at a glance while keeping Velopack upgrades strictly monotonic:
 
-- Upstream `inalterm v0.1.3` + Phantom revision `04` → **`v0.1.304`**
-- Next upstream release `inalterm v0.1.4` → automatically synced & published as **`v0.1.400`**
+- Upstream `inalterm v0.1.4` + Phantom revision `10` → **`v0.1.410`**
+- Next upstream release `inalterm v0.1.5` → automatically synced & published as **`v0.1.500`**
 
 Every 6 hours, [`.github/workflows/sync-upstream.yml`](.github/workflows/sync-upstream.yml) checks `gelenmedya/inalterm`, merges new releases cleanly (`-X ours` for Phantom's branding), and builds all 5 targets in parallel.
 
@@ -274,8 +274,8 @@ sudo apt-get install -y pkg-config libfontconfig1-dev libwayland-dev libxkbcommo
 | `crates/inal-panes` | Spring-animated split tree, tab bars, drag-and-drop reordering, and session layout persistence |
 | `crates/inal-tree` | Live filesystem sidebar synced with active shell CWD (OSC 7 / OSC 9;9) |
 | `crates/inal-zed` | Zed theme & icon theme registry client + Ghostty plain-text theme parser |
-| `crates/inal-ui` | Design tokens, palettes, spring motion engine, and `%APPDATA%\phantom` settings |
-| `crates/inalterm` | Main `phantom` binary: window chrome, command palette, settings page, HyperGlass, and Velopack updater |
+| `crates/inal-ui` | Design tokens, palettes, spring motion engine, 22-language lazy i18n (`locales/*.tsv`), and `%APPDATA%\phantom` settings |
+| `crates/inalterm` | Main `phantom` binary: window chrome, AI Developer Suite, categorized command palette, 3D keycap settings page, HyperGlass, and Velopack + GitHub Release Notes updater |
 
 ---
 
