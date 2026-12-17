@@ -1485,7 +1485,7 @@ impl Render for SettingsPage {
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(p.text)
                     .cursor_pointer()
-                    .child("Appuie sur un raccourci…")
+                    .child("Press a shortcut…")
                     .child(keycap("Esc".into(), true))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.focus_handle.focus(window, cx);
@@ -1576,7 +1576,7 @@ impl Render for SettingsPage {
                 .items_center()
                 .justify_between()
                 .gap(px(8.))
-                .child(div().text_xs().text_color(p.text_tertiary).child("Clique sur un raccourci pour l'enregistrer (Échap pour annuler)"))
+                .child(div().text_xs().text_color(p.text_tertiary).child("Click any shortcut to record a new keybinding (Esc to cancel)"))
                 .when(has_overrides, |d| {
                     d.child(
                         div()
@@ -1595,7 +1595,7 @@ impl Render for SettingsPage {
                             .cursor_pointer()
                             .hover(|s| s.bg(p.hover).border_color(p.accent).text_color(p.text))
                             .child(icon(IconName::RotateCcw, px(11.), p.text_tertiary))
-                            .child("Tout réinitialiser")
+                            .child("Reset all")
                             .on_click(cx.listener(|_, _, _, cx| {
                                 crate::keys::reset_all_custom_keys(cx);
                                 cx.notify();

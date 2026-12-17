@@ -1341,7 +1341,7 @@ impl Workspace {
                     .hover(|s| s.bg(Hsla { a: 0.34, ..p.accent }))
                     .active(|s| s.bg(Hsla { a: 0.45, ..p.accent }))
                     .child(icon(IconName::ArrowDownToLine, px(12.), p.accent))
-                    .child(format!("Mettre à jour v{ver}"))
+                    .child(format!("Update to v{ver}"))
                     .tooltip(|window, cx| {
                         inal_ui::widgets::tooltip("Installer la mise à jour et redémarrer Phantom".into(), None, window, cx)
                     })
@@ -1623,11 +1623,11 @@ impl Workspace {
             let waiting = ai_waiting_host.is_some();
             let target_id = ai_waiting_host.or(ai_any_host);
             let label = if waiting {
-                format!("{ai_total} IA · En attente")
+                format!("{ai_total} AI · Waiting")
             } else if ai_working > 0 {
-                format!("{ai_total} IA · En cours…")
+                format!("{ai_total} AI · Working…")
             } else {
-                format!("{ai_total} IA")
+                format!("{ai_total} AI")
             };
             div()
                 .id("status-ai-pill")
@@ -1886,7 +1886,9 @@ impl Workspace {
         if self.show_whats_new || self.palette.is_some() || self.menu.is_some() {
             return None;
         }
-        let term = self.active_terminal(cx)?;
+        // Only show when the active tab itself is a terminal (never over Settings or Extensions pages)
+        let active_id = self.panes.read(cx).active_item().map(|i| i.view().entity_id())?;
+        let (_, term) = self.live_terms().find(|(h, _)| h.entity_id() == active_id)?;
         if term.read(cx).has_user_input() {
             return None;
         }
@@ -2129,7 +2131,7 @@ impl Workspace {
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.text_tertiary)
                             .child(icon(IconName::Sparkles, px(11.), p.accent))
-                            .child("AGENTS IA DÉTECTÉS"),
+                            .child("DETECTED AI AGENTS"),
                     )
                     .child(agent_chips),
             )
@@ -2144,18 +2146,18 @@ impl Workspace {
                             .text_size(px(10.5))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(p.text_tertiary)
-                            .child("ACTIONS RAPIDES"),
+                            .child("QUICK ACTIONS"),
                     )
                     .child(
                         div()
                             .flex()
                             .gap(px(8.))
                             .child(
-                                action_card("welcome-ai-ws", IconName::Columns2, "AI Split Workspace", "Dossiers + Agent IA", "Ctrl+Shift+L")
+                                action_card("welcome-ai-ws", IconName::Columns2, "AI Split Workspace", "File tree + AI agent", "Ctrl+Shift+L")
                                     .on_click(cx.listener(|this, _, window, cx| this.open_ai_workspace(window, cx))),
                             )
                             .child(
-                                action_card("welcome-snippets", IconName::FileText, "AI Snippets", "Prompts & commandes", "Ctrl+Shift+K")
+                                action_card("welcome-snippets", IconName::FileText, "AI Snippets", "Prompts & commands", "Ctrl+Shift+K")
                                     .on_click(cx.listener(|this, _, window, cx| this.toggle_palette(Mode::Snippets, window, cx))),
                             ),
                     )
@@ -2164,7 +2166,7 @@ impl Workspace {
                             .flex()
                             .gap(px(8.))
                             .child(
-                                action_card("welcome-wsl", IconName::Server, "WSL Ubuntu", "Ouvrir un shell Linux", "Ctrl+Shift+U")
+                                action_card("welcome-wsl", IconName::Server, "WSL Ubuntu", "Open a Linux shell", "Ctrl+Shift+U")
                                     .on_click(cx.listener(|this, _, window, cx| this.open_wsl_tab(window, cx))),
                             )
                             .child(
@@ -2182,7 +2184,7 @@ impl Workspace {
                     .justify_center()
                     .text_size(px(11.))
                     .text_color(p.text_tertiary)
-                    .child("Commence simplement à écrire pour masquer · Ctrl+Shift+P pour la palette"),
+                    .child("Start typing to dismiss · Ctrl+Shift+P for Command Palette"),
             );
 
         Some(
@@ -2212,12 +2214,12 @@ impl Workspace {
             return None;
         }
         const NOTES: &[(&str, &str)] = &[
-            ("Envoyer vers l'Agent IA (Ctrl+Shift+I)", "Envoie ta sélection (ou les 60 dernières lignes) directement dans le panneau de ton agent IA, sans copier-coller !"),
-            ("Historique des conversations agy (Ctrl+Shift+H)", "Recherche par titre et reprends n'importe quelle conversation Antigravity CLI en 1 clic."),
-            ("Drag & Drop intelligent @fichier", "Glisser un fichier sur un onglet claude ou agy insère automatiquement @chemin/relatif."),
-            ("Compteur d'agents IA cliquable + Mode Zen (Ctrl+Shift+Z)", "Saute sur l'agent qui attend ta réponse depuis la barre du bas, ou passe en mode Focus plein écran."),
-            ("Sections visuelles Shortcuts & Snippets dans Settings", "Enregistre tes raccourcis au clavier (click-to-record) et gère tes prompts IA sans éditer les TOML."),
-            ("Fix Default Shell + Font Weight (upstream #3 & #5)", "Changement de shell par défaut corrigé + option Font weight (Normal / Medium / SemiBold / Bold)."),
+            ("Unified AI Sessions History (Ctrl+Shift+H)", "Search and resume past conversations across agy, claude, gemini, and codex (opens Claude sessions directly in their project folder)."),
+            ("Send Selection / Output to AI Pane (Ctrl+Shift+I)", "Sends your selection (or the last 60 clean lines) straight into your open AI agent split without copy-pasting."),
+            ("Organized Command Palette (Ctrl+Shift+P)", "Categorized commands (AI, Tabs, Panes, View, Terminal, Shells, Phantom) with fuzzy search and keycap hints."),
+            ("3D Keycap Shortcuts UI & Snippets Editor", "Click-to-record shortcuts with keystroke interception in Settings › Shortcuts, plus visual AI prompt management in Settings › Snippets."),
+            ("Smart @file Drag & Drop + AI Focus / Zen Mode (Ctrl+Shift+Z)", "Drop files onto an AI tab to insert @relative/path, jump to waiting agents from the status bar, or toggle distraction-free Zen mode."),
+            ("100% Consistent English UI & Welcome Overlay Fix", "All new UI elements aligned in English, and the Welcome Overlay now stays hidden over Settings and Extensions tabs."),
         ];
         let p = *Theme::get(cx).palette();
         let shadow = BoxShadow {
@@ -2305,7 +2307,7 @@ impl Workspace {
                                             .flex()
                                             .items_center()
                                             .gap(px(8.))
-                                            .child(div().text_sm().font_weight(FontWeight::BOLD).text_color(p.text).child("Nouveautés PhantomTTY"))
+                                            .child(div().text_sm().font_weight(FontWeight::BOLD).text_color(p.text).child("What's New in PhantomTTY"))
                                             .child(
                                                 div()
                                                     .px(px(7.))
@@ -2318,7 +2320,7 @@ impl Workspace {
                                                     .child(concat!("v", env!("CARGO_PKG_VERSION"))),
                                             ),
                                     )
-                                    .child(div().text_size(px(11.)).text_color(p.text_tertiary).child("Voici ce qui vient d'être mis à jour")),
+                                    .child(div().text_size(px(11.)).text_color(p.text_tertiary).child("Here is what just got updated")),
                             ),
                     )
                     .child(
@@ -2358,7 +2360,7 @@ impl Workspace {
                             .text_color(p.text_secondary)
                             .cursor_pointer()
                             .hover(|s| s.bg(p.hover).text_color(p.text))
-                            .child("Voir la release sur GitHub")
+                            .child("View release on GitHub")
                             .on_click(|_, _, cx| cx.open_url("https://github.com/LQuatre/PhantomTTY/releases/latest")),
                     )
                     .child(
@@ -2379,7 +2381,7 @@ impl Workspace {
                             .cursor_pointer()
                             .hover(|s| s.bg(Hsla { a: 0.36, ..p.accent }))
                             .active(|s| s.bg(Hsla { a: 0.48, ..p.accent }))
-                            .child("C'est parti !")
+                            .child("Let's go!")
                             .on_click(cx.listener(|this, _, window, cx| this.dismiss_whats_new(window, cx))),
                     ),
             );
@@ -2455,7 +2457,7 @@ impl Workspace {
             .shadow(vec![shadow, halo]);
 
         for (i, (target_handle, target_ws)) in others.into_iter().enumerate() {
-            let label = format!("Déposer dans Fenêtre {}", i + 2);
+            let label = format!("Drop into Window {}", i + 2);
             dock = dock.child(
                 div()
                     .id(("drag-dock-win", i))
@@ -2510,7 +2512,7 @@ impl Workspace {
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(p.text_secondary)
                     .child(icon(IconName::Plus, px(14.), accent))
-                    .child("Nouvelle fenêtre")
+                    .child("New window")
                     .drag_over::<inal_panes::DraggedTab>(move |s, _, _, _| hover_ring(s))
                     .on_drop::<inal_panes::DraggedTab>(cx.listener(|this, d: &inal_panes::DraggedTab, _window, cx| {
                         if let Some(boxed) = this.panes.update(cx, |p, cx| p.detach_tab(d.pane(), d.item(), cx)) {

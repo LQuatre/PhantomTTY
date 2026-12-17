@@ -128,14 +128,14 @@
 | **Unified AI Sessions History** (search & resume `agy`, `claude`, `gemini`, `codex` in project folder) | — | **Yes (`Ctrl+Shift+H`)** |
 | **Send Selection / Last 60 Lines to AI Pane** (bracketed paste straight into open AI split) | — | **Yes (`Ctrl+Shift+I`)** |
 | **Smart `@file` Drag & Drop into AI Tabs** (inserts `@relative/path` instead of raw quoted paths) | — | **Yes** |
-| **Clickable Background AI Counter Pill & AI Focus / Zen Mode** (`✨ N IA · En attente`, `Ctrl+Shift+Z`) | — | **Yes** |
+| **Clickable Background AI Counter Pill & AI Focus / Zen Mode** (`✨ N AI · Waiting`, `Ctrl+Shift+Z`) | — | **Yes** |
 | **AI Agent Quick Launcher** (`claude`, `agy`, `codex`, `gemini`, `opencode`, `aider`) | — | **Yes (`Ctrl+Shift+A`)** |
 | **AI Split Workspace** (File tree + right split with preferred AI agent) | — | **Yes (`Ctrl+Shift+L`)** |
 | **AI Snippets & Quick Prompts** (`%APPDATA%\phantom\snippets.toml` + *Settings › Snippets*) | — | **Yes (`Ctrl+Shift+K`)** |
 | **Copy Last 100 Clean Lines** (stripped output for pasting into AI) | — | **Yes (`Ctrl+Shift+Y`)** |
 | **Live Git Branch + Dirty (`*`) Status Bar** (async, zero lag) | — | **Yes** |
 | **Background AI Notification Sound** (toggleable in Settings) | — | **Yes** |
-| **One-Click Title Bar Update Pill + Automatic *What's New* Modal** (`Mettre à jour vX.Y.Z`) | Silent on restart | **Yes** |
+| **One-Click Title Bar Update Pill + Automatic *What's New* Modal** (`Update to vX.Y.Z`) | Silent on restart | **Yes** |
 | **Settings Scroll & Sidebar Indicator Fix** (real section bounds) | — | **Fixed** |
 | **Tab Switching View Cache Fix & Auto-Create `settings.toml`** | — | **Fixed** |
 | **Automatic Panic Crash Logger** (`%APPDATA%\phantom\crash.log`) | — | **Yes** |
@@ -152,7 +152,7 @@ Designed for long sessions with **Claude Code**, **Antigravity CLI**, **Codex CL
 - **Send Selection / Output to AI Pane (`Ctrl+Shift+I`):** Sends your selection (or the last 60 clean lines of terminal output) straight into your open AI agent split via bracketed paste — or opens your preferred agent in a right split if none is running yet.
 - **Unified AI Sessions History (`Ctrl+Shift+H`):** Search and resume past conversations across **Antigravity CLI (`agy`)**, **Claude Code (`claude`)** (opens directly in the session's project folder), **Gemini CLI (`gemini`)**, and **Codex CLI (`codex`)**.
 - **Smart `@file` Drag & Drop:** Dropping files or folders from the sidebar (or Explorer) onto a tab running `claude`, `agy`, `codex`, `gemini`, `opencode`, or `aider` automatically inserts `@relative/path` mentions instead of raw quoted paths.
-- **Clickable AI Counter Pill & Zen Mode (`Ctrl+Shift+Z`):** The bottom status bar shows a clickable `✨ N IA · En attente` pill that jumps straight to whichever agent awaits your reply. Toggle distraction-free **AI Focus / Zen mode** with `Ctrl+Shift+Z`.
+- **Clickable AI Counter Pill & Zen Mode (`Ctrl+Shift+Z`):** The bottom status bar shows a clickable `✨ N AI · Waiting` pill that jumps straight to whichever agent awaits your reply. Toggle distraction-free **AI Focus / Zen mode** with `Ctrl+Shift+Z`.
 - **Persistent AI Sessions:** Phantom remembers which AI agent (and exact `agy` conversation UUID) was running in every tab/split, sync-saves `state.toml` on exit and update, and automatically relaunches them on restart (`agy --resume <uuid>`, `claude --continue`).
 - **AI Agent Quick Launcher (`Ctrl+Shift+A` + title bar button):** Auto-detects installed AI CLIs on your `PATH` and launches them in a side-by-side split in your active folder.
 - **AI Split Workspace (`Ctrl+Shift+L`):** One shortcut opens the file tree sidebar + splits right with your preferred detected AI agent in the current project folder.
@@ -162,7 +162,7 @@ Designed for long sessions with **Claude Code**, **Antigravity CLI**, **Codex CL
 - **Screenshot Paste (`Ctrl+V`):** Images on your clipboard are encoded to PNG off the UI thread (~44 ms for a 4K screenshot) and pasted straight as a file path into your agent prompt. Copied files paste as quoted paths.
 - **Modern Keyboard Protocols:** Kitty keyboard protocol (with smooth key repeat for arrows & Backspace) + ConPTY `win32-input-mode` so `Shift+Enter` inserts a clean newline without submitting, and `Tab`, `Ctrl+C`, `Ctrl+B` always reach your CLI tool.
 - **Tab Activity Indicators (OSC 7501 & Notifications):** Live spinner while an agent is working, accent dot when it awaits input, fading check when done, plus taskbar flashing on background notifications (OSC 9 / 777 / 99).
-- **One-Click Updates & What's New Modal:** When a new release is ready, a **`Mettre à jour vX.Y.Z`** pill appears in the top-right title bar to apply and restart immediately, followed by a one-time *What's New* summary modal.
+- **One-Click Updates & What's New Modal:** When a new release is ready, an **`Update to vX.Y.Z`** pill appears in the top-right title bar to apply and restart immediately, followed by a one-time *What's New* summary modal.
 - **Clean Environment:** Each shell launches with a fresh user environment (no leaked `NO_COLOR` or foreign emulator variables).
 
 ---
