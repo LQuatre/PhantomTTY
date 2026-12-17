@@ -1,14 +1,8 @@
 <div align="center">
 
-<picture>
-  <img alt="PhantomTTY Logo" src="docs/logo.svg" width="84" height="84">
-</picture>
+<img alt="PhantomTTY — GPU-accelerated Rust terminal built for AI coding agents" src="docs/screenshots/cover.png" width="100%">
 
-# PhantomTTY
-
-**An ultra-lightweight, GPU-accelerated terminal built in Rust — fast like a ghost, tuned for AI coding agents.**
-
-*Splits, tabs, integrated file tree, bundled ConPTY 1.25, Zed & Ghostty themes, and zero-RAM GPU visual FX.*
+<br><br>
 
 <p>
   <a href="https://github.com/LQuatre/PhantomTTY/releases/latest">
@@ -34,7 +28,11 @@
 
 <br>
 
-<img alt="PhantomTTY Welcome Overlay & AI Agents" src="docs/screenshots/01-welcome.png" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/hero-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/hero-dark.png">
+  <img alt="PhantomTTY Multi-Pane Workspace (Phantom Obsidian & Phantom Frost)" src="docs/screenshots/hero-dark.png" width="100%">
+</picture>
 
 </div>
 
