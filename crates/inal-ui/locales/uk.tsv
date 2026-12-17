@@ -261,3 +261,15 @@ Move tab to other window	Перемістити вкладку в інше ві�
 Split pane right	Розділити панель праворуч
 Split pane down	Розділити панель вниз
 Cycle Phantom Shader FX	Перемкнути Shader FX Phantom
+File tree + AI agent	Файли + ШІ-агент
+Prompts & commands	Промпти та команди
+Open a Linux shell	Відкрити Linux-оболонку
+Open as Administrator (UAC)	Відкрити від імені адміністратора (UAC)
+What's New (Patch Notes)	Що нового (Список змін)
+Reload keybindings	Перезавантажити гарячі клавіші
+Open snippets.toml	Відкрити snippets.toml
+Open keybindings.toml	Відкрити keybindings.toml
+{n} AI	{n} ШІ
+{n} AI · Waiting	{n} ШІ · Очікує
+{n} AI · Working…	{n} ШІ · Працює…
+Drop into Window {n}	Перенести у Вікно {n}

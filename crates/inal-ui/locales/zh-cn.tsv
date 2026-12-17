@@ -261,3 +261,15 @@ Move tab to other window	移动标签页到其他窗口
 Split pane right	向右拆分窗格
 Split pane down	向下拆分窗格
 Cycle Phantom Shader FX	切换 Phantom 着色器特效
+File tree + AI agent	文件树 + AI 代理
+Prompts & commands	提示词与命令
+Open a Linux shell	打开 Linux Shell
+Open as Administrator (UAC)	以管理员身份打开 (UAC)
+What's New (Patch Notes)	更新日志 (新功能)
+Reload keybindings	重新加载快捷键
+Open snippets.toml	打开 snippets.toml
+Open keybindings.toml	打开 keybindings.toml
+{n} AI	{n} AI
+{n} AI · Waiting	{n} AI · 等待输入
+{n} AI · Working…	{n} AI · 运行中…
+Drop into Window {n}	拖放到窗口 {n}

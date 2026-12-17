@@ -261,3 +261,15 @@ Move tab to other window	タブを別のウィンドウへ移動
 Split pane right	右に分割
 Split pane down	下に分割
 Cycle Phantom Shader FX	Phantom Shader FX 切替
+File tree + AI agent	ファイルツリー + AI エージェント
+Prompts & commands	プロンプト＆コマンド
+Open a Linux shell	Linux シェルを開く
+Open as Administrator (UAC)	管理者として開く (UAC)
+What's New (Patch Notes)	新機能 (パッチノート)
+Reload keybindings	ショートカットを再読み込み
+Open snippets.toml	snippets.toml を開く
+Open keybindings.toml	keybindings.toml を開く
+{n} AI	{n} AI
+{n} AI · Waiting	{n} AI · 待機中
+{n} AI · Working…	{n} AI · 実行中…
+Drop into Window {n}	ウィンドウ {n} にドロップ

@@ -1870,8 +1870,8 @@ impl Render for SettingsPage {
                         .flex_col()
                         .gap(px(8.))
                         .child(link("open-settings-file", t!("Open settings.toml"), inal_ui::paths::settings_file(), false))
-                        .child(link("open-snippets-file", "Open snippets.toml", crate::ai::snippets_file(), false))
-                        .child(link("open-keybindings-file", "Open keybindings.toml", crate::keys::keybindings_file(), false))
+                        .child(link("open-snippets-file", t!("Open snippets.toml"), crate::ai::snippets_file(), false))
+                        .child(link("open-keybindings-file", t!("Open keybindings.toml"), crate::keys::keybindings_file(), false))
                         .child(link("open-themes-folder", t!("Open the themes folder"), inal_ui::paths::themes_dir(), true)),
                 )
         });

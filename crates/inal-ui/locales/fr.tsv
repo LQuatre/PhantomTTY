@@ -262,3 +262,15 @@ Move tab to other window	Déplacer l'onglet vers une autre fenêtre
 Split pane right	Scinder le panneau à droite
 Split pane down	Scinder le panneau en bas
 Cycle Phantom Shader FX	Changer le Shader FX Phantom
+File tree + AI agent	Dossiers + Agent IA
+Prompts & commands	Prompts & commandes
+Open a Linux shell	Ouvrir un shell Linux
+Open as Administrator (UAC)	Ouvrir en Administrateur (UAC)
+What's New (Patch Notes)	Nouveautés (Notes de version)
+Reload keybindings	Recharger les raccourcis
+Open snippets.toml	Ouvrir snippets.toml
+Open keybindings.toml	Ouvrir keybindings.toml
+{n} AI	{n} IA
+{n} AI · Waiting	{n} IA · En attente
+{n} AI · Working…	{n} IA · En cours…
+Drop into Window {n}	Déposer dans Fenêtre {n}

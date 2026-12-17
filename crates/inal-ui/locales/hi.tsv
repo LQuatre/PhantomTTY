@@ -261,3 +261,15 @@ Move tab to other window	टैब दूसरी विंडो में ल
 Split pane right	दाईं ओर विभाजित करें
 Split pane down	नीचे विभाजित करें
 Cycle Phantom Shader FX	Phantom Shader FX बदलें
+File tree + AI agent	फ़ाइल ट्री + AI एजेंट
+Prompts & commands	प्रॉम्प्ट और कमांड
+Open a Linux shell	Linux शेल खोलें
+Open as Administrator (UAC)	व्यवस्थापक के रूप में खोलें (UAC)
+What's New (Patch Notes)	नया क्या है (पैच नोट्स)
+Reload keybindings	शॉर्टकट पुनः लोड करें
+Open snippets.toml	snippets.toml खोलें
+Open keybindings.toml	keybindings.toml खोलें
+{n} AI	{n} AI
+{n} AI · Waiting	{n} AI · प्रतीक्षारत
+{n} AI · Working…	{n} AI · कार्यरत…
+Drop into Window {n}	विंडो {n} में छोड़ें

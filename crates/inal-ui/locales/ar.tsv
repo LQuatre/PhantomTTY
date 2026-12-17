@@ -261,3 +261,15 @@ Move tab to other window	نقل اللسان لنافذة أخرى
 Split pane right	تقسيم لليمين
 Split pane down	تقسيم للأسفل
 Cycle Phantom Shader FX	تبديل تأثيرات Phantom
+File tree + AI agent	ملفات + وكيل ذكاء
+Prompts & commands	أوامر ومقتطفات
+Open a Linux shell	فتح صدفة Linux
+Open as Administrator (UAC)	فتح كمسؤول (UAC)
+What's New (Patch Notes)	الجديد (ملاحظات الإصدار)
+Reload keybindings	إعادة تحميل الاختصارات
+Open snippets.toml	فتح snippets.toml
+Open keybindings.toml	فتح keybindings.toml
+{n} AI	{n} ذكاء
+{n} AI · Waiting	{n} ذكاء · بانتظارك
+{n} AI · Working…	{n} ذكاء · يعمل…
+Drop into Window {n}	إفلات في النافذة {n}

@@ -261,3 +261,15 @@ Move tab to other window	탭을 다른 창으로 이동
 Split pane right	오른쪽으로 분할
 Split pane down	아래로 분할
 Cycle Phantom Shader FX	Phantom Shader FX 전환
+File tree + AI agent	파일 트리 + AI 에이전트
+Prompts & commands	프롬프트 및 명령
+Open a Linux shell	Linux 셸 열기
+Open as Administrator (UAC)	관리자 권한으로 열기 (UAC)
+What's New (Patch Notes)	새로운 기능 (패치 노트)
+Reload keybindings	단축키 다시 불러오기
+Open snippets.toml	snippets.toml 열기
+Open keybindings.toml	keybindings.toml 열기
+{n} AI	{n} AI
+{n} AI · Waiting	{n} AI · 대기 중
+{n} AI · Working…	{n} AI · 작업 중…
+Drop into Window {n}	창 {n}에 놓기

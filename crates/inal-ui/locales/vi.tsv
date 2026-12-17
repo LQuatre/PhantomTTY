@@ -261,3 +261,15 @@ Move tab to other window	Chuyển tab sang cửa sổ khác
 Split pane right	Chia khung sang phải
 Split pane down	Chia khung xuống dưới
 Cycle Phantom Shader FX	Đổi Phantom Shader FX
+File tree + AI agent	Cây thư mục + Tác nhân AI
+Prompts & commands	Prompt & lệnh
+Open a Linux shell	Mở shell Linux
+Open as Administrator (UAC)	Mở với quyền Quản trị (UAC)
+What's New (Patch Notes)	Có gì mới (Ghi chú bản phát hành)
+Reload keybindings	Tải lại phím tắt
+Open snippets.toml	Mở snippets.toml
+Open keybindings.toml	Mở keybindings.toml
+{n} AI	{n} AI
+{n} AI · Waiting	{n} AI · Đang chờ
+{n} AI · Working…	{n} AI · Đang chạy…
+Drop into Window {n}	Thả vào Cửa sổ {n}
