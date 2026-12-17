@@ -140,26 +140,26 @@ pub fn keybindings_file() -> PathBuf {
     inal_ui::paths::data_dir().join("keybindings.toml")
 }
 
-/// Customizable actions shown in Settings › Shortcuts: `(toml_key, label, default_shortcut)`.
-pub const BINDABLE: &[(&str, &str, &str)] = &[
-    ("new_tab", "New tab", "ctrl-shift-t"),
-    ("new_wsl_tab", "New WSL Ubuntu tab", "ctrl-shift-u"),
-    ("launch_ai_agent", "Launch AI Agent", "ctrl-shift-a"),
-    ("ai_snippets", "AI Snippets / Quick Prompts", "ctrl-shift-k"),
-    ("ai_workspace", "AI Split Workspace", "ctrl-shift-l"),
-    ("copy_last_output", "Copy last 100 lines (AI)", "ctrl-shift-y"),
-    ("send_to_ai_pane", "Send selection/output to AI pane", "ctrl-shift-i"),
-    ("agy_history", "Resume agy conversation history", "ctrl-shift-h"),
-    ("zen_mode", "Toggle AI Focus / Zen mode", "ctrl-shift-z"),
-    ("cycle_shader", "Cycle Phantom Shader FX", "ctrl-shift-g"),
-    ("split_right", "Split pane right", "alt-shift-="),
-    ("split_down", "Split pane down", "alt-shift--"),
-    ("close_tab", "Close tab", "ctrl-shift-w"),
-    ("toggle_sidebar", "Toggle file tree", "ctrl-shift-b"),
-    ("command_palette", "Command palette", "ctrl-shift-p"),
-    ("move_tab_new_window", "Move tab to new window", "ctrl-shift-m"),
-    ("move_tab_other_window", "Move tab to other window", "ctrl-shift-j"),
-    ("settings", "Settings", "ctrl-,"),
+/// Customizable actions shown in Settings › Shortcuts: `(group, toml_key, label, default_shortcut)`.
+pub const BINDABLE: &[(&str, &str, &str, &str)] = &[
+    ("AI & Workflow", "launch_ai_agent", "Launch AI Agent", "ctrl-shift-a"),
+    ("AI & Workflow", "send_to_ai_pane", "Send selection/output to AI pane", "ctrl-shift-i"),
+    ("AI & Workflow", "agy_history", "AI Sessions History (All Agents)", "ctrl-shift-h"),
+    ("AI & Workflow", "ai_snippets", "AI Snippets / Quick Prompts", "ctrl-shift-k"),
+    ("AI & Workflow", "ai_workspace", "AI Split Workspace", "ctrl-shift-l"),
+    ("AI & Workflow", "copy_last_output", "Copy last 100 lines (AI)", "ctrl-shift-y"),
+    ("AI & Workflow", "zen_mode", "Toggle AI Focus / Zen mode", "ctrl-shift-z"),
+    ("Tabs & Windows", "new_tab", "New tab", "ctrl-shift-t"),
+    ("Tabs & Windows", "new_wsl_tab", "New WSL Ubuntu tab", "ctrl-shift-u"),
+    ("Tabs & Windows", "close_tab", "Close tab", "ctrl-shift-w"),
+    ("Tabs & Windows", "move_tab_new_window", "Move tab to new window", "ctrl-shift-m"),
+    ("Tabs & Windows", "move_tab_other_window", "Move tab to other window", "ctrl-shift-j"),
+    ("Panes & Interface", "split_right", "Split pane right", "alt-shift-="),
+    ("Panes & Interface", "split_down", "Split pane down", "alt-shift--"),
+    ("Panes & Interface", "toggle_sidebar", "Toggle file tree", "ctrl-shift-b"),
+    ("Panes & Interface", "command_palette", "Command palette", "ctrl-shift-p"),
+    ("Panes & Interface", "cycle_shader", "Cycle Phantom Shader FX", "ctrl-shift-g"),
+    ("Panes & Interface", "settings", "Settings", "ctrl-,"),
 ];
 
 /// Returns user-defined shortcut overrides from `%APPDATA%\phantom\keybindings.toml`.
@@ -194,6 +194,65 @@ pub fn set_custom_key(action: &str, key: Option<&str>, cx: &mut App) {
     let body = toml::to_string_pretty(&table).unwrap_or_default();
     let _ = inal_ui::paths::write_atomic(&path, format!("{header}{body}").as_bytes());
     apply_custom_keys(cx);
+}
+
+/// Resets every custom shortcut override in `%APPDATA%\phantom\keybindings.toml` and reloads bindings live.
+pub fn reset_all_custom_keys(cx: &mut App) {
+    let header = "# PhantomTTY custom keyboard shortcuts\n# Edit in Settings > Shortcuts or directly here.\n\n";
+    let _ = inal_ui::paths::write_atomic(&keybindings_file(), header.as_bytes());
+    apply_custom_keys(cx);
+}
+
+/// Splits a GPUI keybinding string (e.g. `"ctrl-shift-t"`, `"alt-shift--"`, `"ctrl-,"`) into pretty keycap labels.
+pub fn pretty_key_tokens(ks: &str) -> Vec<String> {
+    let mut rest = ks.trim();
+    let mut tokens = Vec::new();
+    loop {
+        if let Some(r) = rest.strip_prefix("ctrl-") {
+            tokens.push("Ctrl".to_string());
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("shift-") {
+            tokens.push("Shift".to_string());
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("alt-") {
+            tokens.push("Alt".to_string());
+            rest = r;
+        } else if let Some(r) = rest.strip_prefix("cmd-").or_else(|| rest.strip_prefix("super-")).or_else(|| rest.strip_prefix("win-")) {
+            tokens.push(if cfg!(target_os = "macos") { "⌘" } else { "Win" }.to_string());
+            rest = r;
+        } else {
+            break;
+        }
+    }
+    if !rest.is_empty() {
+        let pretty = match rest.to_lowercase().as_str() {
+            "left" => "←".to_string(),
+            "right" => "→".to_string(),
+            "up" => "↑".to_string(),
+            "down" => "↓".to_string(),
+            "enter" | "return" => "↵".to_string(),
+            "escape" | "esc" => "Esc".to_string(),
+            "backspace" => "⌫".to_string(),
+            "delete" => "Del".to_string(),
+            "space" => "Space".to_string(),
+            "tab" => "Tab".to_string(),
+            "pageup" => "PgUp".to_string(),
+            "pagedown" => "PgDn".to_string(),
+            "home" => "Home".to_string(),
+            "end" => "End".to_string(),
+            other if other.len() == 1 => other.to_uppercase(),
+            other if other.starts_with('f') && other[1..].chars().all(|c| c.is_ascii_digit()) => other.to_uppercase(),
+            other => {
+                let mut ch = other.chars();
+                match ch.next() {
+                    Some(c) => format!("{}{}", c.to_uppercase(), ch.as_str()),
+                    None => String::new(),
+                }
+            }
+        };
+        tokens.push(pretty);
+    }
+    tokens
 }
 
 /// Formats a pressed GPUI `Keystroke` as a keybinding string (e.g. `"ctrl-shift-a"`), ignoring lone modifiers.

@@ -24,6 +24,7 @@ inal-panes.workspace = true
 inal-tree.workspace = true
 inal-zed.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 toml.workspace = true
 anyhow.workspace = true
 log.workspace = true

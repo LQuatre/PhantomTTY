@@ -111,7 +111,29 @@ impl SettingsPage {
         let accent_input = cx.new(|cx| InputState::new(window, cx).placeholder("#RRGGBB"));
         let current_accent = Settings::get(cx).accent.clone();
         accent_input.update(cx, |i, cx| i.set_value(current_accent, window, cx));
+        let weak = cx.entity().downgrade();
         let subs = vec![
+            cx.intercept_keystrokes(move |ev: &KeystrokeEvent, _, cx| {
+                let Some(entity) = weak.upgrade() else { return };
+                let Some(action) = entity.read(cx).recording_key else { return };
+                // Intercept BEFORE GPUI keybinding dispatch so pressing an existing shortcut (e.g. Ctrl+Shift+P, Ctrl+W)
+                // records it cleanly without triggering its action!
+                cx.stop_propagation();
+                if ev.keystroke.key == "escape" {
+                    entity.update(cx, |this, cx| {
+                        this.recording_key = None;
+                        cx.notify();
+                    });
+                    return;
+                }
+                if let Some(formatted) = crate::keys::format_keystroke(&ev.keystroke) {
+                    crate::keys::set_custom_key(action, Some(&formatted), cx);
+                    entity.update(cx, |this, cx| {
+                        this.recording_key = None;
+                        cx.notify();
+                    });
+                }
+            }),
             cx.observe_global::<Settings>(|_, cx| cx.notify()),
             cx.observe_global::<Theme>(|_, cx| cx.notify()),
             cx.observe_global::<inal_zed::ZedStore>(|_, cx| cx.notify()),
@@ -1381,77 +1403,207 @@ impl Render for SettingsPage {
             r(self, t!("Show hidden files"), Some(t!("Dimmed when shown")), hidden),
         ];
         let overrides = crate::keys::current_overrides();
-        let shortcut_rows: Vec<AnyElement> = crate::keys::BINDABLE
-            .iter()
-            .enumerate()
-            .map(|(i, &(action_key, label, default_ks))| {
-                let is_recording = self.recording_key == Some(action_key);
-                let custom = overrides.get(action_key).cloned();
-                let is_custom = custom.is_some();
-                let shown: SharedString = if is_recording {
-                    "Appuie sur un raccourci… (Échap)".into()
-                } else {
-                    custom.unwrap_or_else(|| default_ks.to_string()).into()
+        let has_overrides = !overrides.is_empty();
+        let mut shortcut_rows: Vec<AnyElement> = Vec::new();
+        let mut last_group = "";
+        for (i, &(group, action_key, label, default_ks)) in crate::keys::BINDABLE.iter().enumerate() {
+            if group != last_group {
+                let group_icon = match group {
+                    "AI & Workflow" => IconName::Sparkles,
+                    "Tabs & Windows" => IconName::Columns2,
+                    _ => IconName::SquareTerminal,
                 };
-                let pill = div()
-                    .id(("shortcut-pill", i))
-                    .h(px(28.))
-                    .px(px(10.))
-                    .rounded(px(7.))
-                    .bg(if is_recording {
-                        Hsla { a: 0.24, ..p.accent }
-                    } else if is_custom {
-                        Hsla { a: 0.14, ..p.accent }
-                    } else {
-                        p.tile_bg
-                    })
+                shortcut_rows.push(
+                    div()
+                        .w_full()
+                        .pt(if last_group.is_empty() { px(4.) } else { px(18.) })
+                        .pb(px(6.))
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .text_size(px(11.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(p.text_tertiary)
+                        .child(icon(group_icon, px(12.), p.accent))
+                        .child(group)
+                        .into_any_element(),
+                );
+                last_group = group;
+            }
+            let is_recording = self.recording_key == Some(action_key);
+            let custom = overrides.get(action_key).cloned();
+            let is_custom = custom.is_some();
+            let raw_ks = custom.unwrap_or_else(|| default_ks.to_string());
+            let tokens = crate::keys::pretty_key_tokens(&raw_ks);
+
+            let keycap = |tok: String, accented: bool| {
+                div()
+                    .min_w(px(24.))
+                    .h(px(24.))
+                    .px(px(7.))
+                    .rounded(px(6.))
+                    .bg(if accented { Hsla { a: 0.16, ..p.accent } } else { p.tile_bg })
                     .border_1()
-                    .border_color(if is_recording || is_custom { p.accent } else { p.divider })
+                    .border_color(if accented { Hsla { a: 0.55, ..p.accent } } else { p.divider })
+                    .shadow(vec![BoxShadow {
+                        color: Hsla { a: 0.28, ..black() },
+                        offset: point(px(0.), px(1.5)),
+                        blur_radius: px(0.),
+                        spread_radius: px(0.),
+                        inset: false,
+                    }])
                     .flex()
                     .items_center()
+                    .justify_center()
+                    .text_size(px(11.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(if accented { p.text } else { p.text_secondary })
+                    .child(tok)
+            };
+
+            let trigger = if is_recording {
+                let glow = BoxShadow {
+                    color: Hsla { a: 0.30, ..p.accent },
+                    offset: point(px(0.), px(0.)),
+                    blur_radius: px(12.),
+                    spread_radius: px(1.),
+                    inset: false,
+                };
+                div()
+                    .id(("shortcut-pill", i))
+                    .h(px(30.))
+                    .px(px(10.))
+                    .rounded(px(8.))
+                    .bg(Hsla { a: 0.18, ..p.accent })
+                    .border_1()
+                    .border_color(p.accent)
+                    .shadow(vec![glow])
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
                     .text_xs()
-                    .font_weight(if is_recording || is_custom { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
-                    .text_color(if is_recording || is_custom { p.text } else { p.text_secondary })
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(p.text)
                     .cursor_pointer()
-                    .hover(|s| s.bg(p.hover).border_color(p.accent).text_color(p.text))
-                    .child(shown)
+                    .child("Appuie sur un raccourci…")
+                    .child(keycap("Esc".into(), true))
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.focus_handle.focus(window, cx);
-                        this.recording_key = if this.recording_key == Some(action_key) { None } else { Some(action_key) };
+                        this.recording_key = None;
                         cx.notify();
-                    }));
-                let control = div()
+                    }))
+            } else {
+                div()
+                    .id(("shortcut-pill", i))
+                    .h(px(30.))
+                    .px(px(4.))
+                    .rounded(px(8.))
+                    .border_1()
+                    .border_color(gpui_kit::transparent_black())
                     .flex()
                     .items_center()
-                    .gap(px(6.))
-                    .child(pill)
-                    .when(is_custom && !is_recording, |d| {
-                        d.child(
-                            div()
-                                .id(("shortcut-reset", i))
-                                .h(px(28.))
-                                .px(px(8.))
-                                .rounded(px(7.))
-                                .bg(p.tile_bg)
-                                .border_1()
-                                .border_color(p.divider)
-                                .flex()
-                                .items_center()
-                                .text_xs()
-                                .text_color(p.text_tertiary)
-                                .cursor_pointer()
-                                .hover(|s| s.bg(p.hover).text_color(p.text))
-                                .child("Reset")
-                                .on_click(cx.listener(move |_, _, _, cx| {
-                                    crate::keys::set_custom_key(action_key, None, cx);
-                                    cx.notify();
-                                })),
-                        )
-                    })
-                    .into_any_element();
-                r(self, label, None, control)
-            })
-            .collect();
+                    .gap(px(4.))
+                    .cursor_pointer()
+                    .hover(|s| s.bg(p.hover).border_color(Hsla { a: 0.45, ..p.accent }))
+                    .children(tokens.into_iter().map(|tok| keycap(tok, is_custom)))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.focus_handle.focus(window, cx);
+                        this.recording_key = Some(action_key);
+                        cx.notify();
+                    }))
+            };
+
+            let control = div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(px(6.))
+                .child(trigger)
+                .when(is_custom && !is_recording, |d| {
+                    d.child(
+                        div()
+                            .id(("shortcut-reset", i))
+                            .size(px(26.))
+                            .rounded(px(7.))
+                            .bg(p.tile_bg)
+                            .border_1()
+                            .border_color(p.divider)
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .cursor_pointer()
+                            .hover(|s| s.bg(p.hover).border_color(p.accent))
+                            .child(icon(IconName::RotateCcw, px(12.), p.text_tertiary))
+                            .on_click(cx.listener(move |_, _, _, cx| {
+                                crate::keys::set_custom_key(action_key, None, cx);
+                                cx.notify();
+                            })),
+                    )
+                });
+
+            shortcut_rows.push(
+                div()
+                    .w_full()
+                    .py(px(9.))
+                    .border_t_1()
+                    .border_color(p.divider)
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(12.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .when(is_custom, |d| d.child(div().size(px(6.)).rounded_full().bg(p.accent).flex_none()))
+                            .child(div().text_sm().text_color(p.text).truncate().child(label)),
+                    )
+                    .child(control)
+                    .into_any_element(),
+            );
+        }
+        shortcut_rows.push(
+            div()
+                .w_full()
+                .pt(px(12.))
+                .pb(px(4.))
+                .border_t_1()
+                .border_color(p.divider)
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(8.))
+                .child(div().text_xs().text_color(p.text_tertiary).child("Clique sur un raccourci pour l'enregistrer (Échap pour annuler)"))
+                .when(has_overrides, |d| {
+                    d.child(
+                        div()
+                            .id("shortcut-reset-all")
+                            .h(px(26.))
+                            .px(px(10.))
+                            .rounded(px(7.))
+                            .bg(p.tile_bg)
+                            .border_1()
+                            .border_color(p.divider)
+                            .flex()
+                            .items_center()
+                            .gap(px(5.))
+                            .text_xs()
+                            .text_color(p.text_secondary)
+                            .cursor_pointer()
+                            .hover(|s| s.bg(p.hover).border_color(p.accent).text_color(p.text))
+                            .child(icon(IconName::RotateCcw, px(11.), p.text_tertiary))
+                            .child("Tout réinitialiser")
+                            .on_click(cx.listener(|_, _, _, cx| {
+                                crate::keys::reset_all_custom_keys(cx);
+                                cx.notify();
+                            })),
+                    )
+                })
+                .into_any_element(),
+        );
         let snippets = crate::ai::load_snippets();
         let mut snippet_rows: Vec<AnyElement> = snippets
             .iter()
@@ -1704,18 +1856,9 @@ impl Render for SettingsPage {
             .flex()
             .bg(p.content_bg)
             .text_color(p.text)
-            .on_key_down(cx.listener(|this, e: &KeyDownEvent, _, cx| {
-                let Some(action) = this.recording_key else { return };
-                cx.stop_propagation();
-                if e.keystroke.key == "escape" {
-                    this.recording_key = None;
-                    cx.notify();
-                    return;
-                }
-                if let Some(formatted) = crate::keys::format_keystroke(&e.keystroke) {
-                    crate::keys::set_custom_key(action, Some(&formatted), cx);
-                    this.recording_key = None;
-                    cx.notify();
+            .on_key_down(cx.listener(|this, _: &KeyDownEvent, _, cx| {
+                if this.recording_key.is_some() {
+                    cx.stop_propagation();
                 }
             }))
             .child(

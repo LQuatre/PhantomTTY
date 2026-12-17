@@ -26,30 +26,253 @@ pub struct AiAgents {
 
 impl Global for AiAgents {}
 
-/// Cached list of saved Antigravity CLI conversations (`(uuid, is_active, title)`), refreshed off the UI thread.
+/// A resumable AI conversation across any supported CLI coding agent (`agy`, `claude`, `gemini`, `codex`).
+#[derive(Clone, Debug)]
+pub struct AiSession {
+    pub agent: &'static str,
+    pub id: String,
+    pub title: String,
+    pub project_name: Option<String>,
+    pub project_dir: Option<PathBuf>,
+    pub resume_cmd: String,
+    pub active: bool,
+    pub sort_key: u64,
+}
+
+/// Unified cached history of AI sessions across all agents, refreshed off the UI thread.
 #[derive(Default)]
-pub struct AgyHistory {
-    pub list: Vec<(String, bool, String)>,
+pub struct AiHistory {
+    pub list: Vec<AiSession>,
     pub loading: bool,
 }
 
-impl Global for AgyHistory {}
+impl Global for AiHistory {}
 
-pub fn agy_history(cx: &App) -> &[(String, bool, String)] {
-    cx.try_global::<AgyHistory>().map(|h| h.list.as_slice()).unwrap_or_default()
+pub fn ai_history(cx: &App) -> &[AiSession] {
+    cx.try_global::<AiHistory>().map(|h| h.list.as_slice()).unwrap_or_default()
 }
 
-pub fn refresh_agy_history(cx: &mut App) {
-    cx.default_global::<AgyHistory>().loading = true;
-    let task = cx.background_executor().spawn(async { list_agy_conversations() });
+pub fn refresh_ai_history(cx: &mut App) {
+    cx.default_global::<AiHistory>().loading = true;
+    let task = cx.background_executor().spawn(async { list_all_ai_sessions() });
     cx.spawn(async move |cx| {
         let list = task.await;
         let _ = cx.update(|cx| {
-            cx.set_global(AgyHistory { list, loading: false });
+            cx.set_global(AiHistory { list, loading: false });
             cx.refresh_windows();
         });
     })
     .detach();
+}
+
+fn clean_session_title(raw: &str) -> String {
+    let first = raw.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+    let single: String = first.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut chars = single.chars();
+    let truncated: String = chars.by_ref().take(76).collect();
+    if chars.next().is_some() { format!("{truncated}…") } else { truncated }
+}
+
+fn user_home() -> Option<PathBuf> {
+    std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from)
+}
+
+fn file_mtime_ms(path: &Path) -> u64 {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn list_claude_sessions(home: &Path) -> Vec<AiSession> {
+    let path = home.join(".claude").join("history.jsonl");
+    let Ok(text) = std::fs::read_to_string(&path) else { return Vec::new() };
+    let mut by_id: std::collections::HashMap<String, (String, Option<PathBuf>, u64)> = std::collections::HashMap::new();
+    for line in text.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else { continue };
+        let Some(sid) = v.get("sessionId").and_then(|x| x.as_str()).filter(|s| !s.is_empty()) else { continue };
+        let ts = v.get("timestamp").and_then(|x| x.as_u64()).unwrap_or(0);
+        let display = v.get("display").and_then(|x| x.as_str()).unwrap_or("");
+        let title = clean_session_title(display);
+        let proj = v.get("project").and_then(|x| x.as_str()).filter(|s| !s.is_empty()).map(PathBuf::from);
+        let entry = by_id.entry(sid.to_string()).or_insert_with(|| (String::new(), None, 0));
+        if entry.0.is_empty() && !title.is_empty() {
+            entry.0 = title;
+        }
+        if proj.is_some() {
+            entry.1 = proj;
+        }
+        if ts > entry.2 {
+            entry.2 = ts;
+        }
+    }
+    by_id
+        .into_iter()
+        .map(|(id, (title, project_dir, ts))| {
+            let project_name = project_dir
+                .as_ref()
+                .and_then(|p| p.file_name())
+                .map(|n| n.to_string_lossy().into_owned());
+            let clean_title = if title.is_empty() { id.get(..8).unwrap_or(&id).to_string() } else { title };
+            AiSession {
+                agent: "claude",
+                resume_cmd: format!("claude --resume {id}"),
+                id,
+                title: clean_title,
+                project_name,
+                project_dir,
+                active: false,
+                sort_key: ts,
+            }
+        })
+        .collect()
+}
+
+fn list_gemini_sessions(home: &Path) -> Vec<AiSession> {
+    let tmp_dir = home.join(".gemini").join("tmp");
+    let Ok(projects) = std::fs::read_dir(&tmp_dir) else { return Vec::new() };
+    let mut files: Vec<(u64, PathBuf)> = Vec::new();
+    for proj in projects.flatten() {
+        let chats = proj.path().join("chats");
+        let Ok(entries) = std::fs::read_dir(&chats) else { continue };
+        for ent in entries.flatten() {
+            let p = ent.path();
+            if p.extension().and_then(|e| e.to_str()) == Some("json") {
+                files.push((file_mtime_ms(&p), p));
+            }
+        }
+    }
+    files.sort_by(|a, b| b.0.cmp(&a.0));
+    files.truncate(40);
+    let mut out = Vec::new();
+    for (mtime, path) in files {
+        let Ok(text) = std::fs::read_to_string(&path) else { continue };
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else { continue };
+        let Some(id) = v.get("sessionId").and_then(|x| x.as_str()).filter(|s| !s.is_empty()) else { continue };
+        let title = v
+            .get("messages")
+            .and_then(|m| m.as_array())
+            .and_then(|arr| {
+                arr.iter().find_map(|msg| {
+                    (msg.get("type").and_then(|t| t.as_str()) == Some("user"))
+                        .then(|| msg.get("content").and_then(|c| c.as_str()))
+                        .flatten()
+                        .map(clean_session_title)
+                        .filter(|s| !s.is_empty())
+                })
+            })
+            .unwrap_or_else(|| id.get(..8).unwrap_or(id).to_string());
+        out.push(AiSession {
+            agent: "gemini",
+            resume_cmd: format!("gemini --resume {id}"),
+            id: id.to_string(),
+            title,
+            project_name: None,
+            project_dir: None,
+            active: false,
+            sort_key: mtime,
+        });
+    }
+    out
+}
+
+fn list_codex_sessions(home: &Path) -> Vec<AiSession> {
+    let root = home.join(".codex").join("sessions");
+    if !root.is_dir() {
+        return Vec::new();
+    }
+    let mut stack = vec![root];
+    let mut files: Vec<(u64, PathBuf)> = Vec::new();
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for ent in entries.flatten() {
+            let p = ent.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().and_then(|e| e.to_str()) == Some("jsonl") {
+                files.push((file_mtime_ms(&p), p));
+            }
+        }
+    }
+    files.sort_by(|a, b| b.0.cmp(&a.0));
+    files.truncate(30);
+    let mut out = Vec::new();
+    for (mtime, path) in files {
+        let Ok(text) = std::fs::read_to_string(&path) else { continue };
+        let mut sid: Option<String> = None;
+        let mut cwd: Option<PathBuf> = None;
+        let mut title = String::new();
+        for line in text.lines().take(25) {
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else { continue };
+            if sid.is_none() {
+                sid = v
+                    .get("payload")
+                    .and_then(|p| p.get("id"))
+                    .or_else(|| v.get("id"))
+                    .and_then(|x| x.as_str())
+                    .map(String::from);
+            }
+            if cwd.is_none() {
+                cwd = v
+                    .get("payload")
+                    .and_then(|p| p.get("cwd"))
+                    .and_then(|x| x.as_str())
+                    .map(PathBuf::from);
+            }
+            if title.is_empty()
+                && let Some(msg) = v.get("payload").and_then(|p| p.get("message")).and_then(|x| x.as_str())
+            {
+                title = clean_session_title(msg);
+            }
+        }
+        let Some(id) = sid else { continue };
+        let project_name = cwd.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
+        let clean_title = if title.is_empty() { id.get(..8).unwrap_or(&id).to_string() } else { title };
+        out.push(AiSession {
+            agent: "codex",
+            resume_cmd: format!("codex resume {id}"),
+            id,
+            title: clean_title,
+            project_name,
+            project_dir: cwd,
+            active: false,
+            sort_key: mtime,
+        });
+    }
+    out
+}
+
+/// Aggregates resumable sessions from Antigravity CLI (`agy`), Claude Code (`claude`), Gemini CLI (`gemini`), and Codex CLI (`codex`).
+pub fn list_all_ai_sessions() -> Vec<AiSession> {
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    let mut sessions = Vec::new();
+    // 1. Antigravity CLI (`agy`) — active conversations first
+    for (idx, (id, active, title)) in list_agy_conversations().into_iter().enumerate() {
+        let clean_title = if title.is_empty() { id.get(..8).unwrap_or(&id).to_string() } else { title };
+        sessions.push(AiSession {
+            agent: "agy",
+            resume_cmd: format!("agy --resume {id}"),
+            id,
+            title: clean_title,
+            project_name: None,
+            project_dir: None,
+            active,
+            sort_key: if active { u64::MAX } else { now_ms.saturating_sub(idx as u64 * 60_000) },
+        });
+    }
+    if let Some(home) = user_home() {
+        sessions.extend(list_claude_sessions(&home));
+        sessions.extend(list_gemini_sessions(&home));
+        sessions.extend(list_codex_sessions(&home));
+    }
+    sessions.sort_by(|a, b| b.sort_key.cmp(&a.sort_key));
+    sessions.truncate(100);
+    sessions
 }
 
 const KNOWN_AGENTS: &[(&str, &str, &str)] = &[

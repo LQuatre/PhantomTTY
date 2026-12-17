@@ -189,7 +189,7 @@ impl Workspace {
         }));
         subs.push(cx.observe_global::<shells::Shells>(|_, cx| cx.notify()));
         subs.push(cx.observe_global::<crate::ai::AiAgents>(|_, cx| cx.notify()));
-        subs.push(cx.observe_global::<crate::ai::AgyHistory>(|_, cx| cx.notify()));
+        subs.push(cx.observe_global::<crate::ai::AiHistory>(|_, cx| cx.notify()));
         subs.push(cx.observe_global::<crate::update::UpdateStatus>(|_, cx| cx.notify()));
         subs.push(cx.observe_window_appearance(window, |_, window, cx| {
             Theme::set_system_dark(inal_ui::look::is_dark(window.appearance()), cx);
@@ -406,8 +406,13 @@ impl Workspace {
     }
 
     fn launch_ai_agent(&mut self, command: &str, split_right: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.launch_ai_agent_in(command, None, split_right, window, cx);
+    }
+
+    fn launch_ai_agent_in(&mut self, command: &str, cwd: Option<PathBuf>, split_right: bool, window: &mut Window, cx: &mut Context<Self>) {
         let shell = self.active_terminal(cx).and_then(|t| t.read(cx).shell().cloned());
-        let item = self.new_terminal(shell, None, window, cx);
+        let dir = cwd.filter(|p| p.is_dir());
+        let item = self.new_terminal(shell, dir, window, cx);
         if split_right {
             self.panes.update(cx, |p, cx| p.split(SplitDirection::Right, item, window, cx));
         } else {
@@ -945,8 +950,8 @@ impl Workspace {
             }
         }
         self.close_menu(cx);
-        if mode == Mode::AgyHistory {
-            crate::ai::refresh_agy_history(cx);
+        if mode == Mode::AiHistory {
+            crate::ai::refresh_ai_history(cx);
         }
         let returning = window.focused(cx).filter(|f| !self.palette.as_ref().is_some_and(|p| p.read(cx).owns(f, cx)));
         if returning.is_some() {
@@ -987,6 +992,7 @@ impl Workspace {
             Cmd::IconTheme(name) => inal_zed::apply_icon_theme(&name, cx),
             Cmd::Open(mode) => self.toggle_palette(mode, window, cx),
             Cmd::LaunchAgent(cmd) => self.launch_ai_agent(&cmd, true, window, cx),
+            Cmd::ResumeSession { cmd, cwd } => self.launch_ai_agent_in(&cmd, cwd, true, window, cx),
             Cmd::SendSnippet(text, run) => self.send_snippet(&text, run, window, cx),
         }
     }
@@ -1064,22 +1070,39 @@ fn palette_rows(mode: Mode, cx: &App) -> Vec<Row> {
                 );
                 rows
             }
-            Mode::AgyHistory => {
-                let list = crate::ai::agy_history(cx);
+            Mode::AiHistory => {
+                let list = crate::ai::ai_history(cx);
                 let mut rows: Vec<Row> = list
                     .iter()
-                    .map(|(id, active, title)| {
-                        let label = if title.is_empty() { id.clone() } else { title.clone() };
-                        let mut r = Row::new(label, IconName::Sparkles, Cmd::LaunchAgent(format!("agy --resume {id}")))
-                            .keywords(&format!("agy conversation resume {id}"));
-                        r.note = Some(if *active { "active".into() } else { id.get(..8).unwrap_or(id).to_string().into() });
+                    .map(|s| {
+                        let label = match &s.project_name {
+                            Some(proj) => format!("{}  ·  {}", s.title, proj),
+                            None => s.title.clone(),
+                        };
+                        let badge: SharedString = if s.active {
+                            format!("{} · active", s.agent).into()
+                        } else {
+                            s.agent.into()
+                        };
+                        let mut r = Row::new(
+                            label,
+                            IconName::Sparkles,
+                            Cmd::ResumeSession { cmd: s.resume_cmd.clone(), cwd: s.project_dir.clone() },
+                        )
+                        .keywords(&format!(
+                            "{} {} {} resume history",
+                            s.agent,
+                            s.id,
+                            s.project_name.as_deref().unwrap_or("")
+                        ));
+                        r.note = Some(badge);
                         r
                     })
                     .collect();
                 if rows.is_empty() {
                     rows.push(
-                        Row::new("Start new Antigravity CLI session (agy)", IconName::Sparkles, Cmd::LaunchAgent("agy".into()))
-                            .keywords("agy new conversation"),
+                        Row::new("Start a new AI Agent session…", IconName::Sparkles, Cmd::Open(Mode::AiAgents))
+                            .keywords("ai agy claude gemini codex new conversation"),
                     );
                 }
                 rows
@@ -2578,66 +2601,78 @@ fn command_rows(cx: &App) -> Vec<Row> {
     use inal_term::actions as term;
     let a = |a: Box<dyn Action>| Cmd::Action(a);
     let mut rows = vec![
-        Row::new("Launch AI Agent…", IconName::Sparkles, Cmd::Open(Mode::AiAgents)).keys(hints::AI_AGENT).keywords("ai claude agy codex gemini opencode aider agent"),
-        Row::new("AI Snippets / Quick Prompts…", IconName::FileText, Cmd::Open(Mode::Snippets)).keys(hints::AI_SNIPPETS).keywords("ai snippets prompts templates"),
-        Row::new("AI Split Workspace (Tree + Agent)", IconName::Columns2, a(Box::new(keys::AiWorkspace))).keys(hints::AI_WORKSPACE).keywords("ai workspace split sidebar"),
-        Row::new("Copy last 100 lines (for AI)", names::COPY, a(Box::new(keys::CopyLastOutput))).keys(hints::COPY_LAST).keywords("copy output scrollback ai paste"),
-        Row::new("Send selection/output to AI pane", IconName::Sparkles, a(Box::new(keys::SendToAiPane))).keys(hints::SEND_TO_AI).keywords("send ai pane error selection context"),
-        Row::new("Resume agy conversation history…", IconName::Sparkles, Cmd::Open(Mode::AgyHistory)).keys(hints::AGY_HISTORY).keywords("agy history conversations resume"),
-        Row::new("Toggle AI Focus / Zen mode", IconName::Maximize2, a(Box::new(keys::ToggleZenMode))).keys(hints::ZEN_MODE).keywords("zen focus fullscreen distraction free"),
-        Row::new("Check for updates", IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack"),
-        Row::new("Reload keybindings (keybindings.toml)", IconName::RotateCcw, a(Box::new(keys::ReloadKeybindings))).keywords("keybindings shortcuts keys reload toml"),
-        Row::new("What's New (Patch Notes)", IconName::Sparkles, a(Box::new(keys::ShowWhatsNew))).keywords("whats new patch notes changelog release"),
-        Row::new(t!("New tab"), names::NEW_TERMINAL, a(Box::new(keys::NewTab))).keys(hints::NEW_TAB).keywords("new terminal tab"),
-        Row::new("New WSL Ubuntu tab", IconName::Server, a(Box::new(keys::NewWslTab))).keys(hints::NEW_WSL).keywords("wsl ubuntu linux bash"),
-        Row::new("Cycle Ghostty visual shader (None / Glow / CRT / Cyber)", IconName::Palette, a(Box::new(keys::CycleVisualEffect))).keys(hints::CYCLE_FX).keywords("shader crt scanlines neon glow ghostty"),
-        Row::new(t!("New tab with…"), IconName::SquareTerminal, Cmd::Open(Mode::Shells)).keywords("shell profile powershell cmd bash wsl"),
+        // ---- AI & Workflow ----
+        Row::new("Launch AI Agent…", IconName::Sparkles, Cmd::Open(Mode::AiAgents)).keys(hints::AI_AGENT).keywords("claude agy codex gemini opencode aider agent").group("AI"),
+        Row::new("AI Sessions History (All Agents)…", IconName::Sparkles, Cmd::Open(Mode::AiHistory)).keys(hints::AGY_HISTORY).keywords("agy claude gemini codex history conversations resume").group("AI"),
+        Row::new("Send selection / output to AI pane", IconName::Sparkles, a(Box::new(keys::SendToAiPane))).keys(hints::SEND_TO_AI).keywords("send pane error selection context").group("AI"),
+        Row::new("AI Split Workspace (Tree + Agent)", IconName::Columns2, a(Box::new(keys::AiWorkspace))).keys(hints::AI_WORKSPACE).keywords("workspace split sidebar").group("AI"),
+        Row::new("AI Snippets / Quick Prompts…", IconName::FileText, Cmd::Open(Mode::Snippets)).keys(hints::AI_SNIPPETS).keywords("snippets prompts templates").group("AI"),
+        Row::new("Copy last 100 lines (for AI)", names::COPY, a(Box::new(keys::CopyLastOutput))).keys(hints::COPY_LAST).keywords("copy output scrollback paste").group("AI"),
+        Row::new("Toggle AI Focus / Zen mode", IconName::Maximize2, a(Box::new(keys::ToggleZenMode))).keys(hints::ZEN_MODE).keywords("zen focus fullscreen distraction free").group("AI"),
+
+        // ---- Tabs & Windows ----
+        Row::new(t!("New tab"), names::NEW_TERMINAL, a(Box::new(keys::NewTab))).keys(hints::NEW_TAB).keywords("new terminal tab").group("Tabs"),
+        Row::new("New WSL Ubuntu tab", IconName::Server, a(Box::new(keys::NewWslTab))).keys(hints::NEW_WSL).keywords("wsl ubuntu linux bash").group("Tabs"),
+        Row::new(t!("New tab with…"), IconName::SquareTerminal, Cmd::Open(Mode::Shells)).keywords("shell profile powershell cmd bash wsl").group("Tabs"),
+        Row::new(t!("New window"), IconName::AppWindow, a(Box::new(keys::NewWindow))).keys(hints::NEW_WINDOW).keywords("window").group("Tabs"),
+        Row::new("Open Phantom as Administrator (UAC)", IconName::AppWindow, a(Box::new(keys::NewAdminWindow))).keywords("admin administrator uac elevated root sudo powershell").group("Tabs"),
+        Row::new(t!("Close tab"), names::CLOSE, a(Box::new(keys::ClosePane))).keys(hints::CLOSE).keywords("close tab").group("Tabs"),
+        Row::new(t!("Next tab"), IconName::ChevronRight, a(Box::new(keys::NextTab))).keys(hints::NEXT_TAB).group("Tabs"),
+        Row::new(t!("Previous tab"), IconName::ChevronLeft, a(Box::new(keys::PrevTab))).keys(hints::PREV_TAB).group("Tabs"),
+        Row::new(t!("Move tab left"), IconName::ChevronsLeft, a(Box::new(keys::MoveTabLeft))).group("Tabs"),
+        Row::new(t!("Move tab right"), IconName::ChevronsRight, a(Box::new(keys::MoveTabRight))).group("Tabs"),
+        Row::new("Move tab to new window", IconName::AppWindow, a(Box::new(keys::MoveTabToNewWindow))).keys(hints::MOVE_TAB_WINDOW).keywords("move tab detach window pop out").group("Tabs"),
+        Row::new("Move tab to other Phantom window", IconName::AppWindow, a(Box::new(keys::MoveTabToOtherWindow))).keys(hints::MOVE_TAB_OTHER).keywords("move tab send other window transfer").group("Tabs"),
+
+        // ---- Panes & Splits ----
+        Row::new(t!("Split right"), names::SPLIT_RIGHT, a(Box::new(keys::SplitRight))).keys(hints::SPLIT_RIGHT).keywords("split pane vertical").group("Panes"),
+        Row::new(t!("Split down"), names::SPLIT_DOWN, a(Box::new(keys::SplitDown))).keys(hints::SPLIT_DOWN).keywords("split pane horizontal").group("Panes"),
+        Row::new(t!("Split left"), names::SPLIT_RIGHT, a(Box::new(keys::SplitLeft))).keywords("split pane").group("Panes"),
+        Row::new(t!("Split up"), names::SPLIT_DOWN, a(Box::new(keys::SplitUp))).keywords("split pane").group("Panes"),
+        Row::new(t!("Close pane"), names::CLOSE, a(Box::new(keys::CloseSplit))).keywords("close pane split").group("Panes"),
+        Row::new(t!("Focus pane on the left"), IconName::ArrowLeft, a(Box::new(keys::FocusLeft))).keys(hints::FOCUS_LEFT).group("Panes"),
+        Row::new(t!("Focus pane on the right"), IconName::ArrowRight, a(Box::new(keys::FocusRight))).keys(hints::FOCUS_RIGHT).group("Panes"),
+        Row::new(t!("Focus pane above"), IconName::ArrowUp, a(Box::new(keys::FocusUp))).keys(hints::FOCUS_UP).group("Panes"),
+        Row::new(t!("Focus pane below"), IconName::ArrowDown, a(Box::new(keys::FocusDown))).keys(hints::FOCUS_DOWN).group("Panes"),
+        Row::new(t!("Maximize pane"), IconName::Maximize2, a(Box::new(keys::ToggleZoom))).keys(hints::ZOOM).keywords("zoom maximize restore").group("Panes"),
+        Row::new(t!("Even out panes"), IconName::Columns2, a(Box::new(keys::Equalize))).keywords("equalize balance sizes").group("Panes"),
+
+        // ---- View & Appearance ----
+        Row::new(t!("Toggle file tree"), names::SIDEBAR, a(Box::new(keys::ToggleSidebar))).keys(hints::TOGGLE_SIDEBAR).keywords("sidebar explorer").group("View"),
+        Row::new(t!("Focus file tree"), IconName::FolderTree, a(Box::new(keys::FocusFileTree))).keys(hints::FILE_TREE).keywords("explorer sidebar").group("View"),
+        Row::new("Cycle Phantom Shader FX (None / Glow / CRT / Cyber)", IconName::Palette, a(Box::new(keys::CycleVisualEffect))).keys(hints::CYCLE_FX).keywords("shader crt scanlines neon glow ghostty").group("View"),
+        Row::new(t!("Select theme…"), names::THEME, Cmd::Open(Mode::Themes)).keywords("color theme colour scheme zed").group("View"),
+        Row::new(t!("Select icon theme…"), IconName::FolderTree, Cmd::Open(Mode::IconThemes)).keywords("file icons zed").group("View"),
+        Row::new(t!("Bigger font"), IconName::Plus, a(Box::new(keys::ZoomIn))).keys(hints::FONT_BIGGER).keywords("font size zoom in increase").group("View"),
+        Row::new(t!("Smaller font"), IconName::Minus, a(Box::new(keys::ZoomOut))).keys(hints::FONT_SMALLER).keywords("font size zoom out decrease").group("View"),
+        Row::new(t!("Reset font size"), IconName::RotateCcw, a(Box::new(keys::ZoomReset))).keys(hints::FONT_RESET).keywords("font size zoom").group("View"),
+
+        // ---- Terminal ----
+        Row::new(t!("Find in terminal"), names::SEARCH, a(Box::new(term::Find))).keys(hints::FIND).keywords("search").group("Terminal"),
+        Row::new(t!("Copy"), names::COPY, a(Box::new(term::Copy))).keys(hints::COPY).group("Terminal"),
+        Row::new(t!("Paste"), names::PASTE, a(Box::new(term::Paste))).keys(hints::PASTE).group("Terminal"),
+        Row::new(t!("Select all"), IconName::TextCursorInput, a(Box::new(term::SelectAll))).group("Terminal"),
+        Row::new(t!("Clear terminal"), IconName::Eraser, a(Box::new(term::Clear))).keywords("cls clear scrollback").group("Terminal"),
+        Row::new(t!("Scroll to top"), IconName::ArrowUpToLine, a(Box::new(term::ScrollToTop))).group("Terminal"),
+        Row::new(t!("Scroll to bottom"), IconName::ArrowDownToLine, a(Box::new(term::ScrollToBottom))).group("Terminal"),
+        Row::new(t!("Restart shell"), IconName::RotateCcw, a(Box::new(term::Restart))).keywords("restart respawn").group("Terminal"),
     ];
+    // Individual shells before Phantom/Quit so they stay searchable without cluttering the top
     for s in shells::list(cx) {
         rows.push(
             Row::new(inal_ui::i18n::fill(t!("New tab: {shell}"), &[("shell", &s.name)]), shells::icon_of(s), Cmd::Shell(s.id.clone()))
-                .keywords(&format!("new tab shell {} {}", s.name, s.id)),
+                .keywords(&format!("new tab shell {} {}", s.name, s.id))
+                .group("Shells"),
         );
     }
+    // ---- Phantom & Settings (always last, ending with Quit) ----
     rows.extend([
-        Row::new(t!("New window"), IconName::AppWindow, a(Box::new(keys::NewWindow))).keys(hints::NEW_WINDOW),
-        Row::new("Open Phantom as Administrator (UAC)", IconName::AppWindow, a(Box::new(keys::NewAdminWindow))).keywords("admin administrator uac elevated root sudo powershell"),
-        Row::new(t!("Split right"), names::SPLIT_RIGHT, a(Box::new(keys::SplitRight))).keys(hints::SPLIT_RIGHT).keywords("split pane vertical"),
-        Row::new(t!("Split down"), names::SPLIT_DOWN, a(Box::new(keys::SplitDown))).keys(hints::SPLIT_DOWN).keywords("split pane horizontal"),
-        Row::new(t!("Split left"), names::SPLIT_RIGHT, a(Box::new(keys::SplitLeft))).keywords("split pane"),
-        Row::new(t!("Split up"), names::SPLIT_DOWN, a(Box::new(keys::SplitUp))).keywords("split pane"),
-        Row::new(t!("Close tab"), names::CLOSE, a(Box::new(keys::ClosePane))).keys(hints::CLOSE).keywords("close tab"),
-        Row::new(t!("Close pane"), names::CLOSE, a(Box::new(keys::CloseSplit))).keywords("close pane split"),
-        Row::new(t!("Focus pane on the left"), IconName::ArrowLeft, a(Box::new(keys::FocusLeft))).keys(hints::FOCUS_LEFT),
-        Row::new(t!("Focus pane on the right"), IconName::ArrowRight, a(Box::new(keys::FocusRight))).keys(hints::FOCUS_RIGHT),
-        Row::new(t!("Focus pane above"), IconName::ArrowUp, a(Box::new(keys::FocusUp))).keys(hints::FOCUS_UP),
-        Row::new(t!("Focus pane below"), IconName::ArrowDown, a(Box::new(keys::FocusDown))).keys(hints::FOCUS_DOWN),
-        Row::new(t!("Next tab"), IconName::ChevronRight, a(Box::new(keys::NextTab))).keys(hints::NEXT_TAB),
-        Row::new(t!("Previous tab"), IconName::ChevronLeft, a(Box::new(keys::PrevTab))).keys(hints::PREV_TAB),
-        Row::new(t!("Move tab left"), IconName::ChevronsLeft, a(Box::new(keys::MoveTabLeft))),
-        Row::new(t!("Move tab right"), IconName::ChevronsRight, a(Box::new(keys::MoveTabRight))),
-        Row::new("Move tab to new window", IconName::AppWindow, a(Box::new(keys::MoveTabToNewWindow))).keys(hints::MOVE_TAB_WINDOW).keywords("move tab detach window pop out"),
-        Row::new("Move tab to other Phantom window", IconName::AppWindow, a(Box::new(keys::MoveTabToOtherWindow))).keys(hints::MOVE_TAB_OTHER).keywords("move tab send other window transfer"),
-        Row::new(t!("Maximize pane"), IconName::Maximize2, a(Box::new(keys::ToggleZoom))).keys(hints::ZOOM).keywords("zoom maximize restore"),
-        Row::new(t!("Even out panes"), IconName::Columns2, a(Box::new(keys::Equalize))).keywords("equalize balance sizes"),
-        Row::new(t!("Toggle file tree"), names::SIDEBAR, a(Box::new(keys::ToggleSidebar))).keys(hints::TOGGLE_SIDEBAR).keywords("sidebar explorer"),
-        Row::new(t!("Focus file tree"), IconName::FolderTree, a(Box::new(keys::FocusFileTree))).keys(hints::FILE_TREE).keywords("explorer sidebar"),
-        Row::new(t!("Select theme…"), names::THEME, Cmd::Open(Mode::Themes)).keywords("color theme colour scheme zed"),
-        Row::new(t!("Select icon theme…"), IconName::FolderTree, Cmd::Open(Mode::IconThemes)).keywords("file icons zed"),
-        Row::new(t!("Extensions"), names::EXTENSIONS, a(Box::new(keys::OpenExtensions))).keys(hints::EXTENSIONS).keywords("zed themes install"),
-        Row::new(t!("Settings"), names::SETTINGS, a(Box::new(keys::OpenSettings))).keys(hints::SETTINGS).keywords("preferences options"),
-        Row::new(t!("Bigger font"), IconName::Plus, a(Box::new(keys::ZoomIn))).keys(hints::FONT_BIGGER).keywords("font size zoom in increase"),
-        Row::new(t!("Smaller font"), IconName::Minus, a(Box::new(keys::ZoomOut))).keys(hints::FONT_SMALLER).keywords("font size zoom out decrease"),
-        Row::new(t!("Reset font size"), IconName::RotateCcw, a(Box::new(keys::ZoomReset))).keys(hints::FONT_RESET).keywords("font size zoom"),
-        Row::new(t!("Find in terminal"), names::SEARCH, a(Box::new(term::Find))).keys(hints::FIND).keywords("search"),
-        Row::new(t!("Copy"), names::COPY, a(Box::new(term::Copy))).keys(hints::COPY),
-        Row::new(t!("Paste"), names::PASTE, a(Box::new(term::Paste))).keys(hints::PASTE),
-        Row::new(t!("Select all"), IconName::TextCursorInput, a(Box::new(term::SelectAll))),
-        Row::new(t!("Clear terminal"), IconName::Eraser, a(Box::new(term::Clear))).keywords("cls clear scrollback"),
-        Row::new(t!("Scroll to top"), IconName::ArrowUpToLine, a(Box::new(term::ScrollToTop))),
-        Row::new(t!("Scroll to bottom"), IconName::ArrowDownToLine, a(Box::new(term::ScrollToBottom))),
-        Row::new(t!("Restart shell"), IconName::RotateCcw, a(Box::new(term::Restart))).keywords("restart respawn"),
-        Row::new(t!("Quit"), IconName::Power, a(Box::new(keys::Quit))).keywords("exit close app"),
+        Row::new(t!("Settings"), names::SETTINGS, a(Box::new(keys::OpenSettings))).keys(hints::SETTINGS).keywords("preferences options shortcuts snippets").group("Phantom"),
+        Row::new(t!("Extensions"), names::EXTENSIONS, a(Box::new(keys::OpenExtensions))).keys(hints::EXTENSIONS).keywords("zed themes install").group("Phantom"),
+        Row::new("What's New (Patch Notes)", IconName::Sparkles, a(Box::new(keys::ShowWhatsNew))).keywords("whats new patch notes changelog release").group("Phantom"),
+        Row::new("Check for updates", IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack").group("Phantom"),
+        Row::new("Reload keybindings (keybindings.toml)", IconName::RotateCcw, a(Box::new(keys::ReloadKeybindings))).keywords("keybindings shortcuts keys reload toml").group("Phantom"),
+        Row::new(t!("Quit"), IconName::Power, a(Box::new(keys::Quit))).keywords("exit close app").group("Phantom"),
     ]);
     rows
 }
@@ -2708,7 +2743,7 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::AiWorkspace, window, cx| this.open_ai_workspace(window, cx)))
             .on_action(cx.listener(|this, _: &keys::CopyLastOutput, window, cx| this.with_terminal(window, cx, |t, cx| t.copy_last_output(100, cx))))
             .on_action(cx.listener(|this, _: &keys::SendToAiPane, window, cx| this.send_to_ai_pane(window, cx)))
-            .on_action(cx.listener(|this, _: &keys::AgyHistory, window, cx| this.toggle_palette(Mode::AgyHistory, window, cx)))
+            .on_action(cx.listener(|this, _: &keys::AgyHistory, window, cx| this.toggle_palette(Mode::AiHistory, window, cx)))
             .on_action(cx.listener(|this, _: &keys::ToggleZenMode, _, cx| this.toggle_zen_mode(cx)))
             .on_action(cx.listener(|_this, _: &keys::CheckForUpdates, _, cx| crate::update::check_now(cx)))
             .on_action(cx.listener(|_this, _: &keys::ReloadKeybindings, _, cx| crate::keys::apply_custom_keys(cx)))

@@ -57,7 +57,12 @@ pub enum Cmd {
     /// Show another list in the palette.
     Open(Mode),
     /// Launch an AI CLI agent in a new right split (or tab).
+    /// Launch an AI agent command in a split (optionally in a specific project folder).
     LaunchAgent(String),
+    ResumeSession {
+        cmd: String,
+        cwd: Option<std::path::PathBuf>,
+    },
     /// Type a snippet into the active terminal (`run = true` appends Enter).
     SendSnippet(String, bool),
 }
@@ -71,6 +76,7 @@ impl Clone for Cmd {
             Cmd::IconTheme(s) => Cmd::IconTheme(s.clone()),
             Cmd::Open(m) => Cmd::Open(*m),
             Cmd::LaunchAgent(s) => Cmd::LaunchAgent(s.clone()),
+            Cmd::ResumeSession { cmd, cwd } => Cmd::ResumeSession { cmd: cmd.clone(), cwd: cwd.clone() },
             Cmd::SendSnippet(s, r) => Cmd::SendSnippet(s.clone(), *r),
         }
     }
@@ -84,7 +90,7 @@ pub enum Mode {
     Shells,
     AiAgents,
     Snippets,
-    AgyHistory,
+    AiHistory,
 }
 
 /// One line of a list.
@@ -116,6 +122,15 @@ impl Row {
 
     pub fn keywords(mut self, words: &str) -> Self {
         self.keywords = words.to_lowercase();
+        self
+    }
+
+    pub fn group(mut self, group: &'static str) -> Self {
+        self.note = Some(group.into());
+        if !self.keywords.is_empty() {
+            self.keywords.push(' ');
+        }
+        self.keywords.push_str(&group.to_lowercase());
         self
     }
 }
@@ -171,8 +186,8 @@ impl Palette {
                 this.search(cx);
                 cx.notify();
             }),
-            cx.observe_global::<crate::ai::AgyHistory>(|this, cx| {
-                if this.mode != Mode::AgyHistory {
+            cx.observe_global::<crate::ai::AiHistory>(|this, cx| {
+                if this.mode != Mode::AiHistory {
                     return;
                 }
                 this.rows = (this.source)(this.mode, cx);
@@ -370,7 +385,7 @@ fn placeholder(mode: Mode) -> &'static str {
         Mode::Shells => t!("Open a new tab with"),
         Mode::AiAgents => "Launch an AI coding agent in a split",
         Mode::Snippets => "Insert an AI prompt or dev snippet",
-        Mode::AgyHistory => "Search and resume an Antigravity CLI conversation",
+        Mode::AiHistory => "Search all AI sessions (agy, claude, gemini, codex)…",
     }
 }
 
@@ -471,7 +486,7 @@ impl Render for Palette {
             Mode::Shells => Some(t!("New tab")),
             Mode::AiAgents => Some("AI Agent"),
             Mode::Snippets => Some("Snippets"),
-            Mode::AgyHistory => Some("agy History"),
+            Mode::AiHistory => Some("AI History"),
         };
         let count = self.hits.len();
         let shadow = BoxShadow {
