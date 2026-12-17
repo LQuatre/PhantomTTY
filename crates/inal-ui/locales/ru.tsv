@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	История ИИ-сессий (все а�
 Send selection / output to AI pane	Отправить выделение / вывод в ИИ-панель
 Toggle AI Focus / Zen mode	Переключить режим Фокус / Дзен
 Check for updates	Проверить обновления
+ANSI colours, normal and bright	Цвета ANSI, обычные и яркие
+Acrylic	Акрил
+Background	Фон
+Browse more icon themes…	Больше тем значков…
+Browse more themes…	Больше тем…
+Built-in	Встроенная
+Built-in icons	Встроенные значки
+Can't reach Zed's library; showing the list saved {when}.	Библиотека Zed недоступна; сохранённый список от {when}.
+Can't read this folder	Не удалось прочитать папку
+Check the connection and try again. Installed themes keep working.	Проверьте соединение и повторите. Установленные темы работают.
+Click again to delete	Нажмите ещё раз для удаления
+Close	Закрыть
+Close find	Закрыть поиск
+Collapse all	Свернуть всё
+Contrast	Контраст
+Copy path	Копировать путь
+Copy relative path	Копировать относительный путь
+Could not start {shell}	Не удалось запустить {shell}
+Couldn't create it	Не удалось создать
+Couldn't move it to the Recycle Bin	Не удалось переместить в Корзину
+Couldn't open it	Не удалось открыть
+Couldn't rename	Не удалось переименовать
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= и Ctrl+- меняют один терминал
+Cursor, selection and highlights, over any theme	Курсор, выделение и подсветка для любой темы
+Default shell…	Оболочка по умолчанию…
+Dimmed when shown	Приглушены при показе
+Failed	Ошибка
+File tree icons	Значки дерева файлов
+Follow Windows	Как в Windows
+Follow rustyfiles	Как в rustyfiles
+From extensions	Из расширений
+From rustyfiles	Из rustyfiles
+Get more themes from Zed's library	Больше тем из библиотеки Zed
+Hide hidden files	Скрыть скрытые файлы
+How much colour lies over the backdrop	Интенсивность цвета поверх фона
+How much the terminal covers the backdrop	Насколько терминал перекрывает фон
+Hue	Тон
+HyperGlass	HyperGlass
+In use	Используется
+Insert path in terminal	Вставить путь в терминал
+Install a theme from the Themes tab and it shows up here.	Установите тему во вкладке Темы, и она появится здесь.
+Installing… {pct}%	Установка… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	Светлый или тёмный для rustyfiles; Чёрный работает на любом фоне
+Lightness	Светлота
+Lines	Строки
+Lines each terminal keeps	Количество хранимых строк
+Looking for shells…	Поиск оболочек…
+Mica	Mica
+Muted text	Приглушённый текст
+My theme	Моя тема
+NEW TAB	НОВАЯ ВКЛАДКА
+New file	Новый файл
+New folder	Новая папка
+New tab options	Параметры новой вкладки
+New terminal	Новый терминал
+Next match	Следующее совпадение
+No description.	Нет описания.
+No matches for “{query}”	Нет совпадений для «{query}»
+Nothing here yet	Пока пусто
+Offline	Офлайн
+Open	Открыть
+Open a shell	Открыть оболочку
+Open in File Explorer	Открыть в Проводнике
+Open in rustyfiles	Открыть в rustyfiles
+Open terminal here	Открыть терминал здесь
+Otherwise the logo or Ctrl+Shift+B opens it	Иначе открывается логотипом или Ctrl+Shift+B
+Panels	Панели
+Previous match	Предыдущее совпадение
+Refresh	Обновить
+Refresh the library	Обновить библиотеку
+Removing…	Удаление…
+Rename	Переименовать
+Reveal in File Explorer	Показать в Проводнике
+Reveal in rustyfiles	Показать в rustyfiles
+Saturation	Насыщенность
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	Сохранено как тема Zed в папке тем.
+Search themes and icon themes	Поиск тем и значков
+Select a theme (arrows preview it)	Выберите тему (стрелки для предпросмотра)
+Select an icon theme	Выберите тему значков
+Selection	Выделение
+Show more ({n})	Показать ещё ({n})
+Show or hide the file tree	Показать или скрыть дерево файлов
+Something with this name is already here	Элемент с таким именем уже существует
+Text	Текст
+The theme could not be saved:	Не удалось сохранить тему:
+The theme's	Из темы
+Theme name	Название темы
+Themes and icon themes from Zed's extension library	Темы и значки из библиотеки Zed
+This folder is empty	Папка пуста
+Try again	Повторить
+Try another word, or look in the other tab.	Попробуйте другое слово или другую вкладку.
+Untitled	Без названия
+Update to {version}	Обновить до {version}
+Updated {when}	Обновлено {when}
+Updating the library…	Обновление библиотеки…
+Use rustyfiles' look	Использовать стиль rustyfiles
+What a new tab starts	Что запускает новая вкладка
+What shows through the window. HyperGlass is rustyfiles' live glass	Что просвечивает через окно. HyperGlass — живое стекло rustyfiles
+Window	Окно
+Windows doesn't allow this name	Windows запрещает это имя
+Zed's library is out of reach	Библиотека Zed недоступна
+back	назад
+by {author}	автор: {author}
+close	закрыть
+hard to read	плохо читается
+just now	только что
+move	выбор
+run	запуск
+rustyfiles' look	стиль rustyfiles
+text	текст
+themes and icons	темы и значки
+{n} days ago	{n} дн. назад
+{n} downloads	{n} загрузок
+{n} h ago	{n} ч назад
+{n} min ago	{n} мин назад
+User home	Домашняя папка
+Active folder	Текущая папка
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	GPU-свечение курсора и CRT-линии без RAM (Ctrl+Shift+G)
+Terminal padding	Отступ терминала
+Inner breathing room around the terminal grid	Внутренний отступ вокруг сетки терминала
+Make terminal text heavier/bolder for readability	Сделать текст терминала толще и читабельнее
+Font ligatures	Лигатуры шрифта
+Render coding arrows and operators like =>, !=, ->	Отображать стрелки и операторы кода (=>, !=, ->)
+AI notification sound	Звук уведомлений ИИ
+Chime when a background AI agent finishes or awaits input	Звук, когда фоновый ИИ-агент завершил работу или ждёт
+New tab folder	Папка новой вкладки
+Applied immediately (splits always stay in the active folder)	Применяется сразу (сплиты остаются в текущей папке)
+Auto-run	Автозапуск
+Edit in snippets.toml	Открыть snippets.toml
+AI & Workflow	ИИ и Работа
+Tabs & Windows	Вкладки и Окна
+Panes & Interface	Панели и Интерфейс
+Launch AI Agent	Запустить ИИ-агента
+Send selection/output to AI pane	Отправить выделение/вывод в ИИ-панель
+AI Sessions History (All Agents)	История ИИ-сессий (все)
+AI Snippets / Quick Prompts	ИИ-сниппеты / Промпты
+AI Split Workspace	ИИ-пространство с панелями
+Copy last 100 lines (AI)	Копировать последние 100 строк (ИИ)
+New WSL Ubuntu tab	Новая вкладка WSL Ubuntu
+Move tab to new window	Переместить вкладку в новое окно
+Move tab to other window	Переместить вкладку в другое окно
+Split pane right	Разделить панель вправо
+Split pane down	Разделить панель вниз
+Cycle Phantom Shader FX	Переключить Shader FX Phantom

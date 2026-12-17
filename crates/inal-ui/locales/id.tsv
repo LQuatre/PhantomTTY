@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	Riwayat Sesi AI (Semua Agen)…
 Send selection / output to AI pane	Kirim pilihan / keluaran ke panel AI
 Toggle AI Focus / Zen mode	Alihkan mode Fokus / Zen AI
 Check for updates	Periksa pembaruan
+ANSI colours, normal and bright	Warna ANSI, normal dan terang
+Acrylic	Akrilik
+Background	Latar belakang
+Browse more icon themes…	Jelajahi tema ikon lainnya…
+Browse more themes…	Jelajahi tema lainnya…
+Built-in	Bawaan
+Built-in icons	Ikon bawaan
+Can't reach Zed's library; showing the list saved {when}.	Tidak dapat menjangkau pustaka Zed; menampilkan daftar tersimpan {when}.
+Can't read this folder	Tidak dapat membaca folder ini
+Check the connection and try again. Installed themes keep working.	Periksa koneksi lalu coba lagi. Tema terpasang tetap berfungsi.
+Click again to delete	Klik lagi untuk menghapus
+Close	Tutup
+Close find	Tutup pencarian
+Collapse all	Tutup semua
+Contrast	Kontras
+Copy path	Salin jalur
+Copy relative path	Salin jalur relatif
+Could not start {shell}	Gagal menjalankan {shell}
+Couldn't create it	Tidak dapat membuatnya
+Couldn't move it to the Recycle Bin	Tidak dapat memindahkan ke Recycle Bin
+Couldn't open it	Tidak dapat membukanya
+Couldn't rename	Tidak dapat mengganti nama
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= dan Ctrl+- mengubah satu terminal
+Cursor, selection and highlights, over any theme	Kursor, pilihan, dan sorotan pada semua tema
+Default shell…	Shell bawaan…
+Dimmed when shown	Redup saat ditampilkan
+Failed	Gagal
+File tree icons	Ikon pohon berkas
+Follow Windows	Ikuti Windows
+Follow rustyfiles	Ikuti rustyfiles
+From extensions	Dari ekstensi
+From rustyfiles	Dari rustyfiles
+Get more themes from Zed's library	Dapatkan tema lain dari pustaka Zed
+Hide hidden files	Sembunyikan berkas tersembunyi
+How much colour lies over the backdrop	Intensitas warna di atas latar
+How much the terminal covers the backdrop	Seberapa penuh terminal menutupi latar
+Hue	Rona
+HyperGlass	HyperGlass
+In use	Digunakan
+Insert path in terminal	Sisipkan jalur ke terminal
+Install a theme from the Themes tab and it shows up here.	Pasang tema dari tab Tema dan akan muncul di sini.
+Installing… {pct}%	Memasang… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	Terang atau gelap untuk rustyfiles; Hitam cocok di semua latar
+Lightness	Kecerahan
+Lines	Baris
+Lines each terminal keeps	Jumlah baris tersimpan per terminal
+Looking for shells…	Mencari shell…
+Mica	Mica
+Muted text	Teks redup
+My theme	Tema saya
+NEW TAB	TAB BARU
+New file	Berkas baru
+New folder	Folder baru
+New tab options	Opsi tab baru
+New terminal	Terminal baru
+Next match	Hasil berikutnya
+No description.	Tidak ada deskripsi.
+No matches for “{query}”	Tidak ada hasil untuk “{query}”
+Nothing here yet	Belum ada apa pun di sini
+Offline	Luring
+Open	Buka
+Open a shell	Buka shell
+Open in File Explorer	Buka di File Explorer
+Open in rustyfiles	Buka di rustyfiles
+Open terminal here	Buka terminal di sini
+Otherwise the logo or Ctrl+Shift+B opens it	Jika tidak, logo atau Ctrl+Shift+B membukanya
+Panels	Panel
+Previous match	Hasil sebelumnya
+Refresh	Muat ulang
+Refresh the library	Muat ulang pustaka
+Removing…	Menghapus…
+Rename	Ganti nama
+Reveal in File Explorer	Tampilkan di File Explorer
+Reveal in rustyfiles	Tampilkan di rustyfiles
+Saturation	Saturasi
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	Disimpan sebagai berkas tema Zed di folder tema.
+Search themes and icon themes	Cari tema dan ikon
+Select a theme (arrows preview it)	Pilih tema (panah untuk pratinjau)
+Select an icon theme	Pilih tema ikon
+Selection	Pilihan
+Show more ({n})	Tampilkan lainnya ({n})
+Show or hide the file tree	Tampilkan atau sembunyikan pohon berkas
+Something with this name is already here	Nama ini sudah ada
+Text	Teks
+The theme could not be saved:	Tema tidak dapat disimpan:
+The theme's	Dari tema
+Theme name	Nama tema
+Themes and icon themes from Zed's extension library	Tema dan ikon dari pustaka ekstensi Zed
+This folder is empty	Folder ini kosong
+Try again	Coba lagi
+Try another word, or look in the other tab.	Coba kata lain atau lihat di tab lain.
+Untitled	Tanpa judul
+Update to {version}	Perbarui ke {version}
+Updated {when}	Diperbarui {when}
+Updating the library…	Memperbarui pustaka…
+Use rustyfiles' look	Gunakan tampilan rustyfiles
+What a new tab starts	Shell yang dibuka tab baru
+What shows through the window. HyperGlass is rustyfiles' live glass	Efek tembus pandang jendela. HyperGlass adalah kaca langsung rustyfiles
+Window	Jendela
+Windows doesn't allow this name	Windows tidak mengizinkan nama ini
+Zed's library is out of reach	Pustaka Zed tidak terjangkau
+back	kembali
+by {author}	oleh {author}
+close	tutup
+hard to read	sulit dibaca
+just now	baru saja
+move	pilih
+run	jalankan
+rustyfiles' look	tampilan rustyfiles
+text	teks
+themes and icons	tema & ikon
+{n} days ago	{n} hari lalu
+{n} downloads	{n} unduhan
+{n} h ago	{n} jam lalu
+{n} min ago	{n} mnt lalu
+User home	Folder pengguna
+Active folder	Folder aktif
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	Cahaya kursor GPU & garis CRT tanpa RAM ekstra (Ctrl+Shift+G)
+Terminal padding	Margin terminal
+Inner breathing room around the terminal grid	Ruang dalam di sekitar kisi terminal
+Make terminal text heavier/bolder for readability	Tebalkan teks terminal agar lebih mudah dibaca
+Font ligatures	Ligatur font
+Render coding arrows and operators like =>, !=, ->	Tampilkan panah dan operator kode (=>, !=, ->)
+AI notification sound	Suara notifikasi AI
+Chime when a background AI agent finishes or awaits input	Bunyi saat agen AI latar selesai atau menunggu masukan
+New tab folder	Folder tab baru
+Applied immediately (splits always stay in the active folder)	Langsung berlaku (split tetap di folder aktif)
+Auto-run	Jalankan otomatis
+Edit in snippets.toml	Ubah snippets.toml
+AI & Workflow	AI & Alur Kerja
+Tabs & Windows	Tab & Jendela
+Panes & Interface	Panel & Antarmuka
+Launch AI Agent	Jalankan Agen AI
+Send selection/output to AI pane	Kirim pilihan/keluaran ke panel AI
+AI Sessions History (All Agents)	Riwayat Sesi AI (Semua)
+AI Snippets / Quick Prompts	Cuplikan AI / Prompt Cepat
+AI Split Workspace	Ruang Kerja AI Terbagi
+Copy last 100 lines (AI)	Salin 100 baris terakhir (AI)
+New WSL Ubuntu tab	Tab WSL Ubuntu baru
+Move tab to new window	Pindah tab ke jendela baru
+Move tab to other window	Pindah tab ke jendela lain
+Split pane right	Bagi panel ke kanan
+Split pane down	Bagi panel ke bawah
+Cycle Phantom Shader FX	Ganti Phantom Shader FX

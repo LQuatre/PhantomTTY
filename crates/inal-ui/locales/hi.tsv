@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	AI सत्र इतिहास (सभ�
 Send selection / output to AI pane	चयन / आउटपुट AI पेन में भेजें
 Toggle AI Focus / Zen mode	AI फ़ोकस / ज़ेन मोड टॉगल करें
 Check for updates	अपडेट जांचें
+ANSI colours, normal and bright	ANSI रंग (सामान्य और चमकीले)
+Acrylic	एक्रिलिक
+Background	पृष्ठभूमि
+Browse more icon themes…	और आइकन थीम देखें…
+Browse more themes…	और थीम देखें…
+Built-in	अंतर्निहित
+Built-in icons	अंतर्निहित आइकन
+Can't reach Zed's library; showing the list saved {when}.	Zed लाइब्रेरी से संपर्क नहीं हुआ; {when} की सहेजी गई सूची दिखाई जा रही है।
+Can't read this folder	यह फ़ोल्डर नहीं पढ़ा जा सका
+Check the connection and try again. Installed themes keep working.	कनेक्शन जांचें और फिर प्रयास करें। इंस्टॉल की गई थीम काम करती रहेंगी।
+Click again to delete	हटाने के लिए फिर क्लिक करें
+Close	बंद करें
+Close find	खोज बंद करें
+Collapse all	सभी समेटें
+Contrast	कंट्रास्ट
+Copy path	पथ कॉपी करें
+Copy relative path	सापेक्ष पथ कॉपी करें
+Could not start {shell}	{shell} शुरू नहीं हो सका
+Couldn't create it	बनाया नहीं जा सका
+Couldn't move it to the Recycle Bin	रीसायकल बिन में नहीं भेजा जा सका
+Couldn't open it	खोला नहीं जा सका
+Couldn't rename	नाम नहीं बदला जा सका
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= और Ctrl+- एक टर्मिनल बदलते हैं
+Cursor, selection and highlights, over any theme	किसी भी थीम पर कर्सर, चयन और हाइलाइट
+Default shell…	डिफ़ॉल्ट शेल…
+Dimmed when shown	दिखाने पर धुंधले
+Failed	विफल
+File tree icons	फ़ाइल ट्री आइकन
+Follow Windows	Windows का पालन करें
+Follow rustyfiles	rustyfiles का पालन करें
+From extensions	एक्सटेंशन से
+From rustyfiles	rustyfiles से
+Get more themes from Zed's library	Zed लाइब्रेरी से और थीम पाएं
+Hide hidden files	छिपी फ़ाइलें छिपाएं
+How much colour lies over the backdrop	पृष्ठभूमि पर रंग की मात्रा
+How much the terminal covers the backdrop	टर्मिनल पृष्ठभूमि को कितना ढकता है
+Hue	रंगत
+HyperGlass	HyperGlass
+In use	उपयोग में
+Insert path in terminal	टर्मिनल में पथ डालें
+Install a theme from the Themes tab and it shows up here.	थीम्स टैब से थीम इंस्टॉल करें, यह यहां दिखेगी।
+Installing… {pct}%	इंस्टॉल हो रहा है… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	rustyfiles के लिए हल्का या गहरा; काला हर पृष्ठभूमि पर काम करता है
+Lightness	चमक
+Lines	पंक्तियाँ
+Lines each terminal keeps	प्रत्येक टर्मिनल में सहेजी पंक्तियाँ
+Looking for shells…	शेल खोजे जा रहे हैं…
+Mica	Mica
+Muted text	हल्का टेक्स्ट
+My theme	मेरी थीम
+NEW TAB	नया टैब
+New file	नई फ़ाइल
+New folder	नया फ़ोल्डर
+New tab options	नए टैब के विकल्प
+New terminal	नया टर्मिनल
+Next match	अगला मिलान
+No description.	कोई विवरण नहीं।
+No matches for “{query}”	“{query}” के लिए कोई मिलान नहीं
+Nothing here yet	अभी यहाँ कुछ नहीं है
+Offline	ऑफ़लाइन
+Open	खोलें
+Open a shell	शेल खोलें
+Open in File Explorer	फ़ाइल एक्सप्लोरर में खोलें
+Open in rustyfiles	rustyfiles में खोलें
+Open terminal here	यहाँ टर्मिनल खोलें
+Otherwise the logo or Ctrl+Shift+B opens it	वरना लोगो या Ctrl+Shift+B इसे खोलता है
+Panels	पैनल
+Previous match	पिछला मिलान
+Refresh	रीफ़्रेश करें
+Refresh the library	लाइब्रेरी रीफ़्रेश करें
+Removing…	हटाया जा रहा है…
+Rename	नाम बदलें
+Reveal in File Explorer	फ़ाइल एक्सप्लोरर में दिखाएं
+Reveal in rustyfiles	rustyfiles में दिखाएं
+Saturation	संतृप्ति
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	थीम फ़ोल्डर में Zed थीम फ़ाइल के रूप में सहेजा गया।
+Search themes and icon themes	थीम और आइकन खोजें
+Select a theme (arrows preview it)	थीम चुनें (तीर से प्रीव्यू देखें)
+Select an icon theme	आइकन थीम चुनें
+Selection	चयन
+Show more ({n})	और दिखाएं ({n})
+Show or hide the file tree	फ़ाइल ट्री दिखाएं या छिपाएं
+Something with this name is already here	इस नाम की फ़ाइल पहले से मौजूद है
+Text	टेक्स्ट
+The theme could not be saved:	थीम सहेजी नहीं जा सकी:
+The theme's	थीम का
+Theme name	थीम का नाम
+Themes and icon themes from Zed's extension library	Zed एक्सटेंशन लाइब्रेरी की थीम और आइकन
+This folder is empty	यह फ़ोल्डर खाली है
+Try again	फिर प्रयास करें
+Try another word, or look in the other tab.	कोई दूसरा शब्द आज़माएं या दूसरे टैब में देखें।
+Untitled	शीर्षकहीन
+Update to {version}	{version} पर अपडेट करें
+Updated {when}	{when} अपडेट हुआ
+Updating the library…	लाइब्रेरी अपडेट हो रही है…
+Use rustyfiles' look	rustyfiles लुक उपयोग करें
+What a new tab starts	नया टैब क्या शुरू करता है
+What shows through the window. HyperGlass is rustyfiles' live glass	विंडो के पीछे क्या दिखता है। HyperGlass लाइव ग्लास है
+Window	विंडो
+Windows doesn't allow this name	Windows इस नाम की अनुमति नहीं देता
+Zed's library is out of reach	Zed लाइब्रेरी उपलब्ध नहीं
+back	वापस
+by {author}	{author} द्वारा
+close	बंद करें
+hard to read	पढ़ने में कठिन
+just now	अभी-अभी
+move	चुनें
+run	चलाएं
+rustyfiles' look	rustyfiles लुक
+text	टेक्स्ट
+themes and icons	थीम और आइकन
+{n} days ago	{n} दिन पहले
+{n} downloads	{n} डाउनलोड
+{n} h ago	{n} घंटे पहले
+{n} min ago	{n} मिनट पहले
+User home	यूज़र होम
+Active folder	सक्रिय फ़ोल्डर
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	0-RAM GPU कर्सर ग्लो और CRT स्कैनलाइन (Ctrl+Shift+G)
+Terminal padding	टर्मिनल पैडिंग
+Inner breathing room around the terminal grid	टर्मिनल ग्रिड के चारों ओर खाली स्थान
+Make terminal text heavier/bolder for readability	बेहतर पठनीयता के लिए टेक्स्ट को मोटा बनाएं
+Font ligatures	फ़ॉन्ट लिगेचर
+Render coding arrows and operators like =>, !=, ->	=>, !=, -> जैसे कोडिंग ऑपरेटर दिखाएं
+AI notification sound	AI सूचना ध्वनि
+Chime when a background AI agent finishes or awaits input	बैकग्राउंड AI एजेंट पूरा होने या प्रतीक्षा पर ध्वनि
+New tab folder	नया टैब फ़ोल्डर
+Applied immediately (splits always stay in the active folder)	तुरंत लागू (स्प्लिट सक्रिय फ़ोल्डर में रहते हैं)
+Auto-run	ऑटो-रन
+Edit in snippets.toml	snippets.toml संपादित करें
+AI & Workflow	AI और वर्कफ़्लो
+Tabs & Windows	टैब और विंडो
+Panes & Interface	पेन और इंटरफ़ेस
+Launch AI Agent	AI एजेंट लॉन्च करें
+Send selection/output to AI pane	चयन/आउटपुट AI पेन में भेजें
+AI Sessions History (All Agents)	AI सत्र इतिहास (सभी)
+AI Snippets / Quick Prompts	AI स्निपेट / त्वरित प्रॉम्प्ट
+AI Split Workspace	AI स्प्लिट वर्कस्पेस
+Copy last 100 lines (AI)	अंतिम 100 पंक्तियाँ कॉपी करें (AI)
+New WSL Ubuntu tab	नया WSL Ubuntu टैब
+Move tab to new window	टैब नई विंडो में ले जाएं
+Move tab to other window	टैब दूसरी विंडो में ले जाएं
+Split pane right	दाईं ओर विभाजित करें
+Split pane down	नीचे विभाजित करें
+Cycle Phantom Shader FX	Phantom Shader FX बदलें

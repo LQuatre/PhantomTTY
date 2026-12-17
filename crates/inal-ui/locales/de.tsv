@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	KI-Sitzungsverlauf (alle Agenten)…
 Send selection / output to AI pane	Auswahl / Ausgabe an KI-Bereich senden
 Toggle AI Focus / Zen mode	KI-Fokus- / Zen-Modus umschalten
 Check for updates	Nach Updates suchen
+ANSI colours, normal and bright	ANSI-Farben, normal und hell
+Acrylic	Acrylic
+Background	Hintergrund
+Browse more icon themes…	Weitere Symbol-Designs…
+Browse more themes…	Weitere Designs…
+Built-in	Integriert
+Built-in icons	Integrierte Symbole
+Can't reach Zed's library; showing the list saved {when}.	Zed-Bibliothek nicht erreichbar; zeige gespeicherte Liste ({when}).
+Can't read this folder	Ordner kann nicht gelesen werden
+Check the connection and try again. Installed themes keep working.	Verbindung prüfen und erneut versuchen. Installierte Designs funktionieren weiter.
+Click again to delete	Zum Löschen erneut klicken
+Close	Schließen
+Close find	Suche schließen
+Collapse all	Alle einklappen
+Contrast	Kontrast
+Copy path	Pfad kopieren
+Copy relative path	Relativen Pfad kopieren
+Could not start {shell}	{shell} konnte nicht gestartet werden
+Couldn't create it	Konnte nicht erstellt werden
+Couldn't move it to the Recycle Bin	Konnte nicht in den Papierkorb verschoben werden
+Couldn't open it	Konnte nicht geöffnet werden
+Couldn't rename	Konnte nicht umbenannt werden
+Ctrl+= and Ctrl+- change one terminal	Strg+= und Strg+- ändern ein Terminal
+Cursor, selection and highlights, over any theme	Cursor, Auswahl und Hervorhebungen für jedes Design
+Default shell…	Standard-Shell…
+Dimmed when shown	Abgeblendet wenn sichtbar
+Failed	Fehlgeschlagen
+File tree icons	Dateibaum-Symbole
+Follow Windows	Windows folgen
+Follow rustyfiles	rustyfiles folgen
+From extensions	Aus Erweiterungen
+From rustyfiles	Aus rustyfiles
+Get more themes from Zed's library	Mehr Designs aus der Zed-Bibliothek
+Hide hidden files	Versteckte Dateien ausblenden
+How much colour lies over the backdrop	Farbstärke über dem Hintergrund
+How much the terminal covers the backdrop	Wie stark das Terminal den Hintergrund abdeckt
+Hue	Farbton
+HyperGlass	HyperGlass
+In use	Aktiv
+Insert path in terminal	Pfad im Terminal einfügen
+Install a theme from the Themes tab and it shows up here.	Installiere ein Design im Tab Designs, dann erscheint es hier.
+Installing… {pct}%	Installiere… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	Hell oder dunkel für rustyfiles; Schwarz funktioniert auf jedem Hintergrund
+Lightness	Helligkeit
+Lines	Zeilen
+Lines each terminal keeps	Gespeicherte Zeilen pro Terminal
+Looking for shells…	Suche Shells…
+Mica	Mica
+Muted text	Gedämpfter Text
+My theme	Mein Design
+NEW TAB	NEUER TAB
+New file	Neue Datei
+New folder	Neuer Ordner
+New tab options	Optionen für neue Tabs
+New terminal	Neues Terminal
+Next match	Nächster Treffer
+No description.	Keine Beschreibung.
+No matches for “{query}”	Keine Treffer für „{query}“
+Nothing here yet	Noch nichts hier
+Offline	Offline
+Open	Öffnen
+Open a shell	Shell öffnen
+Open in File Explorer	Im Explorer öffnen
+Open in rustyfiles	In rustyfiles öffnen
+Open terminal here	Terminal hier öffnen
+Otherwise the logo or Ctrl+Shift+B opens it	Sonst öffnet das Logo oder Strg+Umschalt+B ihn
+Panels	Bereiche
+Previous match	Vorheriger Treffer
+Refresh	Aktualisieren
+Refresh the library	Bibliothek aktualisieren
+Removing…	Entferne…
+Rename	Umbenennen
+Reveal in File Explorer	Im Explorer anzeigen
+Reveal in rustyfiles	In rustyfiles anzeigen
+Saturation	Sättigung
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	Als Zed-Design im Design-Ordner gespeichert.
+Search themes and icon themes	Designs und Symbole suchen
+Select a theme (arrows preview it)	Design wählen (Pfeile für Vorschau)
+Select an icon theme	Symbol-Design wählen
+Selection	Auswahl
+Show more ({n})	Mehr anzeigen ({n})
+Show or hide the file tree	Dateibaum ein- oder ausblenden
+Something with this name is already here	Name existiert bereits
+Text	Text
+The theme could not be saved:	Design konnte nicht gespeichert werden:
+The theme's	Des Designs
+Theme name	Designname
+Themes and icon themes from Zed's extension library	Designs und Symbole aus der Zed-Bibliothek
+This folder is empty	Dieser Ordner ist leer
+Try again	Erneut versuchen
+Try another word, or look in the other tab.	Anderes Wort versuchen oder im anderen Tab suchen.
+Untitled	Unbenannt
+Update to {version}	Auf {version} aktualisieren
+Updated {when}	Aktualisiert {when}
+Updating the library…	Bibliothek wird aktualisiert…
+Use rustyfiles' look	rustyfiles-Look verwenden
+What a new tab starts	Was ein neuer Tab startet
+What shows through the window. HyperGlass is rustyfiles' live glass	Was durch das Fenster scheint. HyperGlass ist das Live-Glas von rustyfiles
+Window	Fenster
+Windows doesn't allow this name	Windows erlaubt diesen Namen nicht
+Zed's library is out of reach	Zed-Bibliothek nicht erreichbar
+back	zurück
+by {author}	von {author}
+close	schließen
+hard to read	schwer lesbar
+just now	gerade eben
+move	bewegen
+run	ausführen
+rustyfiles' look	rustyfiles-Look
+text	Text
+themes and icons	Designs & Symbole
+{n} days ago	vor {n} Tagen
+{n} downloads	{n} Downloads
+{n} h ago	vor {n} Std.
+{n} min ago	vor {n} Min.
+User home	Benutzerordner
+Active folder	Aktiver Ordner
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	GPU-Cursor-Glow & CRT-Scanlines ohne RAM-Verbrauch (Ctrl+Shift+G)
+Terminal padding	Terminal-Abstand
+Inner breathing room around the terminal grid	Innenabstand rund um das Terminal
+Make terminal text heavier/bolder for readability	Terminal-Text kräftiger darstellen
+Font ligatures	Schrift-Ligaturen
+Render coding arrows and operators like =>, !=, ->	Code-Pfeile und Operatoren (=>, !=, ->) rendern
+AI notification sound	KI-Benachrichtigungston
+Chime when a background AI agent finishes or awaits input	Ton wenn ein KI-Agent im Hintergrund fertig ist oder wartet
+New tab folder	Ordner für neue Tabs
+Applied immediately (splits always stay in the active folder)	Sofort aktiv (Splits bleiben im aktiven Ordner)
+Auto-run	Auto-Start
+Edit in snippets.toml	snippets.toml bearbeiten
+AI & Workflow	KI & Workflow
+Tabs & Windows	Tabs & Fenster
+Panes & Interface	Bereiche & Oberfläche
+Launch AI Agent	KI-Agent starten
+Send selection/output to AI pane	Auswahl/Ausgabe an KI-Bereich senden
+AI Sessions History (All Agents)	KI-Sitzungsverlauf (alle)
+AI Snippets / Quick Prompts	KI-Snippets / Schnell-Prompts
+AI Split Workspace	KI-Split-Arbeitsbereich
+Copy last 100 lines (AI)	Letzte 100 Zeilen kopieren (KI)
+New WSL Ubuntu tab	Neuer WSL-Ubuntu-Tab
+Move tab to new window	Tab in neues Fenster verschieben
+Move tab to other window	Tab in anderes Fenster verschieben
+Split pane right	Bereich rechts teilen
+Split pane down	Bereich unten teilen
+Cycle Phantom Shader FX	Phantom Shader FX wechseln

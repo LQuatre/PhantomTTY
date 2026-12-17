@@ -1333,7 +1333,7 @@ impl Render for SettingsPage {
         let ai_sound = self.switch("ai-sound", s.ai_notify_sound, |s| s.ai_notify_sound = !s.ai_notify_sound, cx);
         let new_tab_dir = self.segmented(
             "new-tab-dir",
-            &[("home", "User home"), ("active", "Active folder")],
+            &[("home", t!("User home")), ("active", t!("Active folder"))],
             &s.new_tab_dir,
             |s, v| s.new_tab_dir = v.into(),
             cx,
@@ -1401,21 +1401,21 @@ impl Render for SettingsPage {
             r(self, t!("Terminal opacity"), Some(t!("How much the terminal covers the backdrop")), opacity),
             r(self, t!("Accent"), Some(t!("Cursor, selection and highlights, over any theme")), accent),
             r(self, t!("Icon theme"), Some(t!("File tree icons")), icon_chips),
-            r(self, "Phantom Shader FX", Some("Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)"), visual_fx),
-            r(self, "Terminal padding", Some("Inner breathing room around the terminal grid"), padding),
+            r(self, t!("Phantom Shader FX"), Some(t!("Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)")), visual_fx),
+            r(self, t!("Terminal padding"), Some(t!("Inner breathing room around the terminal grid")), padding),
             r(self, t!("Animations"), None, animations),
         ];
         let terminal_rows = vec![
             r(self, t!("Font"), None, font_chips),
-            r(self, "Font weight", Some("Make terminal text heavier/bolder for readability"), font_weight),
+            r(self, t!("Font weight"), Some(t!("Make terminal text heavier/bolder for readability")), font_weight),
             r(self, t!("Font size"), Some(t!("Ctrl+= and Ctrl+- change one terminal")), font_size),
             r(self, t!("Line height"), None, line_height),
-            r(self, "Font ligatures", Some("Render coding arrows and operators like =>, !=, ->"), ligatures),
+            r(self, t!("Font ligatures"), Some(t!("Render coding arrows and operators like =>, !=, ->")), ligatures),
             r(self, t!("Cursor"), None, cursor),
             r(self, t!("Blinking cursor"), None, blink),
             r(self, t!("Copy on select"), None, copy_on_select),
-            r(self, "AI notification sound", Some("Chime when a background AI agent finishes or awaits input"), ai_sound),
-            r(self, "New tab folder", Some("Applied immediately (splits always stay in the active folder)"), new_tab_dir),
+            r(self, t!("AI notification sound"), Some(t!("Chime when a background AI agent finishes or awaits input")), ai_sound),
+            r(self, t!("New tab folder"), Some(t!("Applied immediately (splits always stay in the active folder)")), new_tab_dir),
             r(self, t!("Default shell"), Some(t!("What a new tab starts")), shell_chips),
             r(self, t!("Scrollback"), Some(t!("Lines each terminal keeps")), scrollback),
         ];
@@ -1447,7 +1447,7 @@ impl Render for SettingsPage {
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(p.text_tertiary)
                         .child(icon(group_icon, px(12.), p.accent))
-                        .child(group)
+                        .child(inal_ui::i18n::tr(group))
                         .into_any_element(),
                 );
                 last_group = group;
@@ -1581,7 +1581,7 @@ impl Render for SettingsPage {
                             .items_center()
                             .gap(px(8.))
                             .when(is_custom, |d| d.child(div().size(px(6.)).rounded_full().bg(p.accent).flex_none()))
-                            .child(div().text_sm().text_color(p.text).truncate().child(label)),
+                            .child(div().text_sm().text_color(p.text).truncate().child(inal_ui::i18n::tr(label))),
                     )
                     .child(control)
                     .into_any_element(),
@@ -1648,7 +1648,7 @@ impl Render for SettingsPage {
                     .text_color(if run { p.text } else { p.text_secondary })
                     .cursor_pointer()
                     .hover(|s| s.bg(p.hover).text_color(p.text))
-                    .child(if run { "Auto-run" } else { "Paste" })
+                    .child(if run { t!("Auto-run") } else { t!("Paste") })
                     .on_click(cx.listener(move |_, _, _, cx| {
                         let mut list = crate::ai::load_snippets();
                         if let Some(item) = list.get_mut(i) {
@@ -1729,7 +1729,7 @@ impl Render for SettingsPage {
                         .text_color(p.text)
                         .cursor_pointer()
                         .hover(|s| s.bg(Hsla { a: 0.28, ..p.accent }))
-                        .child("Edit in snippets.toml")
+                        .child(t!("Edit in snippets.toml"))
                         .on_click(|_, _, cx| {
                             let path = crate::ai::snippets_file();
                             let _ = crate::ai::load_snippets();

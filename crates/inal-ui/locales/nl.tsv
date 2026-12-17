@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	AI-sessiegeschiedenis (alle agents)…
 Send selection / output to AI pane	Selectie / uitvoer naar AI-paneel sturen
 Toggle AI Focus / Zen mode	AI Focus / Zen-modus wisselen
 Check for updates	Controleren op updates
+ANSI colours, normal and bright	ANSI-kleuren, normaal en helder
+Acrylic	Acryl
+Background	Achtergrond
+Browse more icon themes…	Meer pictogramthema's bekijken…
+Browse more themes…	Meer thema's bekijken…
+Built-in	Ingebouwd
+Built-in icons	Ingebouwde pictogrammen
+Can't reach Zed's library; showing the list saved {when}.	Kan Zed-bibliotheek niet bereiken; opgeslagen lijst van {when}.
+Can't read this folder	Kan deze map niet lezen
+Check the connection and try again. Installed themes keep working.	Controleer de verbinding en probeer opnieuw. Geïnstalleerde thema's blijven werken.
+Click again to delete	Klik nogmaals om te verwijderen
+Close	Sluiten
+Close find	Zoeken sluiten
+Collapse all	Alles samenvouwen
+Contrast	Contrast
+Copy path	Pad kopiëren
+Copy relative path	Relatief pad kopiëren
+Could not start {shell}	Kon {shell} niet starten
+Couldn't create it	Kon niet aanmaken
+Couldn't move it to the Recycle Bin	Kon niet naar de Prullenbak verplaatsen
+Couldn't open it	Kon niet openen
+Couldn't rename	Kon niet hernoemen
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= en Ctrl+- wijzigen één terminal
+Cursor, selection and highlights, over any theme	Cursor, selectie en accenten op elk thema
+Default shell…	Standaardshell…
+Dimmed when shown	Gedimd wanneer zichtbaar
+Failed	Mislukt
+File tree icons	Bestandsboom-pictogrammen
+Follow Windows	Windows volgen
+Follow rustyfiles	rustyfiles volgen
+From extensions	Uit extensies
+From rustyfiles	Uit rustyfiles
+Get more themes from Zed's library	Meer thema's uit de Zed-bibliotheek
+Hide hidden files	Verborgen bestanden verbergen
+How much colour lies over the backdrop	Hoeveel kleur over de achtergrond ligt
+How much the terminal covers the backdrop	Hoeveel de terminal de achtergrond bedekt
+Hue	Tint
+HyperGlass	HyperGlass
+In use	In gebruik
+Insert path in terminal	Pad in terminal invoegen
+Install a theme from the Themes tab and it shows up here.	Installeer een thema op het tabblad Thema's en het verschijnt hier.
+Installing… {pct}%	Installeren… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	Licht of donker voor rustyfiles; Zwart werkt op elke achtergrond
+Lightness	Helderheid
+Lines	Regels
+Lines each terminal keeps	Aantal regels per terminal
+Looking for shells…	Zoeken naar shells…
+Mica	Mica
+Muted text	Gedempte tekst
+My theme	Mijn thema
+NEW TAB	NIEUW TABBLAD
+New file	Nieuw bestand
+New folder	Nieuwe map
+New tab options	Opties voor nieuw tabblad
+New terminal	Nieuwe terminal
+Next match	Volgende overeenkomst
+No description.	Geen beschrijving.
+No matches for “{query}”	Geen resultaten voor “{query}”
+Nothing here yet	Nog niets hier
+Offline	Offline
+Open	Openen
+Open a shell	Shell openen
+Open in File Explorer	Openen in Verkenner
+Open in rustyfiles	Openen in rustyfiles
+Open terminal here	Terminal hier openen
+Otherwise the logo or Ctrl+Shift+B opens it	Anders opent het logo of Ctrl+Shift+B het
+Panels	Panelen
+Previous match	Vorige overeenkomst
+Refresh	Vernieuwen
+Refresh the library	Bibliotheek vernieuwen
+Removing…	Verwijderen…
+Rename	Hernoemen
+Reveal in File Explorer	Tonen in Verkenner
+Reveal in rustyfiles	Tonen in rustyfiles
+Saturation	Verzadiging
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	Opgeslagen als Zed-themabestand in de themamap.
+Search themes and icon themes	Thema's en pictogrammen zoeken
+Select a theme (arrows preview it)	Kies een thema (pijltjes voor voorbeeld)
+Select an icon theme	Kies een pictogramthema
+Selection	Selectie
+Show more ({n})	Meer tonen ({n})
+Show or hide the file tree	Bestandsboom tonen of verbergen
+Something with this name is already here	Er bestaat al iets met deze naam
+Text	Tekst
+The theme could not be saved:	Thema kon niet worden opgeslagen:
+The theme's	Van het thema
+Theme name	Themanaam
+Themes and icon themes from Zed's extension library	Thema's en pictogrammen uit Zed-bibliotheek
+This folder is empty	Deze map is leeg
+Try again	Opnieuw proberen
+Try another word, or look in the other tab.	Probeer een ander woord of kijk op het andere tabblad.
+Untitled	Naamloos
+Update to {version}	Updaten naar {version}
+Updated {when}	Bijgewerkt {when}
+Updating the library…	Bibliotheek bijwerken…
+Use rustyfiles' look	rustyfiles-uiterlijk gebruiken
+What a new tab starts	Wat een nieuw tabblad start
+What shows through the window. HyperGlass is rustyfiles' live glass	Wat door het venster schijnt. HyperGlass is het live glas van rustyfiles
+Window	Venster
+Windows doesn't allow this name	Windows staat deze naam niet toe
+Zed's library is out of reach	Zed-bibliotheek onbereikbaar
+back	terug
+by {author}	door {author}
+close	sluiten
+hard to read	slecht leesbaar
+just now	zojuist
+move	verplaatsen
+run	uitvoeren
+rustyfiles' look	rustyfiles-uiterlijk
+text	tekst
+themes and icons	thema's en pictogrammen
+{n} days ago	{n} d geleden
+{n} downloads	{n} downloads
+{n} h ago	{n} u geleden
+{n} min ago	{n} min geleden
+User home	Gebruikersmap
+Active folder	Actieve map
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	GPU-cursorgloed en CRT-lijnen zonder extra RAM (Ctrl+Shift+G)
+Terminal padding	Terminal-marge
+Inner breathing room around the terminal grid	Binnenruimte rond het terminalraster
+Make terminal text heavier/bolder for readability	Maak terminaltekst dikker en beter leesbaar
+Font ligatures	Lettertype-ligaturen
+Render coding arrows and operators like =>, !=, ->	Toon codepijlen en operatoren (=>, !=, ->)
+AI notification sound	AI-meldingsgeluid
+Chime when a background AI agent finishes or awaits input	Geluid wanneer een AI-agent klaar is of wacht
+New tab folder	Map voor nieuw tabblad
+Applied immediately (splits always stay in the active folder)	Direct toegepast (splits blijven in de actieve map)
+Auto-run	Auto-uitvoeren
+Edit in snippets.toml	Bewerk snippets.toml
+AI & Workflow	AI & Workflow
+Tabs & Windows	Tabbladen & Vensters
+Panes & Interface	Panelen & Interface
+Launch AI Agent	AI-agent starten
+Send selection/output to AI pane	Selectie/uitvoer naar AI-paneel sturen
+AI Sessions History (All Agents)	AI-sessiegeschiedenis (alle)
+AI Snippets / Quick Prompts	AI-fragmenten / Snelle prompts
+AI Split Workspace	AI Split-werkruimte
+Copy last 100 lines (AI)	Laatste 100 regels kopiëren (AI)
+New WSL Ubuntu tab	Nieuw WSL Ubuntu-tabblad
+Move tab to new window	Tabblad naar nieuw venster
+Move tab to other window	Tabblad naar ander venster
+Split pane right	Paneel rechts splitsen
+Split pane down	Paneel onder splitsen
+Cycle Phantom Shader FX	Phantom Shader FX wisselen

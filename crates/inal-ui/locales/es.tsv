@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	Historial de sesiones IA (todos los agentes)
 Send selection / output to AI pane	Enviar selección / salida al panel IA
 Toggle AI Focus / Zen mode	Alternar modo Enfoque / Zen IA
 Check for updates	Buscar actualizaciones
+ANSI colours, normal and bright	Colores ANSI, normales y brillantes
+Acrylic	Acrílico
+Background	Fondo
+Browse more icon themes…	Explorar más temas de iconos…
+Browse more themes…	Explorar más temas…
+Built-in	Integrado
+Built-in icons	Iconos integrados
+Can't reach Zed's library; showing the list saved {when}.	No se puede acceder a la biblioteca de Zed; mostrando la lista guardada {when}.
+Can't read this folder	No se puede leer esta carpeta
+Check the connection and try again. Installed themes keep working.	Comprueba la conexión e inténtalo de nuevo. Los temas instalados siguen funcionando.
+Click again to delete	Haz clic otra vez para eliminar
+Close	Cerrar
+Close find	Cerrar búsqueda
+Collapse all	Contraer todo
+Contrast	Contraste
+Copy path	Copiar ruta
+Copy relative path	Copiar ruta relativa
+Could not start {shell}	No se pudo iniciar {shell}
+Couldn't create it	No se pudo crear
+Couldn't move it to the Recycle Bin	No se pudo mover a la Papelera
+Couldn't open it	No se pudo abrir
+Couldn't rename	No se pudo renombrar
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= y Ctrl+- cambian un terminal
+Cursor, selection and highlights, over any theme	Cursor, selección y resaltados sobre cualquier tema
+Default shell…	Shell predeterminado…
+Dimmed when shown	Atenuados al mostrarse
+Failed	Error
+File tree icons	Iconos del árbol de archivos
+Follow Windows	Seguir Windows
+Follow rustyfiles	Seguir rustyfiles
+From extensions	De extensiones
+From rustyfiles	De rustyfiles
+Get more themes from Zed's library	Obtener más temas de la biblioteca de Zed
+Hide hidden files	Ocultar archivos ocultos
+How much colour lies over the backdrop	Cantidad de color sobre el fondo
+How much the terminal covers the backdrop	Cuánto cubre el terminal el fondo
+Hue	Matiz
+HyperGlass	HyperGlass
+In use	En uso
+Insert path in terminal	Insertar ruta en el terminal
+Install a theme from the Themes tab and it shows up here.	Instala un tema desde la pestaña Temas y aparecerá aquí.
+Installing… {pct}%	Instalando… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	Claro u oscuro para el aspecto de rustyfiles; Negro funciona sobre cualquier fondo
+Lightness	Luminosidad
+Lines	Líneas
+Lines each terminal keeps	Líneas que conserva cada terminal
+Looking for shells…	Buscando shells…
+Mica	Mica
+Muted text	Texto tenue
+My theme	Mi tema
+NEW TAB	NUEVA PESTAÑA
+New file	Nuevo archivo
+New folder	Nueva carpeta
+New tab options	Opciones de nueva pestaña
+New terminal	Nuevo terminal
+Next match	Siguiente coincidencia
+No description.	Sin descripción.
+No matches for “{query}”	Sin coincidencias para «{query}»
+Nothing here yet	Nada por aquí aún
+Offline	Sin conexión
+Open	Abrir
+Open a shell	Abrir un shell
+Open in File Explorer	Abrir en el Explorador
+Open in rustyfiles	Abrir en rustyfiles
+Open terminal here	Abrir terminal aquí
+Otherwise the logo or Ctrl+Shift+B opens it	Si no, el logo o Ctrl+Shift+B lo abre
+Panels	Paneles
+Previous match	Coincidencia anterior
+Refresh	Actualizar
+Refresh the library	Actualizar la biblioteca
+Removing…	Eliminando…
+Rename	Renombrar
+Reveal in File Explorer	Mostrar en el Explorador
+Reveal in rustyfiles	Mostrar en rustyfiles
+Saturation	Saturación
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	Guardado como tema de Zed en la carpeta de temas.
+Search themes and icon themes	Buscar temas e iconos
+Select a theme (arrows preview it)	Selecciona un tema (las flechas previsualizan)
+Select an icon theme	Selecciona un tema de iconos
+Selection	Selección
+Show more ({n})	Mostrar más ({n})
+Show or hide the file tree	Mostrar u ocultar el árbol de archivos
+Something with this name is already here	Ya existe algo con este nombre
+Text	Texto
+The theme could not be saved:	No se pudo guardar el tema:
+The theme's	Del tema
+Theme name	Nombre del tema
+Themes and icon themes from Zed's extension library	Temas e iconos de la biblioteca de Zed
+This folder is empty	Esta carpeta está vacía
+Try again	Intentar de nuevo
+Try another word, or look in the other tab.	Prueba otra palabra o mira en la otra pestaña.
+Untitled	Sin título
+Update to {version}	Actualizar a {version}
+Updated {when}	Actualizado {when}
+Updating the library…	Actualizando la biblioteca…
+Use rustyfiles' look	Usar aspecto de rustyfiles
+What a new tab starts	Qué inicia una nueva pestaña
+What shows through the window. HyperGlass is rustyfiles' live glass	Qué se ve a través de la ventana. HyperGlass es el cristal vivo de rustyfiles
+Window	Ventana
+Windows doesn't allow this name	Windows no permite este nombre
+Zed's library is out of reach	Biblioteca de Zed inaccesible
+back	atrás
+by {author}	por {author}
+close	cerrar
+hard to read	difícil de leer
+just now	ahora mismo
+move	mover
+run	ejecutar
+rustyfiles' look	aspecto rustyfiles
+text	texto
+themes and icons	temas e iconos
+{n} days ago	hace {n} días
+{n} downloads	{n} descargas
+{n} h ago	hace {n} h
+{n} min ago	hace {n} min
+User home	Carpeta de usuario
+Active folder	Carpeta activa
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	Brillo GPU del cursor y líneas CRT sin RAM extra (Ctrl+Shift+G)
+Terminal padding	Margen del terminal
+Inner breathing room around the terminal grid	Espacio interior alrededor del terminal
+Make terminal text heavier/bolder for readability	Hace el texto del terminal más grueso y legible
+Font ligatures	Ligaduras de fuente
+Render coding arrows and operators like =>, !=, ->	Muestra flechas y operadores de código (=>, !=, ->)
+AI notification sound	Sonido de notificación IA
+Chime when a background AI agent finishes or awaits input	Sonido cuando un agente IA en segundo plano termina o espera
+New tab folder	Carpeta de nueva pestaña
+Applied immediately (splits always stay in the active folder)	Se aplica al instante (las divisiones mantienen la carpeta activa)
+Auto-run	Auto-ejecutar
+Edit in snippets.toml	Editar snippets.toml
+AI & Workflow	IA y Flujo
+Tabs & Windows	Pestañas y Ventanas
+Panes & Interface	Paneles e Interfaz
+Launch AI Agent	Lanzar agente IA
+Send selection/output to AI pane	Enviar selección/salida al panel IA
+AI Sessions History (All Agents)	Historial de sesiones IA (todos)
+AI Snippets / Quick Prompts	Snippets IA / Prompts rápidos
+AI Split Workspace	Espacio IA dividido
+Copy last 100 lines (AI)	Copiar últimas 100 líneas (IA)
+New WSL Ubuntu tab	Nueva pestaña WSL Ubuntu
+Move tab to new window	Mover pestaña a nueva ventana
+Move tab to other window	Mover pestaña a otra ventana
+Split pane right	Dividir panel a la derecha
+Split pane down	Dividir panel abajo
+Cycle Phantom Shader FX	Cambiar Shader FX Phantom

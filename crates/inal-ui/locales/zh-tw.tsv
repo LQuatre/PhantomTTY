@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	AI 工作階段歷史 (所有代理)…
 Send selection / output to AI pane	傳送選取內容 / 輸出到 AI 窗格
 Toggle AI Focus / Zen mode	切換 AI 專注 / 禪模式
 Check for updates	檢查更新
+ANSI colours, normal and bright	ANSI 色彩（一般與高亮）
+Acrylic	壓克力
+Background	背景
+Browse more icon themes…	瀏覽更多圖示主題…
+Browse more themes…	瀏覽更多主題…
+Built-in	內建
+Built-in icons	內建圖示
+Can't reach Zed's library; showing the list saved {when}.	無法連線 Zed 庫，顯示 {when} 儲存的清單。
+Can't read this folder	無法讀取此資料夾
+Check the connection and try again. Installed themes keep working.	請檢查網路後重試。已安裝的主題仍可正常使用。
+Click again to delete	再次點擊以刪除
+Close	關閉
+Close find	關閉尋找
+Collapse all	全部摺疊
+Contrast	對比度
+Copy path	複製路徑
+Copy relative path	複製相對路徑
+Could not start {shell}	無法啟動 {shell}
+Couldn't create it	無法建立
+Couldn't move it to the Recycle Bin	無法移至資源回收筒
+Couldn't open it	無法開啟
+Couldn't rename	無法重新命名
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= 與 Ctrl+- 僅調整目前終端機
+Cursor, selection and highlights, over any theme	適用於所有主題的游標、選取與醒目提示
+Default shell…	預設 Shell…
+Dimmed when shown	顯示時變暗
+Failed	失敗
+File tree icons	檔案樹圖示
+Follow Windows	跟隨 Windows
+Follow rustyfiles	跟隨 rustyfiles
+From extensions	來自擴充功能
+From rustyfiles	來自 rustyfiles
+Get more themes from Zed's library	從 Zed 庫取得更多主題
+Hide hidden files	隱藏隱藏檔案
+How much colour lies over the backdrop	背景疊加色彩濃度
+How much the terminal covers the backdrop	終端機遮蓋背景的程度
+Hue	色相
+HyperGlass	HyperGlass
+In use	使用中
+Insert path in terminal	將路徑插入終端機
+Install a theme from the Themes tab and it shows up here.	在「主題」分頁安裝主題後會顯示在此。
+Installing… {pct}%	正在安裝… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	rustyfiles 淺色/深色風格；純黑適用所有背景
+Lightness	亮度
+Lines	行
+Lines each terminal keeps	每個終端機保留的行數
+Looking for shells…	正在尋找 Shell…
+Mica	Mica
+Muted text	淡化文字
+My theme	我的主題
+NEW TAB	新分頁
+New file	新增檔案
+New folder	新增資料夾
+New tab options	新分頁選項
+New terminal	新增終端機
+Next match	下一個符合項
+No description.	無說明。
+No matches for “{query}”	找不到「{query}」的符合項目
+Nothing here yet	這裡還沒有內容
+Offline	離線
+Open	開啟
+Open a shell	開啟 Shell
+Open in File Explorer	在檔案總管中開啟
+Open in rustyfiles	在 rustyfiles 中開啟
+Open terminal here	在此開啟終端機
+Otherwise the logo or Ctrl+Shift+B opens it	否則點擊圖示或按 Ctrl+Shift+B 開啟
+Panels	面板
+Previous match	上一個符合項
+Refresh	重新整理
+Refresh the library	重新整理庫
+Removing…	正在移除…
+Rename	重新命名
+Reveal in File Explorer	在檔案總管中顯示
+Reveal in rustyfiles	在 rustyfiles 中顯示
+Saturation	飽和度
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	已作為 Zed 主題檔儲存至主題資料夾。
+Search themes and icon themes	搜尋主題與圖示主題
+Select a theme (arrows preview it)	選擇主題（方向鍵可預覽）
+Select an icon theme	選擇圖示主題
+Selection	選取範圍
+Show more ({n})	顯示更多 ({n})
+Show or hide the file tree	顯示或隱藏檔案樹
+Something with this name is already here	已有同名項目
+Text	文字
+The theme could not be saved:	無法儲存主題：
+The theme's	主題預設
+Theme name	主題名稱
+Themes and icon themes from Zed's extension library	來自 Zed 擴充庫的主題與圖示
+This folder is empty	此資料夾是空的
+Try again	重試
+Try another word, or look in the other tab.	請嘗試其他關鍵字，或查看另一個分頁。
+Untitled	未命名
+Update to {version}	更新至 {version}
+Updated {when}	更新於 {when}
+Updating the library…	正在更新庫…
+Use rustyfiles' look	使用 rustyfiles 外觀
+What a new tab starts	新分頁啟動的 Shell
+What shows through the window. HyperGlass is rustyfiles' live glass	視窗透出的背景效果（HyperGlass 為 rustyfiles 即時玻璃）
+Window	視窗
+Windows doesn't allow this name	Windows 不允許此名稱
+Zed's library is out of reach	無法連線 Zed 庫
+back	返回
+by {author}	作者：{author}
+close	關閉
+hard to read	不易辨識
+just now	剛剛
+move	移動
+run	執行
+rustyfiles' look	rustyfiles 外觀
+text	文字
+themes and icons	主題與圖示
+{n} days ago	{n} 天前
+{n} downloads	{n} 次下載
+{n} h ago	{n} 小時前
+{n} min ago	{n} 分鐘前
+User home	使用者家目錄
+Active folder	目前資料夾
+Phantom Shader FX	Phantom 著色器特效
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	零額外記憶體 GPU 游標光暈與 CRT 掃描線 (Ctrl+Shift+G)
+Terminal padding	終端機內邊距
+Inner breathing room around the terminal grid	終端機格線周圍的內留白
+Make terminal text heavier/bolder for readability	加粗終端機文字以提升可讀性
+Font ligatures	字型連字
+Render coding arrows and operators like =>, !=, ->	顯示 =>, !=, -> 等程式連字符號
+AI notification sound	AI 通知音效
+Chime when a background AI agent finishes or awaits input	背景 AI 代理完成或等待輸入時播放提示音
+New tab folder	新分頁資料夾
+Applied immediately (splits always stay in the active folder)	立即生效（分割窗格維持目前資料夾）
+Auto-run	自動執行
+Edit in snippets.toml	編輯 snippets.toml
+AI & Workflow	AI 與工作流
+Tabs & Windows	分頁與視窗
+Panes & Interface	窗格與介面
+Launch AI Agent	啟動 AI 代理
+Send selection/output to AI pane	傳送選取/輸出到 AI 窗格
+AI Sessions History (All Agents)	AI 工作階段歷史（全部）
+AI Snippets / Quick Prompts	AI 片段 / 快捷提示詞
+AI Split Workspace	AI 分割工作區
+Copy last 100 lines (AI)	複製最後 100 行 (AI)
+New WSL Ubuntu tab	新增 WSL Ubuntu 分頁
+Move tab to new window	將分頁移至新視窗
+Move tab to other window	將分頁移至其他視窗
+Split pane right	向右分割窗格
+Split pane down	向下分割窗格
+Cycle Phantom Shader FX	切換 Phantom 著色器特效

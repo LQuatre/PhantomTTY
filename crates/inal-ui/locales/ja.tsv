@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	AI セッション履歴 (全エージェン
 Send selection / output to AI pane	選択範囲 / 出力を AI ペインへ送信
 Toggle AI Focus / Zen mode	AI フォーカス / Zen モード切替
 Check for updates	アップデートを確認
+ANSI colours, normal and bright	ANSI カラー（標準と明るい色）
+Acrylic	アクリル
+Background	背景
+Browse more icon themes…	他のアイコンテーマを探す…
+Browse more themes…	他のテーマを探す…
+Built-in	内蔵
+Built-in icons	内蔵アイコン
+Can't reach Zed's library; showing the list saved {when}.	Zed ライブラリに接続できません（{when} に保存した一覧を表示中）。
+Can't read this folder	このフォルダを読み込めません
+Check the connection and try again. Installed themes keep working.	接続を確認して再試行してください。インストール済みテーマは利用できます。
+Click again to delete	もう一度クリックして削除
+Close	閉じる
+Close find	検索を閉じる
+Collapse all	すべて折りたたむ
+Contrast	コントラスト
+Copy path	パスをコピー
+Copy relative path	相対パスをコピー
+Could not start {shell}	{shell} を起動できませんでした
+Couldn't create it	作成できませんでした
+Couldn't move it to the Recycle Bin	ごみ箱に移動できませんでした
+Couldn't open it	開けませんでした
+Couldn't rename	名前を変更できませんでした
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= / Ctrl+- で個別ターミナルのサイズ変更
+Cursor, selection and highlights, over any theme	すべてのテーマに適用されるカーソルと選択色
+Default shell…	デフォルトシェル…
+Dimmed when shown	表示時は薄く表示
+Failed	失敗
+File tree icons	ファイルツリーアイコン
+Follow Windows	Windows に合わせる
+Follow rustyfiles	rustyfiles に合わせる
+From extensions	拡張機能から
+From rustyfiles	rustyfiles から
+Get more themes from Zed's library	Zed ライブラリからさらにテーマを取得
+Hide hidden files	隠しファイルを隠す
+How much colour lies over the backdrop	背景に重ねる色の強さ
+How much the terminal covers the backdrop	ターミナルが背景を覆う度合い
+Hue	色相
+HyperGlass	HyperGlass
+In use	使用中
+Insert path in terminal	ターミナルにパスを挿入
+Install a theme from the Themes tab and it shows up here.	テーマタブからインストールするとここに表示されます。
+Installing… {pct}%	インストール中… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	rustyfiles の外観（ライト/ダーク）。ブラックは全背景対応
+Lightness	明度
+Lines	行
+Lines each terminal keeps	各ターミナルが保持する行数
+Looking for shells…	シェルを検索中…
+Mica	Mica
+Muted text	控えめな文字色
+My theme	マイテーマ
+NEW TAB	新しいタブ
+New file	新しいファイル
+New folder	新しいフォルダ
+New tab options	新しいタブのオプション
+New terminal	新しいターミナル
+Next match	次の一致
+No description.	説明なし。
+No matches for “{query}”	「{query}」に一致する項目なし
+Nothing here yet	まだ何もありません
+Offline	オフライン
+Open	開く
+Open a shell	シェルを開く
+Open in File Explorer	エクスプローラーで開く
+Open in rustyfiles	rustyfiles で開く
+Open terminal here	ここでターミナルを開く
+Otherwise the logo or Ctrl+Shift+B opens it	それ以外はロゴまたは Ctrl+Shift+B で開閉
+Panels	パネル
+Previous match	前の一致
+Refresh	更新
+Refresh the library	ライブラリを更新
+Removing…	削除中…
+Rename	名前を変更
+Reveal in File Explorer	エクスプローラーで表示
+Reveal in rustyfiles	rustyfiles で表示
+Saturation	彩度
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	テーマフォルダに Zed テーマとして保存されます。
+Search themes and icon themes	テーマとアイコンを検索
+Select a theme (arrows preview it)	テーマを選択（矢印キーでプレビュー）
+Select an icon theme	アイコンテーマを選択
+Selection	選択範囲
+Show more ({n})	さらに表示 ({n})
+Show or hide the file tree	ファイルツリーの表示/非表示
+Something with this name is already here	同じ名前の項目が既に存在します
+Text	テキスト
+The theme could not be saved:	テーマを保存できませんでした:
+The theme's	テーマ標準
+Theme name	テーマ名
+Themes and icon themes from Zed's extension library	Zed 拡張ライブラリからのテーマとアイコン
+This folder is empty	このフォルダは空です
+Try again	再試行
+Try another word, or look in the other tab.	別の単語を試すか、他のタブを確認してください。
+Untitled	無題
+Update to {version}	{version} に更新
+Updated {when}	{when} に更新
+Updating the library…	ライブラリを更新中…
+Use rustyfiles' look	rustyfiles の外観を使用
+What a new tab starts	新しいタブで起動するシェル
+What shows through the window. HyperGlass is rustyfiles' live glass	ウィンドウの透過効果（HyperGlass は rustyfiles のライブガラス）
+Window	ウィンドウ
+Windows doesn't allow this name	Windows ではこの名前を使用できません
+Zed's library is out of reach	Zed ライブラリに接続できません
+back	戻る
+by {author}	作成: {author}
+close	閉じる
+hard to read	読みにくい
+just now	たった今
+move	移動
+run	実行
+rustyfiles' look	rustyfiles 外観
+text	テキスト
+themes and icons	テーマとアイコン
+{n} days ago	{n}日前
+{n} downloads	{n} ダウンロード
+{n} h ago	{n}時間前
+{n} min ago	{n}分前
+User home	ユーザーホーム
+Active folder	現在のフォルダ
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	追加 RAM ゼロの GPU グロー＆CRT 走査線 (Ctrl+Shift+G)
+Terminal padding	ターミナル余白
+Inner breathing room around the terminal grid	ターミナル周囲の内側余白
+Make terminal text heavier/bolder for readability	文字を太くして視認性を向上
+Font ligatures	フォント合字 (リガチャ)
+Render coding arrows and operators like =>, !=, ->	=>, !=, -> などのコード記号を合字表示
+AI notification sound	AI 通知音
+Chime when a background AI agent finishes or awaits input	バックグラウンド AI 完了・入力待ち時に通知音
+New tab folder	新規タブのフォルダ
+Applied immediately (splits always stay in the active folder)	即時反映（分割ペインは現在のフォルダを維持）
+Auto-run	自動実行
+Edit in snippets.toml	snippets.toml を編集
+AI & Workflow	AI & ワークフロー
+Tabs & Windows	タブ & ウィンドウ
+Panes & Interface	ペイン & インターフェース
+Launch AI Agent	AI エージェントを起動
+Send selection/output to AI pane	選択範囲/出力を AI ペインへ送信
+AI Sessions History (All Agents)	AI セッション履歴（全エージェント）
+AI Snippets / Quick Prompts	AI スニペット / クイックプロンプト
+AI Split Workspace	AI 分割ワークスペース
+Copy last 100 lines (AI)	直近 100 行をコピー (AI)
+New WSL Ubuntu tab	新しい WSL Ubuntu タブ
+Move tab to new window	タブを新しいウィンドウへ移動
+Move tab to other window	タブを別のウィンドウへ移動
+Split pane right	右に分割
+Split pane down	下に分割
+Cycle Phantom Shader FX	Phantom Shader FX 切替

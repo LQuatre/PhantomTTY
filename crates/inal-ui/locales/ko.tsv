@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	AI 세션 기록 (모든 에이전트)…
 Send selection / output to AI pane	선택 영역 / 출력을 AI 창으로 전송
 Toggle AI Focus / Zen mode	AI 집중 / Zen 모드 전환
 Check for updates	업데이트 확인
+ANSI colours, normal and bright	ANSI 색상 (기본 및 밝음)
+Acrylic	아크릴
+Background	배경
+Browse more icon themes…	더 많은 아이콘 테마 찾아보기…
+Browse more themes…	더 많은 테마 찾아보기…
+Built-in	기본 제공
+Built-in icons	기본 아이콘
+Can't reach Zed's library; showing the list saved {when}.	Zed 라이브러리에 연결할 수 없어 {when}에 저장된 목록을 표시합니다.
+Can't read this folder	이 폴더를 읽을 수 없습니다
+Check the connection and try again. Installed themes keep working.	연결을 확인하고 다시 시도하세요. 설치된 테마는 계속 작동합니다.
+Click again to delete	삭제하려면 다시 클릭
+Close	닫기
+Close find	찾기 닫기
+Collapse all	모두 접기
+Contrast	대비
+Copy path	경로 복사
+Copy relative path	상대 경로 복사
+Could not start {shell}	{shell}을(를) 시작할 수 없습니다
+Couldn't create it	생성할 수 없습니다
+Couldn't move it to the Recycle Bin	휴지통으로 이동할 수 없습니다
+Couldn't open it	열 수 없습니다
+Couldn't rename	이름을 바꿀 수 없습니다
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= 및 Ctrl+-로 개별 터미널 크기 조절
+Cursor, selection and highlights, over any theme	모든 테마에 적용되는 커서, 선택 영역 및 강조색
+Default shell…	기본 셸…
+Dimmed when shown	표시 시 흐리게
+Failed	실패
+File tree icons	파일 트리 아이콘
+Follow Windows	Windows 따르기
+Follow rustyfiles	rustyfiles 따르기
+From extensions	확장에서
+From rustyfiles	rustyfiles에서
+Get more themes from Zed's library	Zed 라이브러리에서 테마 더 보기
+Hide hidden files	숨김 파일 숨기기
+How much colour lies over the backdrop	배경 위 색상 강도
+How much the terminal covers the backdrop	터미널이 배경을 덮는 정도
+Hue	색조
+HyperGlass	HyperGlass
+In use	사용 중
+Insert path in terminal	터미널에 경로 삽입
+Install a theme from the Themes tab and it shows up here.	테마 탭에서 테마를 설치하면 여기에 표시됩니다.
+Installing… {pct}%	설치 중… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	rustyfiles 라이트/다크 모드; 블랙은 모든 배경에서 작동
+Lightness	명도
+Lines	줄
+Lines each terminal keeps	각 터미널이 유지하는 줄 수
+Looking for shells…	셸 검색 중…
+Mica	Mica
+Muted text	흐린 텍스트
+My theme	내 테마
+NEW TAB	새 탭
+New file	새 파일
+New folder	새 폴더
+New tab options	새 탭 옵션
+New terminal	새 터미널
+Next match	다음 일치
+No description.	설명 없음.
+No matches for “{query}”	“{query}” 검색 결과 없음
+Nothing here yet	아직 항목이 없습니다
+Offline	오프라인
+Open	열기
+Open a shell	셸 열기
+Open in File Explorer	파일 탐색기에서 열기
+Open in rustyfiles	rustyfiles에서 열기
+Open terminal here	여기서 터미널 열기
+Otherwise the logo or Ctrl+Shift+B opens it	그렇지 않으면 로고나 Ctrl+Shift+B로 열기
+Panels	패널
+Previous match	이전 일치
+Refresh	새로고침
+Refresh the library	라이브러리 새로고침
+Removing…	제거 중…
+Rename	이름 바꾸기
+Reveal in File Explorer	파일 탐색기에서 표시
+Reveal in rustyfiles	rustyfiles에서 표시
+Saturation	채도
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	테마 폴더에 Zed 테마 파일로 저장됩니다.
+Search themes and icon themes	테마 및 아이콘 검색
+Select a theme (arrows preview it)	테마 선택 (방향키로 미리보기)
+Select an icon theme	아이콘 테마 선택
+Selection	선택
+Show more ({n})	더 보기 ({n})
+Show or hide the file tree	파일 트리 표시 또는 숨기기
+Something with this name is already here	같은 이름의 항목이 이미 있습니다
+Text	텍스트
+The theme could not be saved:	테마를 저장할 수 없습니다:
+The theme's	테마 기본
+Theme name	테마 이름
+Themes and icon themes from Zed's extension library	Zed 확장 라이브러리의 테마 및 아이콘
+This folder is empty	이 폴더는 비어 있습니다
+Try again	다시 시도
+Try another word, or look in the other tab.	다른 검색어를 시도하거나 다른 탭을 확인하세요.
+Untitled	제목 없음
+Update to {version}	{version}(으)로 업데이트
+Updated {when}	{when} 업데이트됨
+Updating the library…	라이브러리 업데이트 중…
+Use rustyfiles' look	rustyfiles 스타일 사용
+What a new tab starts	새 탭에서 시작할 셸
+What shows through the window. HyperGlass is rustyfiles' live glass	창 뒤 배경 효과 (HyperGlass는 rustyfiles 라이브 글래스)
+Window	창
+Windows doesn't allow this name	Windows에서 허용하지 않는 이름입니다
+Zed's library is out of reach	Zed 라이브러리에 연결할 수 없음
+back	뒤로
+by {author}	제작: {author}
+close	닫기
+hard to read	읽기 어려움
+just now	방금 전
+move	이동
+run	실행
+rustyfiles' look	rustyfiles 스타일
+text	텍스트
+themes and icons	테마 및 아이콘
+{n} days ago	{n}일 전
+{n} downloads	{n}회 다운로드
+{n} h ago	{n}시간 전
+{n} min ago	{n}분 전
+User home	사용자 홈
+Active folder	활성 폴더
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	추가 RAM 없는 GPU 커서 글로우 & CRT 스캔라인 (Ctrl+Shift+G)
+Terminal padding	터미널 여백
+Inner breathing room around the terminal grid	터미널 격자 주변 내부 여백
+Make terminal text heavier/bolder for readability	가독성을 위해 터미널 글꼴을 굵게 표시
+Font ligatures	글꼴 합자
+Render coding arrows and operators like =>, !=, ->	=>, !=, -> 같은 코딩 연산자 합자 표시
+AI notification sound	AI 알림 소리
+Chime when a background AI agent finishes or awaits input	백그라운드 AI 에이전트 완료/대기 시 알림음
+New tab folder	새 탭 폴더
+Applied immediately (splits always stay in the active folder)	즉시 적용 (분할 창은 활성 폴더 유지)
+Auto-run	자동 실행
+Edit in snippets.toml	snippets.toml 편집
+AI & Workflow	AI 및 워크플로
+Tabs & Windows	탭 및 창
+Panes & Interface	분할 및 인터페이스
+Launch AI Agent	AI 에이전트 실행
+Send selection/output to AI pane	선택/출력을 AI 창으로 전송
+AI Sessions History (All Agents)	AI 세션 기록 (전체)
+AI Snippets / Quick Prompts	AI 스니펫 / 빠른 프롬프트
+AI Split Workspace	AI 분할 작업 공간
+Copy last 100 lines (AI)	최근 100줄 복사 (AI)
+New WSL Ubuntu tab	새 WSL Ubuntu 탭
+Move tab to new window	탭을 새 창으로 이동
+Move tab to other window	탭을 다른 창으로 이동
+Split pane right	오른쪽으로 분할
+Split pane down	아래로 분할
+Cycle Phantom Shader FX	Phantom Shader FX 전환

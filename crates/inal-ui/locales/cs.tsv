@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	Historie AI relací (všichni agenti)…
 Send selection / output to AI pane	Poslat výběr / výstup do AI panelu
 Toggle AI Focus / Zen mode	Přepnout režim Focus / Zen AI
 Check for updates	Zkontrolovat aktualizace
+ANSI colours, normal and bright	Barvy ANSI, normální a jasné
+Acrylic	Akryl
+Background	Pozadí
+Browse more icon themes…	Procházet další motivy ikon…
+Browse more themes…	Procházet další motivy…
+Built-in	Vestavěný
+Built-in icons	Vestavěné ikony
+Can't reach Zed's library; showing the list saved {when}.	Knihovna Zed nedostupná; uložený seznam z {when}.
+Can't read this folder	Nelze načíst složku
+Check the connection and try again. Installed themes keep working.	Zkontrolujte připojení a zkuste znovu. Nainstalované motivy dál fungují.
+Click again to delete	Klikněte znovu pro smazání
+Close	Zavřít
+Close find	Zavřít hledání
+Collapse all	Sbalit vše
+Contrast	Kontrast
+Copy path	Kopírovat cestu
+Copy relative path	Kopírovat relativní cestu
+Could not start {shell}	Nelze spustit {shell}
+Couldn't create it	Nelze vytvořit
+Couldn't move it to the Recycle Bin	Nelze přesunout do Koše
+Couldn't open it	Nelze otevřít
+Couldn't rename	Nelze přejmenovat
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= a Ctrl+- mění jeden terminál
+Cursor, selection and highlights, over any theme	Kurzor, výběr a zvýraznění nad každým motivem
+Default shell…	Výchozí shell…
+Dimmed when shown	Ztlumené při zobrazení
+Failed	Selhalo
+File tree icons	Ikony stromu souborů
+Follow Windows	Podle Windows
+Follow rustyfiles	Podle rustyfiles
+From extensions	Z rozšíření
+From rustyfiles	Z rustyfiles
+Get more themes from Zed's library	Další motivy z knihovny Zed
+Hide hidden files	Skrýt skryté soubory
+How much colour lies over the backdrop	Síla barvy nad pozadím
+How much the terminal covers the backdrop	Jak moc terminál překrývá pozadí
+Hue	Odstín
+HyperGlass	HyperGlass
+In use	Aktivní
+Insert path in terminal	Vložit cestu do terminálu
+Install a theme from the Themes tab and it shows up here.	Nainstalujte motiv na kartě Motivy a objeví se zde.
+Installing… {pct}%	Instalace… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	Světlý nebo tmavý pro rustyfiles; Černý funguje na každém pozadí
+Lightness	Světlost
+Lines	Řádky
+Lines each terminal keeps	Počet řádků v historii
+Looking for shells…	Hledání shellů…
+Mica	Mica
+Muted text	Tlumený text
+My theme	Můj motiv
+NEW TAB	NOVÁ KARTA
+New file	Nový soubor
+New folder	Nová složka
+New tab options	Možnosti nové karty
+New terminal	Nový terminál
+Next match	Další shoda
+No description.	Bez popisu.
+No matches for “{query}”	Žádné shody pro „{query}“
+Nothing here yet	Zatím nic
+Offline	Offline
+Open	Otevřít
+Open a shell	Otevřít shell
+Open in File Explorer	Otevřít v Průzkumníku
+Open in rustyfiles	Otevřít v rustyfiles
+Open terminal here	Otevřít terminál zde
+Otherwise the logo or Ctrl+Shift+B opens it	Jinak jej otevře logo nebo Ctrl+Shift+B
+Panels	Panely
+Previous match	Předchozí shoda
+Refresh	Obnovit
+Refresh the library	Obnovit knihovnu
+Removing…	Odebírání…
+Rename	Přejmenovat
+Reveal in File Explorer	Zobrazit v Průzkumníku
+Reveal in rustyfiles	Zobrazit v rustyfiles
+Saturation	Sytost
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	Uloženo jako motiv Zed ve složce motivů.
+Search themes and icon themes	Hledat motivy a ikony
+Select a theme (arrows preview it)	Vyberte motiv (šipky ukážou náhled)
+Select an icon theme	Vyberte motiv ikon
+Selection	Výběr
+Show more ({n})	Zobrazit více ({n})
+Show or hide the file tree	Zobrazit nebo skrýt strom souborů
+Something with this name is already here	Položka s tímto názvem již existuje
+Text	Text
+The theme could not be saved:	Motiv se nepodařilo uložit:
+The theme's	Z motivu
+Theme name	Název motivu
+Themes and icon themes from Zed's extension library	Motivy a ikony z knihovny Zed
+This folder is empty	Tato složka je prázdná
+Try again	Zkusit znovu
+Try another word, or look in the other tab.	Zkuste jiné slovo nebo jinou kartu.
+Untitled	Bez názvu
+Update to {version}	Aktualizovat na {version}
+Updated {when}	Aktualizováno {when}
+Updating the library…	Aktualizace knihovny…
+Use rustyfiles' look	Použít vzhled rustyfiles
+What a new tab starts	Co spouští nová karta
+What shows through the window. HyperGlass is rustyfiles' live glass	Co prosvítá oknem. HyperGlass je živé sklo z rustyfiles
+Window	Okno
+Windows doesn't allow this name	Windows tento název nepovoluje
+Zed's library is out of reach	Knihovna Zed nedostupná
+back	zpět
+by {author}	autor: {author}
+close	zavřít
+hard to read	špatně čitelné
+just now	právě teď
+move	pohyb
+run	spustit
+rustyfiles' look	vzhled rustyfiles
+text	text
+themes and icons	motivy a ikony
+{n} days ago	před {n} dny
+{n} downloads	{n} stažení
+{n} h ago	před {n} h
+{n} min ago	před {n} min
+User home	Domovská složka
+Active folder	Aktivní složka
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	GPU záře kurzoru a CRT linky bez RAM (Ctrl+Shift+G)
+Terminal padding	Odsazení terminálu
+Inner breathing room around the terminal grid	Vnitřní prostor kolem mřížky terminálu
+Make terminal text heavier/bolder for readability	Ztuční text terminálu pro lepší čitelnost
+Font ligatures	Ligatury písma
+Render coding arrows and operators like =>, !=, ->	Zobrazí programovací šipky a operátory (=>, !=, ->)
+AI notification sound	Zvuk oznámení AI
+Chime when a background AI agent finishes or awaits input	Zvuk když AI agent na pozadí skončí nebo čeká
+New tab folder	Složka nové karty
+Applied immediately (splits always stay in the active folder)	Platí ihned (rozdělení zůstávají v aktivní složce)
+Auto-run	Auto-spustit
+Edit in snippets.toml	Upravit snippets.toml
+AI & Workflow	AI a Workflow
+Tabs & Windows	Karty a Okna
+Panes & Interface	Panely a Rozhraní
+Launch AI Agent	Spustit AI agenta
+Send selection/output to AI pane	Poslat výběr/výstup do AI panelu
+AI Sessions History (All Agents)	Historie AI relací (všichni)
+AI Snippets / Quick Prompts	AI úryvky / Rychlé prompty
+AI Split Workspace	AI rozdělený prostor
+Copy last 100 lines (AI)	Kopírovat posledních 100 řádků (AI)
+New WSL Ubuntu tab	Nová karta WSL Ubuntu
+Move tab to new window	Přesunout kartu do nového okna
+Move tab to other window	Přesunout kartu do jiného okna
+Split pane right	Rozdělit panel vpravo
+Split pane down	Rozdělit panel dolů
+Cycle Phantom Shader FX	Přepnout Phantom Shader FX

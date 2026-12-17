@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	سجل جلسات الذكاء الاصطن�
 Send selection / output to AI pane	إرسال التحديد / المخرجات إلى لوحة الذكاء
 Toggle AI Focus / Zen mode	تبديل وضع التركيز / Zen
 Check for updates	التحقق من التحديثات
+ANSI colours, normal and bright	ألوان ANSI العادية والسطوع
+Acrylic	أكريليك
+Background	الخلفية
+Browse more icon themes…	تصفح المزيد من سمات الأيقونات…
+Browse more themes…	تصفح المزيد من السمات…
+Built-in	مدمج
+Built-in icons	أيقونات مدمجة
+Can't reach Zed's library; showing the list saved {when}.	تعذر الوصول لمكتبة Zed؛ عرض القائمة المحفوظة {when}.
+Can't read this folder	تعذر قراءة هذا المجلد
+Check the connection and try again. Installed themes keep working.	تحقق من الاتصال وحاول مجدداً. السمات المثبتة تستمر بالعمل.
+Click again to delete	انقر مجدداً للحذف
+Close	إغلاق
+Close find	إغلاق البحث
+Collapse all	طي الكل
+Contrast	التباين
+Copy path	نسخ المسار
+Copy relative path	نسخ المسار النسبي
+Could not start {shell}	تعذر تشغيل {shell}
+Couldn't create it	تعذر الإنشاء
+Couldn't move it to the Recycle Bin	تعذر النقل إلى سلة المحذوفات
+Couldn't open it	تعذر الفتح
+Couldn't rename	تعذر إعادة التسمية
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= و Ctrl+- يغيران طرفية واحدة
+Cursor, selection and highlights, over any theme	المؤشر والتحديد والتمييز فوق أي سمة
+Default shell…	الصدفة الافتراضية…
+Dimmed when shown	باهتة عند العرض
+Failed	فشل
+File tree icons	أيقونات شجرة الملفات
+Follow Windows	اتباع Windows
+Follow rustyfiles	اتباع rustyfiles
+From extensions	من الإضافات
+From rustyfiles	من rustyfiles
+Get more themes from Zed's library	المزيد من السمات من مكتبة Zed
+Hide hidden files	إخفاء الملفات المخفية
+How much colour lies over the backdrop	قوة اللون فوق الخلفية
+How much the terminal covers the backdrop	مدى تغطية الطرفية للخلفية
+Hue	درجة اللون
+HyperGlass	HyperGlass
+In use	قيد الاستخدام
+Insert path in terminal	إدراج المسار في الطرفية
+Install a theme from the Themes tab and it shows up here.	ثبت سمة من تبويب السمات لتظهر هنا.
+Installing… {pct}%	جارٍ التثبيت… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	فاتح أو داكن لمظهر rustyfiles؛ الأسود يعمل مع كل الخلفيات
+Lightness	السطوع
+Lines	أسطر
+Lines each terminal keeps	عدد الأسطر المحفوظة لكل طرفية
+Looking for shells…	جارٍ البحث عن الصدفات…
+Mica	Mica
+Muted text	نص خافت
+My theme	سمتي
+NEW TAB	لسان جديد
+New file	ملف جديد
+New folder	مجلد جديد
+New tab options	خيارات اللسان الجديد
+New terminal	طرفية جديدة
+Next match	التطابق التالي
+No description.	لا يوجد وصف.
+No matches for “{query}”	لا توجد نتائج لـ «{query}»
+Nothing here yet	لا يوجد شيء هنا بعد
+Offline	غير متصل
+Open	فتح
+Open a shell	فتح صدفة
+Open in File Explorer	فتح في مستكشف الملفات
+Open in rustyfiles	فتح في rustyfiles
+Open terminal here	فتح الطرفية هنا
+Otherwise the logo or Ctrl+Shift+B opens it	وإلا يفتحها الشعار أو Ctrl+Shift+B
+Panels	الأجزاء
+Previous match	التطابق السابق
+Refresh	تحديث
+Refresh the library	تحديث المكتبة
+Removing…	جارٍ الإزالة…
+Rename	إعادة التسمية
+Reveal in File Explorer	إظهار في مستكشف الملفات
+Reveal in rustyfiles	إظهار في rustyfiles
+Saturation	التشبع
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	محفوظة كملف سمة Zed في مجلد السمات.
+Search themes and icon themes	البحث في السمات والأيقونات
+Select a theme (arrows preview it)	اختر سمة (الأسهم للمعاينة)
+Select an icon theme	اختر سمة أيقونات
+Selection	التحديد
+Show more ({n})	عرض المزيد ({n})
+Show or hide the file tree	إظهار أو إخفاء شجرة الملفات
+Something with this name is already here	يوجد عنصر بهذا الاسم بالفعل
+Text	نص
+The theme could not be saved:	تعذر حفظ السمة:
+The theme's	من السمة
+Theme name	اسم السمة
+Themes and icon themes from Zed's extension library	سمات وأيقونات من مكتبة إضافات Zed
+This folder is empty	هذا المجلد فارغ
+Try again	حاول مجدداً
+Try another word, or look in the other tab.	جرّب كلمة أخرى أو ابحث في التبويب الآخر.
+Untitled	بدون عنوان
+Update to {version}	تحديث إلى {version}
+Updated {when}	تم التحديث {when}
+Updating the library…	جارٍ تحديث المكتبة…
+Use rustyfiles' look	استخدام مظهر rustyfiles
+What a new tab starts	ما يبدأ به اللسان الجديد
+What shows through the window. HyperGlass is rustyfiles' live glass	ما يظهر خلف النافذة. HyperGlass هو زجاج rustyfiles المباشر
+Window	النافذة
+Windows doesn't allow this name	لا يسمح Windows بهذا الاسم
+Zed's library is out of reach	مكتبة Zed غير متاحة
+back	رجوع
+by {author}	بواسطة {author}
+close	إغلاق
+hard to read	صعب القراءة
+just now	الآن
+move	تنقل
+run	تشغيل
+rustyfiles' look	مظهر rustyfiles
+text	نص
+themes and icons	السمات والأيقونات
+{n} days ago	منذ {n} أيام
+{n} downloads	{n} تنزيل
+{n} h ago	منذ {n} س
+{n} min ago	منذ {n} د
+User home	مجلد المستخدم
+Active folder	المجلد النشط
+Phantom Shader FX	تأثيرات Phantom GPU
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	توهج المؤشر وخطوط CRT بدون ذاكرة إضافية (Ctrl+Shift+G)
+Terminal padding	حاشية الطرفية
+Inner breathing room around the terminal grid	مساحة داخلية حول شبكة الطرفية
+Make terminal text heavier/bolder for readability	جعل نص الطرفية أسمك لسهولة القراءة
+Font ligatures	روابط الخط
+Render coding arrows and operators like =>, !=, ->	عرض أسهم وعوامل البرمجة مثل =>, !=, ->
+AI notification sound	صوت إشعار الذكاء
+Chime when a background AI agent finishes or awaits input	صوت عند انتهاء وكيل الذكاء الاصطناعي أو انتظاره
+New tab folder	مجلد اللسان الجديد
+Applied immediately (splits always stay in the active folder)	يطبق فوراً (التقسيمات تبقى في المجلد النشط)
+Auto-run	تشغيل تلقائي
+Edit in snippets.toml	تعديل snippets.toml
+AI & Workflow	الذكاء وسير العمل
+Tabs & Windows	الألسنة والنوافذ
+Panes & Interface	الأجزاء والواجهة
+Launch AI Agent	تشغيل وكيل الذكاء
+Send selection/output to AI pane	إرسال التحديد/المخرجات للوحة الذكاء
+AI Sessions History (All Agents)	سجل جلسات الذكاء (الكل)
+AI Snippets / Quick Prompts	مقتطفات الذكاء / أوامر سريعة
+AI Split Workspace	مساحة عمل ذكاء مقسمة
+Copy last 100 lines (AI)	نسخ آخر 100 سطر (ذكاء)
+New WSL Ubuntu tab	لسان WSL Ubuntu جديد
+Move tab to new window	نقل اللسان لنافذة جديدة
+Move tab to other window	نقل اللسان لنافذة أخرى
+Split pane right	تقسيم لليمين
+Split pane down	تقسيم للأسفل
+Cycle Phantom Shader FX	تبديل تأثيرات Phantom

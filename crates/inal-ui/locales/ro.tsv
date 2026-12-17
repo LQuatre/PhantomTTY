@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	Istoric sesiuni AI (toți agenții)…
 Send selection / output to AI pane	Trimite selecția / ieșirea către panoul AI
 Toggle AI Focus / Zen mode	Comută modul Focus / Zen AI
 Check for updates	Caută actualizări
+ANSI colours, normal and bright	Culori ANSI, normale și intense
+Acrylic	Acrilic
+Background	Fundal
+Browse more icon themes…	Mai multe teme de pictograme…
+Browse more themes…	Mai multe teme…
+Built-in	Integrat
+Built-in icons	Pictograme integrate
+Can't reach Zed's library; showing the list saved {when}.	Biblioteca Zed indisponibilă; lista salvată {when}.
+Can't read this folder	Nu se poate citi acest folder
+Check the connection and try again. Installed themes keep working.	Verifică conexiunea și încearcă din nou. Temele instalate continuă să funcționeze.
+Click again to delete	Apasă din nou pentru ștergere
+Close	Închide
+Close find	Închide căutarea
+Collapse all	Restrânge tot
+Contrast	Contrast
+Copy path	Copiază calea
+Copy relative path	Copiază calea relativă
+Could not start {shell}	Nu s-a putut porni {shell}
+Couldn't create it	Nu s-a putut crea
+Couldn't move it to the Recycle Bin	Nu s-a putut muta la Coșul de reciclare
+Couldn't open it	Nu s-a putut deschide
+Couldn't rename	Nu s-a putut redenumi
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= și Ctrl+- modifică un singur terminal
+Cursor, selection and highlights, over any theme	Cursor, selecție și evidențieri pe orice temă
+Default shell…	Shell implicit…
+Dimmed when shown	Estompate când sunt afișate
+Failed	Eșuat
+File tree icons	Pictograme arbore fișiere
+Follow Windows	Urmează Windows
+Follow rustyfiles	Urmează rustyfiles
+From extensions	Din extensii
+From rustyfiles	Din rustyfiles
+Get more themes from Zed's library	Mai multe teme din biblioteca Zed
+Hide hidden files	Ascunde fișierele ascunse
+How much colour lies over the backdrop	Câtă culoare acoperă fundalul
+How much the terminal covers the backdrop	Cât de mult acoperă terminalul fundalul
+Hue	Nuanță
+HyperGlass	HyperGlass
+In use	Activ
+Insert path in terminal	Inserează calea în terminal
+Install a theme from the Themes tab and it shows up here.	Instalează o temă din fila Teme și va apărea aici.
+Installing… {pct}%	Se instalează… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	Luminos sau întunecat pentru rustyfiles; Negru funcționează pe orice fundal
+Lightness	Luminozitate
+Lines	Linii
+Lines each terminal keeps	Linii păstrate de fiecare terminal
+Looking for shells…	Se caută shell-uri…
+Mica	Mica
+Muted text	Text discret
+My theme	Tema mea
+NEW TAB	FILĂ NOUĂ
+New file	Fișier nou
+New folder	Folder nou
+New tab options	Opțiuni filă nouă
+New terminal	Terminal nou
+Next match	Rezultatul următor
+No description.	Fără descriere.
+No matches for “{query}”	Niciun rezultat pentru „{query}”
+Nothing here yet	Nimic aici încă
+Offline	Offline
+Open	Deschide
+Open a shell	Deschide un shell
+Open in File Explorer	Deschide în Explorer
+Open in rustyfiles	Deschide în rustyfiles
+Open terminal here	Deschide terminalul aici
+Otherwise the logo or Ctrl+Shift+B opens it	Altfel îl deschide logo-ul sau Ctrl+Shift+B
+Panels	Panouri
+Previous match	Rezultatul anterior
+Refresh	Reîmprospătează
+Refresh the library	Actualizează biblioteca
+Removing…	Se elimină…
+Rename	Redenumește
+Reveal in File Explorer	Arată în Explorer
+Reveal in rustyfiles	Arată în rustyfiles
+Saturation	Saturație
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	Salvat ca fișier temă Zed în folderul de teme.
+Search themes and icon themes	Caută teme și pictograme
+Select a theme (arrows preview it)	Alege o temă (săgețile previzualizează)
+Select an icon theme	Alege o temă de pictograme
+Selection	Selecție
+Show more ({n})	Arată mai multe ({n})
+Show or hide the file tree	Arată sau ascunde arborele de fișiere
+Something with this name is already here	Există deja un element cu acest nume
+Text	Text
+The theme could not be saved:	Tema nu a putut fi salvată:
+The theme's	Al temei
+Theme name	Nume temă
+Themes and icon themes from Zed's extension library	Teme și pictograme din biblioteca Zed
+This folder is empty	Acest folder este gol
+Try again	Încearcă din nou
+Try another word, or look in the other tab.	Încearcă alt cuvânt sau verifică cealaltă filă.
+Untitled	Fără titlu
+Update to {version}	Actualizează la {version}
+Updated {when}	Actualizat {when}
+Updating the library…	Se actualizează biblioteca…
+Use rustyfiles' look	Folosește aspectul rustyfiles
+What a new tab starts	Ce pornește o filă nouă
+What shows through the window. HyperGlass is rustyfiles' live glass	Ce se vede prin fereastră. HyperGlass este sticla live din rustyfiles
+Window	Fereastră
+Windows doesn't allow this name	Windows nu permite acest nume
+Zed's library is out of reach	Biblioteca Zed inaccesibilă
+back	înapoi
+by {author}	de {author}
+close	închide
+hard to read	greu de citit
+just now	chiar acum
+move	mută
+run	rulează
+rustyfiles' look	aspect rustyfiles
+text	text
+themes and icons	teme și pictograme
+{n} days ago	acum {n} zile
+{n} downloads	{n} descărcări
+{n} h ago	acum {n} h
+{n} min ago	acum {n} min
+User home	Folder utilizator
+Active folder	Folder activ
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	Strălucire GPU și linii CRT fără RAM (Ctrl+Shift+G)
+Terminal padding	Margine terminal
+Inner breathing room around the terminal grid	Spațiu interior în jurul terminalului
+Make terminal text heavier/bolder for readability	Îngroașă textul terminalului pentru lizibilitate
+Font ligatures	Ligaturi font
+Render coding arrows and operators like =>, !=, ->	Afișează săgeți și operatori de cod (=>, !=, ->)
+AI notification sound	Sunet notificare AI
+Chime when a background AI agent finishes or awaits input	Sunet când un agent AI din fundal termină sau așteaptă
+New tab folder	Folder filă nouă
+Applied immediately (splits always stay in the active folder)	Aplicat imediat (panourile rămân în folderul activ)
+Auto-run	Rulare auto
+Edit in snippets.toml	Editează snippets.toml
+AI & Workflow	AI & Flux
+Tabs & Windows	File & Ferestre
+Panes & Interface	Panouri & Interfață
+Launch AI Agent	Pornește agent AI
+Send selection/output to AI pane	Trimite selecția/ieșirea la panoul AI
+AI Sessions History (All Agents)	Istoric sesiuni AI (toți)
+AI Snippets / Quick Prompts	Fragmente AI / Prompturi rapide
+AI Split Workspace	Spațiu AI împărțit
+Copy last 100 lines (AI)	Copiază ultimele 100 linii (AI)
+New WSL Ubuntu tab	Filă nouă WSL Ubuntu
+Move tab to new window	Mută fila în fereastră nouă
+Move tab to other window	Mută fila în altă fereastră
+Split pane right	Împarte panoul la dreapta
+Split pane down	Împarte panoul în jos
+Cycle Phantom Shader FX	Schimbă Shader FX Phantom

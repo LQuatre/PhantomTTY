@@ -116,3 +116,148 @@ AI Sessions History (All Agents)…	Lịch sử phiên AI (mọi tác nhân)…
 Send selection / output to AI pane	Gửi vùng chọn / đầu ra tới khung AI
 Toggle AI Focus / Zen mode	Bật/tắt chế độ Tập trung / Zen AI
 Check for updates	Kiểm tra cập nhật
+ANSI colours, normal and bright	Màu ANSI, thường và sáng
+Acrylic	Acrylic
+Background	Nền
+Browse more icon themes…	Xem thêm chủ đề biểu tượng…
+Browse more themes…	Xem thêm chủ đề…
+Built-in	Tích hợp
+Built-in icons	Biểu tượng tích hợp
+Can't reach Zed's library; showing the list saved {when}.	Không kết nối được thư viện Zed; hiển thị danh sách lưu lúc {when}.
+Can't read this folder	Không thể đọc thư mục này
+Check the connection and try again. Installed themes keep working.	Kiểm tra kết nối và thử lại. Các chủ đề đã cài vẫn hoạt động.
+Click again to delete	Nhấn lần nữa để xóa
+Close	Đóng
+Close find	Đóng tìm kiếm
+Collapse all	Thu gọn tất cả
+Contrast	Độ tương phản
+Copy path	Sao chép đường dẫn
+Copy relative path	Sao chép đường dẫn tương đối
+Could not start {shell}	Không thể khởi chạy {shell}
+Couldn't create it	Không thể tạo
+Couldn't move it to the Recycle Bin	Không thể chuyển vào Thùng rác
+Couldn't open it	Không thể mở
+Couldn't rename	Không thể đổi tên
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= và Ctrl+- đổi cỡ một terminal
+Cursor, selection and highlights, over any theme	Con trỏ, vùng chọn và màu nổi bật trên mọi chủ đề
+Default shell…	Shell mặc định…
+Dimmed when shown	Làm mờ khi hiển thị
+Failed	Thất bại
+File tree icons	Biểu tượng cây thư mục
+Follow Windows	Theo Windows
+Follow rustyfiles	Theo rustyfiles
+From extensions	Từ tiện ích mở rộng
+From rustyfiles	Từ rustyfiles
+Get more themes from Zed's library	Tải thêm chủ đề từ thư viện Zed
+Hide hidden files	Ẩn tệp ẩn
+How much colour lies over the backdrop	Độ đậm màu phủ lên nền
+How much the terminal covers the backdrop	Độ che phủ nền của terminal
+Hue	Tông màu
+HyperGlass	HyperGlass
+In use	Đang dùng
+Insert path in terminal	Chèn đường dẫn vào terminal
+Install a theme from the Themes tab and it shows up here.	Cài chủ đề từ tab Chủ đề để hiển thị tại đây.
+Installing… {pct}%	Đang cài đặt… {pct}%
+Light or dark for rustyfiles' look; Black works over every backdrop	Sáng hoặc tối cho rustyfiles; Đen hoạt động trên mọi nền
+Lightness	Độ sáng
+Lines	Dòng
+Lines each terminal keeps	Số dòng lưu giữ mỗi terminal
+Looking for shells…	Đang tìm shell…
+Mica	Mica
+Muted text	Chữ mờ
+My theme	Chủ đề của tôi
+NEW TAB	TAB MỚI
+New file	Tệp mới
+New folder	Thư mục mới
+New tab options	Tùy chọn tab mới
+New terminal	Terminal mới
+Next match	Kết quả tiếp
+No description.	Không có mô tả.
+No matches for “{query}”	Không có kết quả cho “{query}”
+Nothing here yet	Chưa có gì ở đây
+Offline	Ngoại tuyến
+Open	Mở
+Open a shell	Mở shell
+Open in File Explorer	Mở trong File Explorer
+Open in rustyfiles	Mở trong rustyfiles
+Open terminal here	Mở terminal tại đây
+Otherwise the logo or Ctrl+Shift+B opens it	Nếu không, nhấn logo hoặc Ctrl+Shift+B để mở
+Panels	Khung
+Previous match	Kết quả trước
+Refresh	Làm mới
+Refresh the library	Làm mới thư viện
+Removing…	Đang gỡ bỏ…
+Rename	Đổi tên
+Reveal in File Explorer	Hiện trong File Explorer
+Reveal in rustyfiles	Hiện trong rustyfiles
+Saturation	Độ bão hòa
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	Đã lưu thành tệp chủ đề Zed trong thư mục chủ đề.
+Search themes and icon themes	Tìm chủ đề và biểu tượng
+Select a theme (arrows preview it)	Chọn chủ đề (mũi tên để xem trước)
+Select an icon theme	Chọn chủ đề biểu tượng
+Selection	Vùng chọn
+Show more ({n})	Xem thêm ({n})
+Show or hide the file tree	Hiện hoặc ẩn cây thư mục
+Something with this name is already here	Tên này đã tồn tại
+Text	Văn bản
+The theme could not be saved:	Không thể lưu chủ đề:
+The theme's	Của chủ đề
+Theme name	Tên chủ đề
+Themes and icon themes from Zed's extension library	Chủ đề và biểu tượng từ thư viện Zed
+This folder is empty	Thư mục này trống
+Try again	Thử lại
+Try another word, or look in the other tab.	Thử từ khác hoặc xem tab kia.
+Untitled	Không tiêu đề
+Update to {version}	Cập nhật lên {version}
+Updated {when}	Đã cập nhật {when}
+Updating the library…	Đang cập nhật thư viện…
+Use rustyfiles' look	Dùng giao diện rustyfiles
+What a new tab starts	Shell mở khi tạo tab mới
+What shows through the window. HyperGlass is rustyfiles' live glass	Hiệu ứng xuyên thấu cửa sổ. HyperGlass là kính động của rustyfiles
+Window	Cửa sổ
+Windows doesn't allow this name	Windows không cho phép tên này
+Zed's library is out of reach	Không truy cập được thư viện Zed
+back	quay lại
+by {author}	bởi {author}
+close	đóng
+hard to read	khó đọc
+just now	vừa xong
+move	di chuyển
+run	chạy
+rustyfiles' look	giao diện rustyfiles
+text	văn bản
+themes and icons	chủ đề & biểu tượng
+{n} days ago	{n} ngày trước
+{n} downloads	{n} lượt tải
+{n} h ago	{n} giờ trước
+{n} min ago	{n} phút trước
+User home	Thư mục người dùng
+Active folder	Thư mục hiện tại
+Phantom Shader FX	Phantom Shader FX
+Zero-RAM GPU cursor glow & CRT scanlines (Ctrl+Shift+G)	Hào quang con trỏ GPU & sọc CRT không tốn RAM (Ctrl+Shift+G)
+Terminal padding	Lề trong terminal
+Inner breathing room around the terminal grid	Khoảng trống bên trong quanh terminal
+Make terminal text heavier/bolder for readability	Làm chữ terminal đậm hơn để dễ đọc
+Font ligatures	Chữ ghép lập trình
+Render coding arrows and operators like =>, !=, ->	Hiển thị mũi tên và toán tử lập trình (=>, !=, ->)
+AI notification sound	Âm báo AI
+Chime when a background AI agent finishes or awaits input	Phát âm thanh khi tác nhân AI nền hoàn tất hoặc chờ nhập
+New tab folder	Thư mục tab mới
+Applied immediately (splits always stay in the active folder)	Áp dụng ngay (khung chia vẫn giữ thư mục hiện tại)
+Auto-run	Tự chạy
+Edit in snippets.toml	Sửa snippets.toml
+AI & Workflow	AI & Quy trình
+Tabs & Windows	Tab & Cửa sổ
+Panes & Interface	Khung & Giao diện
+Launch AI Agent	Chạy tác nhân AI
+Send selection/output to AI pane	Gửi vùng chọn/đầu ra tới khung AI
+AI Sessions History (All Agents)	Lịch sử phiên AI (tất cả)
+AI Snippets / Quick Prompts	Đoạn mã AI / Prompt nhanh
+AI Split Workspace	Không gian AI chia đôi
+Copy last 100 lines (AI)	Sao chép 100 dòng cuối (AI)
+New WSL Ubuntu tab	Tab WSL Ubuntu mới
+Move tab to new window	Chuyển tab sang cửa sổ mới
+Move tab to other window	Chuyển tab sang cửa sổ khác
+Split pane right	Chia khung sang phải
+Split pane down	Chia khung xuống dưới
+Cycle Phantom Shader FX	Đổi Phantom Shader FX
