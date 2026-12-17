@@ -117,6 +117,7 @@
 | **Zero-RAM GPU Shader FX & Accent Halos** (`Glow`, `CRT`, `Cyber` + glowing active tab/split/palette) | — | **Yes (`Ctrl+Shift+G`)** |
 | **Configurable Terminal Padding & Font Weight** (`Compact`–`Wide`, `Normal` / `Medium` / `SemiBold` / `Bold`) | — | **Yes** |
 | **Coding Font Ligatures Toggle** (`=>`, `!=`, `->`) | Hardcoded off | **Configurable in Settings** |
+| **Built-in Interface Languages** (live switch + OS auto-detect, lazy-loaded) | 2 (EN, TR) | **22 languages** |
 | **Interactive 3D Keycap Shortcuts UI & Visual Snippets Editor** (`keybindings.toml` + `snippets.toml`) | — | **Yes (*Settings*)** |
 | **Categorized Command Palette** (`AI`, `Tabs`, `Panes`, `View`, `Terminal`, `Shells`, `Phantom`) | Flat list | **Yes (`Ctrl+Shift+P`)** |
 | **Cross-Window Tab Drag & Hover Drop Dock + Clean 2nd Window** (zero duplicate tabs, zero Alt+Tab) | — | **Yes** |
