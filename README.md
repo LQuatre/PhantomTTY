@@ -47,12 +47,12 @@
     <td align="center" width="50%">
       <img alt="Organized Command Palette (Ctrl+Shift+P)" src="docs/screenshots/02-command-palette.png" width="100%"><br>
       <strong>Organized Command Palette (<code>Ctrl+Shift+P</code>)</strong><br>
-      <sub>Categorized actions (AI, Tabs, Panes, View, Terminal, Phantom) with fuzzy search & keycap hints</sub>
+      <sub>Categorized actions (AI, Tabs, Panes, View, Terminal, Shells, Phantom) with fuzzy search & keycaps</sub>
     </td>
     <td align="center" width="50%">
       <img alt="Settings > Shortcuts with 3D Keycaps" src="docs/screenshots/05-settings-shortcuts.png" width="100%"><br>
-      <strong>Interactive Shortcuts UI (<em>Settings › Shortcuts</em>)</strong><br>
-      <sub>Click-to-record 3D keycaps with live keystroke interception & 1-click Reset</sub>
+      <strong>Interactive 3D Keycap Shortcuts (<em>Settings › Shortcuts</em>)</strong><br>
+      <sub>Click-to-record keybindings with live keystroke interception & 1-click Reset All</sub>
     </td>
   </tr>
   <tr>
@@ -64,7 +64,19 @@
     <td align="center" width="50%">
       <img alt="AI Snippets & Quick Prompts (Ctrl+Shift+K)" src="docs/screenshots/04-ai-snippets.png" width="100%"><br>
       <strong>AI Snippets & Quick Prompts (<code>Ctrl+Shift+K</code>)</strong><br>
-      <sub>One-keystroke AI prompts & dev commands, editable visually in <em>Settings › Snippets</em></sub>
+      <sub>One-keystroke AI prompts & dev commands (Auto-run or Paste)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img alt="Settings > Snippets & 22 Built-in Languages" src="docs/screenshots/07-settings-languages.png" width="100%"><br>
+      <strong>Visual Snippets Editor & 22 Built-in Languages</strong><br>
+      <sub>Toggle Auto-run / Paste visually & switch between 22 languages live with zero restart</sub>
+    </td>
+    <td align="center" width="50%">
+      <img alt="Live GitHub Release Notes in What's New" src="docs/screenshots/08-whats-new.png" width="100%"><br>
+      <strong>Live GitHub Release Notes (<em>What's New</em>)</strong><br>
+      <sub>Automatically fetches real release notes from GitHub Releases after each update</sub>
     </td>
   </tr>
 </table>
