@@ -63,9 +63,7 @@ gpui_kit::actions!(
         Quit,
         /// Gives the active tab a name of its own.
         RenameTab,
-        /// Opens a window whose shells run as administrator (Windows asks first).
-        NewAdminWindow,
-        /// Restarts inalterm; running programs keep running.
+        /// Restarts Phantom; running programs keep running.
         Restart,
         /// Applies the downloaded update and restarts; running programs keep running.
         RestartToUpdate,

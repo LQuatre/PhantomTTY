@@ -66,8 +66,6 @@ pub struct Settings {
     pub ai_notify_sound: bool,
     /// Where a new tab opens by default: "home" (user profile) or "active" (current tab's folder).
     pub new_tab_dir: String,
-    /// Terminal base font weight: "normal", "medium", "semibold", or "bold".
-    pub font_weight: String,
 }
 
 impl Default for Settings {
@@ -100,7 +98,6 @@ impl Default for Settings {
             font_ligatures: false,
             ai_notify_sound: true,
             new_tab_dir: "home".into(),
-            font_weight: "normal".into(),
         }
     }
 }

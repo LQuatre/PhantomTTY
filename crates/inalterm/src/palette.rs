@@ -65,6 +65,8 @@ pub enum Cmd {
     },
     /// Type a snippet into the active terminal (`run = true` appends Enter).
     SendSnippet(String, bool),
+    /// Name the active tab ("" goes back to the program's title).
+    RenameTab(String),
 }
 
 impl Clone for Cmd {
@@ -78,6 +80,7 @@ impl Clone for Cmd {
             Cmd::LaunchAgent(s) => Cmd::LaunchAgent(s.clone()),
             Cmd::ResumeSession { cmd, cwd } => Cmd::ResumeSession { cmd: cmd.clone(), cwd: cwd.clone() },
             Cmd::SendSnippet(s, r) => Cmd::SendSnippet(s.clone(), *r),
+            Cmd::RenameTab(s) => Cmd::RenameTab(s.clone()),
         }
     }
 }
@@ -91,6 +94,7 @@ pub enum Mode {
     AiAgents,
     Snippets,
     AiHistory,
+    Rename,
 }
 
 /// One line of a list.
@@ -407,6 +411,7 @@ fn placeholder(mode: Mode) -> &'static str {
         Mode::AiAgents => "Launch an AI coding agent in a split",
         Mode::Snippets => "Insert an AI prompt or dev snippet",
         Mode::AiHistory => "Search all AI sessions (agy, claude, gemini, codex)…",
+        Mode::Rename => t!("A name for this tab (empty: the program's title)"),
     }
 }
 
@@ -508,6 +513,7 @@ impl Render for Palette {
             Mode::AiAgents => Some("AI Agent"),
             Mode::Snippets => Some("Snippets"),
             Mode::AiHistory => Some("AI History"),
+            Mode::Rename => Some(t!("Rename tab")),
         };
         let count = self.hits.len();
         let shadow = BoxShadow {

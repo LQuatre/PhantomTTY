@@ -130,6 +130,7 @@ impl Workspace {
             Start::Folder(cwd) => (cwd.filter(|p| p.is_dir()), None, None),
             Start::Item(item) => (None, None, Some(item)),
             Start::Restore => (None, state.layout.clone(), None),
+            Start::Layout { layout, .. } => (None, Some(layout), None),
         };
         let detached_view = detached_item.as_ref().map(|i| i.view());
 
@@ -273,6 +274,7 @@ impl Workspace {
         if let Some(view) = detached_view {
             this.adopt_view(view, window, cx);
         }
+        crate::handoff::register(window.window_handle(), cx.weak_entity(), cx);
         this.sync_active(window, cx);
         this.sync_icon_theme(cx);
         this.sync_backdrop(window, cx);
@@ -611,8 +613,8 @@ impl Workspace {
         };
         let admin = if crate::admin::elevated() { t!("Administrator: ") } else { "" };
         let title = match mark {
-            Some(m) => format!("{m} {} — Phantom", t.title()),
-            None => format!("{} — Phantom", t.title()),
+            Some(m) => format!("{m} {admin}{} — Phantom", t.title()),
+            None => format!("{admin}{} — Phantom", t.title()),
         };
         if title != self.title_shown {
             window.set_window_title(&title);
@@ -665,6 +667,7 @@ impl Workspace {
                 self.panes.update(cx, |p, cx| p.close_item(pane, item, true, window, cx));
             }
             PaneGroupEvent::LayoutChanged => self.save_soon(cx),
+            PaneGroupEvent::RenameRequested => self.rename_tab(window, cx),
             PaneGroupEvent::TabReceived => {
                 if let Some(view) = self.panes.read(cx).active_item().map(|i| i.view()) {
                     self.adopt_view(view, window, cx);
@@ -946,6 +949,16 @@ impl Workspace {
         self.state.save_sync();
     }
 
+    /// Lets every terminal of this window go to the session host (kept for the next start) and says where the window
+    /// is and what it shows, for a restart.
+    pub fn hand_off(&mut self, window: &mut Window, cx: &mut Context<Self>) -> crate::handoff::HandoffWindow {
+        for t in self.live_terms().map(|(_, t)| t).collect::<Vec<_>>() {
+            t.read(cx).detach(crate::handoff::KEEP_SECS);
+        }
+        self.save_state(window, cx);
+        crate::handoff::HandoffWindow { window: self.state.window, layout: self.panes.read(cx).serialize(cx) }
+    }
+
     // ---- palette and menu ------------------------------------------------------------------------------------------
 
     fn toggle_palette(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
@@ -1001,6 +1014,22 @@ impl Workspace {
             Cmd::LaunchAgent(cmd) => self.launch_ai_agent(&cmd, true, window, cx),
             Cmd::ResumeSession { cmd, cwd } => self.launch_ai_agent_in(&cmd, cwd, true, window, cx),
             Cmd::SendSnippet(text, run) => self.send_snippet(&text, run, window, cx),
+            Cmd::RenameTab(name) => {
+                if let Some(t) = self.active_terminal(cx) {
+                    t.update(cx, |t, cx| t.set_name(Some(name), cx));
+                    self.save_soon(cx);
+                }
+            }
+        }
+    }
+
+    /// Asks for a name for the active terminal's tab (the palette, with the current name filled in).
+    fn rename_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(t) = self.active_terminal(cx) else { return };
+        let current = t.read(cx).name().map(|n| n.to_string()).unwrap_or_default();
+        self.toggle_palette(Mode::Rename, window, cx);
+        if let Some(p) = self.palette.clone() {
+            p.update(cx, |p, cx| p.set_query(&current, window, cx));
         }
     }
 
@@ -2582,10 +2611,11 @@ fn make_extensions(window: &mut Window, cx: &mut App) -> (Box<dyn PaneItem>, Mad
 /// An item from a saved layout. A terminal whose folder is gone starts in the home folder.
 fn make_saved(key: &str, made: &Rc<std::cell::RefCell<Vec<Made>>>, window: &mut Window, cx: &mut App) -> Option<Box<dyn PaneItem>> {
     let (item, m) = match parse_key(key)? {
-        Saved::Terminal { shell, cwd, agent } => {
+        Saved::Terminal { shell, cwd, agent, session, name } => {
             let shell = (!shell.is_empty()).then(|| inal_term::pick_shell(&shell)).flatten();
-            let (item, m) = make_terminal(SpawnOptions { shell, cwd: cwd.filter(|c| c.is_dir()), ..Default::default() }, window, cx);
-            if let (Some(agent_cmd), Made::Term(_, term)) = (agent, &m) {
+            let attaching = session.is_some();
+            let (item, m) = make_terminal(SpawnOptions { shell, cwd: cwd.filter(|c| c.is_dir()), attach: session, name, ..Default::default() }, window, cx);
+            if !attaching && let (Some(agent_cmd), Made::Term(_, term)) = (agent, &m) {
                 let resume_line = match agent_cmd.as_str() {
                     "claude" => "claude --continue\r".to_string(),
                     "agy" => "agy --continue\r".to_string(),
@@ -2635,6 +2665,7 @@ fn command_rows(cx: &App) -> Vec<Row> {
         Row::new(t!("New window"), IconName::AppWindow, a(Box::new(keys::NewWindow))).keys(hints::NEW_WINDOW).keywords("window").group("Tabs"),
         Row::new(t!("Open as Administrator (UAC)"), IconName::AppWindow, a(Box::new(keys::NewAdminWindow))).keywords("admin administrator uac elevated root sudo powershell").group("Tabs"),
         Row::new(t!("Close tab"), names::CLOSE, a(Box::new(keys::ClosePane))).keys(hints::CLOSE).keywords("close tab").group("Tabs"),
+        Row::new(t!("Rename tab…"), IconName::PencilLine, a(Box::new(keys::RenameTab))).keywords("rename tab name title label").group("Tabs"),
         Row::new(t!("Next tab"), IconName::ChevronRight, a(Box::new(keys::NextTab))).keys(hints::NEXT_TAB).group("Tabs"),
         Row::new(t!("Previous tab"), IconName::ChevronLeft, a(Box::new(keys::PrevTab))).keys(hints::PREV_TAB).group("Tabs"),
         Row::new(t!("Move tab left"), IconName::ChevronsLeft, a(Box::new(keys::MoveTabLeft))).group("Tabs"),
@@ -2690,6 +2721,7 @@ fn command_rows(cx: &App) -> Vec<Row> {
         Row::new(t!("What's New (Patch Notes)"), IconName::Sparkles, a(Box::new(keys::ShowWhatsNew))).keywords("whats new patch notes changelog release").group("Phantom"),
         Row::new(t!("Check for updates"), IconName::ArrowDownToLine, a(Box::new(keys::CheckForUpdates))).keywords("update upgrade version velopack").group("Phantom"),
         Row::new(t!("Reload keybindings"), IconName::RotateCcw, a(Box::new(keys::ReloadKeybindings))).keywords("keybindings shortcuts keys reload toml").group("Phantom"),
+        Row::new(t!("Restart Phantom"), IconName::RefreshCw, a(Box::new(keys::Restart))).keywords("restart phantom relaunch reload keep running programs sessions").group("Phantom"),
         Row::new(t!("Quit"), IconName::Power, a(Box::new(keys::Quit))).keywords("exit close app").group("Phantom"),
     ]);
     if let Some(v) = crate::update::pending_version() {
@@ -2831,10 +2863,6 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::NewWindow, _, cx| {
                 let cwd = this.active_terminal(cx).and_then(|t| t.read(cx).cwd());
                 crate::open_main_window(Start::Folder(cwd), cx);
-            }))
-            .on_action(cx.listener(|this, _: &keys::NewAdminWindow, _, cx| {
-                let cwd = this.active_terminal(cx).and_then(|t| t.read(cx).cwd());
-                crate::ai::open_as_admin(cwd.as_deref());
             }))
             // terminal actions from the palette while a page has the keyboard: the active terminal does them
             .on_action(cx.listener(|this, _: &inal_term::actions::Find, window, cx| this.with_terminal(window, cx, |t, cx| t.toggle_find(cx))))

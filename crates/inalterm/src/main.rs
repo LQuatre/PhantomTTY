@@ -52,6 +52,12 @@ impl AssetSource for Assets {
 }
 
 fn main() {
+    // the session host: no window, no update hooks (it runs from its own copy, outside the install folder)
+    #[cfg(windows)]
+    if std::env::args().nth(1).as_deref() == Some(inal_term::host::ARG) {
+        inal_term::host::run(&std::env::args().nth(2).unwrap_or_else(inal_term::host::build));
+        return;
+    }
     std::panic::set_hook(Box::new(|info| {
         let path = inal_ui::paths::data_dir().join("crash.log");
         let _ = std::fs::create_dir_all(inal_ui::paths::data_dir());
@@ -127,7 +133,15 @@ fn main() {
             .detach();
         }
 
-        open_main_window(start, cx);
+        // a restart (or update) hands its windows over: each comes back where it was, its shells still running
+        match handed_over {
+            Some(h) => {
+                for w in h.windows {
+                    open_main_window(app::Start::Layout { layout: w.layout, window: w.window }, cx);
+                }
+            }
+            None => open_main_window(start, cx),
+        }
         cx.activate(true);
     });
 }

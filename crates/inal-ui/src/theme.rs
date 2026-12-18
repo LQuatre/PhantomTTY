@@ -104,6 +104,8 @@ pub struct Fonts {
     /// Line height as a multiple of `mono_size`.
     pub line_height: f32,
     pub ligatures: bool,
+    /// The weight of the terminal's plain text (the `font_weight` setting); bold is this much heavier than normal.
+    pub mono_weight: f32,
 }
 
 /// The alpha of `window_bg` and `content_bg` over HyperGlass for rustyfiles' "surface wash" (0..=100), as its
@@ -146,6 +148,7 @@ impl Fonts {
             mono_size: s.font_size,
             line_height: s.line_height,
             ligatures: s.font_ligatures,
+            mono_weight: s.font_weight_value(),
         }
     }
 

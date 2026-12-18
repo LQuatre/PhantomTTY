@@ -72,6 +72,24 @@ pub fn apply_and_restart() {
     }
 }
 
+/// The version of a downloaded update waiting to be applied (if any).
+pub fn pending_version() -> Option<String> {
+    PENDING_INFO.lock().ok().and_then(|g| g.as_ref().map(|i| i.TargetFullRelease.Version.clone()))
+}
+
+/// Asks Velopack to apply the downloaded update once this process has ended, and start Phantom again after it
+/// (the session host is outside the install folder: running shells keep running through the update).
+pub fn apply_when_closed() -> Result<(), String> {
+    let info = PENDING_INFO.lock().ok().and_then(|g| g.clone()).ok_or("no update is waiting")?;
+    let um = manager().ok_or("not an installed copy")?;
+    um.wait_exit_then_apply_updates(&info.TargetFullRelease, true, true, Vec::<String>::new()).map_err(|e| e.to_string())
+}
+
+/// A newer add-on copy installed next to this one (`<root>\<version>\phantom.exe`), if any.
+pub fn newer_sibling() -> Option<(String, std::path::PathBuf)> {
+    None
+}
+
 async fn run_check(cx: &mut gpui_kit::AsyncApp, show_status: bool) {
     if show_status {
         let _ = cx.update(|cx| set_state(UpdateState::Checking, cx));

@@ -1307,13 +1307,6 @@ impl Render for SettingsPage {
             font_chips.push(c);
         }
         let font_chips = self.chips("font-chip", font_chips, cx);
-        let font_weight = self.segmented(
-            "font-weight",
-            &[("normal", "Normal"), ("medium", "Medium"), ("semibold", "SemiBold"), ("bold", "Bold")],
-            &s.font_weight,
-            |s, v| s.font_weight = v.into(),
-            cx,
-        );
         let font_size = self.stepper("font-size", format!("{}", s.font_size), |s| s.font_size = (s.font_size - 1.).round(), |s| s.font_size = (s.font_size + 1.).round(), cx);
         let line_height = self.stepper(
             "line-height",

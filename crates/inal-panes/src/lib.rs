@@ -216,6 +216,8 @@ pub enum PaneGroupEvent {
     TabReceived,
     /// A tab drag ended outside this window (drop onto another Phantom window or tear off into a new window).
     TabDroppedOutside { pane: PaneId, item: ItemId },
+    /// A double-click on a tab (it is the active one now): the app asks for a name for it.
+    RenameRequested,
 }
 
 /// The tab being dragged (gpui's drag value).
@@ -1597,8 +1599,11 @@ impl PaneGroup {
                     )
                     .on_mouse_down(
                         MouseButton::Left,
-                        cx.listener(move |this, _, window, cx| {
+                        cx.listener(move |this, e: &MouseDownEvent, window, cx| {
                             this.select_tab(id, item, window, cx);
+                            if e.click_count == 2 {
+                                cx.emit(PaneGroupEvent::RenameRequested);
+                            }
                         }),
                     )
                     .on_mouse_down(
