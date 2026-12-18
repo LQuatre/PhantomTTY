@@ -2151,6 +2151,12 @@ impl Render for TerminalView {
             .on_key_down(cx.listener(Self::key_down))
             .on_key_up(cx.listener(Self::key_up))
             .on_action(cx.listener(|this, _: &actions::Copy, _, cx| {
+                // a key bound to Copy with nothing selected goes on to the program when it speaks the kitty keyboard
+                // protocol (Claude Code copies its own selection with ctrl-shift-c)
+                if !this.has_selection() && this.mode().intersects(TermMode::KITTY_KEYBOARD_PROTOCOL) {
+                    cx.propagate();
+                    return;
+                }
                 this.copy(cx);
             }))
             .on_action(cx.listener(|this, _: &actions::Paste, _, cx| this.paste_clipboard(cx)))

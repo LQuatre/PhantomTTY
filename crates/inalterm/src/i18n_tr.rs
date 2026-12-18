@@ -162,4 +162,5 @@ pub static TR: &[(&str, &str)] = &[
     ("Reset to default", "Varsayılana döndür"),
     ("Reset all", "Tümünü sıfırla"),
     ("Also used by \"{action}\"", "\"{action}\" tarafından da kullanılıyor"),
+    ("Use Ctrl or Alt with the key (F1–F24 work alone)", "Tuşla birlikte Ctrl ya da Alt kullanın (F1–F24 tek başına olur)"),
 ];

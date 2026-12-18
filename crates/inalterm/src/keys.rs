@@ -4,7 +4,7 @@
 //! every key that is not bound here. Users can override any binding in `settings.toml` (`[keybindings]`) or from
 //! Settings › Shortcuts; `apply_keybindings` rebinds live without restarting.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Mutex;
 
 use gpui_kit::{App, KeyBinding, Keystroke, NoAction};
@@ -209,9 +209,38 @@ pub fn find_conflict(id: &str, key: &str, settings: &Settings) -> Option<&'stati
     })
 }
 
+/// Whether `key` can be a shortcut: it needs Ctrl, Alt or the Windows key, else it would be taken from typing in
+/// every terminal; F1–F24 and a few keys that type nothing may stand alone.
+pub fn usable_shortcut(key: &str) -> bool {
+    let mut parts: Vec<&str> = key.split('-').collect();
+    // "ctrl--" (minus) splits into an empty last part
+    if key.ends_with("--") {
+        parts.pop();
+        parts.pop();
+        parts.push("-");
+    }
+    let Some((last, mods)) = parts.split_last() else { return false };
+    if mods.iter().any(|m| matches!(*m, "ctrl" | "alt" | "cmd" | "win" | "super" | "platform")) {
+        return true;
+    }
+    let function = last.strip_prefix('f').and_then(|n| n.parse::<u8>().ok()).is_some_and(|n| (1..=24).contains(&n));
+    function || matches!(*last, "pause" | "scrolllock" | "insert")
+}
+
+/// The overrides the keymap was last built from: a settings change that leaves them alone (the font size) rebinds
+/// nothing, so the keymap does not grow with every change.
+static APPLIED: Mutex<Option<BTreeMap<String, String>>> = Mutex::new(None);
+
 /// Binds (or rebinds) all workspace and terminal shortcuts from the current `Settings`.
 pub fn apply_keybindings(cx: &mut App) {
     let settings = Settings::get(cx).clone();
+    {
+        let mut applied = APPLIED.lock().unwrap();
+        if applied.as_ref() == Some(&settings.keybindings) {
+            return;
+        }
+        *applied = Some(settings.keybindings.clone());
+    }
     let mut prev = ACTIVE_KEYS.lock().unwrap();
 
     // 1. Clear our previously bound keys so removed/changed shortcuts stop firing.
@@ -314,6 +343,19 @@ mod tests {
         assert_eq!(effective_key("new_tab", &s).as_deref(), Some("ctrl-t"));
         s.keybindings.insert("new_tab".into(), String::new());
         assert_eq!(effective_key("new_tab", &s), None);
+    }
+
+    #[test]
+    fn shortcuts_need_a_modifier() {
+        assert!(usable_shortcut("ctrl-t"));
+        assert!(usable_shortcut("alt-shift--"));
+        assert!(usable_shortcut("ctrl--"));
+        assert!(usable_shortcut("f5"));
+        assert!(usable_shortcut("shift-f12"));
+        assert!(!usable_shortcut("k"));
+        assert!(!usable_shortcut("shift-k"));
+        assert!(!usable_shortcut("enter"));
+        assert!(!usable_shortcut("f"));
     }
 
     #[test]

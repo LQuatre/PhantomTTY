@@ -80,6 +80,9 @@ pub struct SettingsPage {
     pending: Vec<(Entity<InputState>, String)>,
     /// The shortcut action id currently being recorded (waiting for a keypress).
     recording: Option<&'static str>,
+    /// While recording: sees every key before the window's bindings do, so a key that is already bound is recorded
+    /// instead of doing its job.
+    recorder: Option<Subscription>,
     /// Conflict notice shown when the user assigns a key already used by another action.
     shortcut_conflict: Option<SharedString>,
     _subs: Vec<Subscription>,
@@ -177,6 +180,7 @@ impl SettingsPage {
             accent_input,
             pending: Vec::new(),
             recording: None,
+            recorder: None,
             shortcut_conflict: None,
             _subs: subs,
         }
@@ -1020,31 +1024,57 @@ impl SettingsPage {
         row.child(self.field(&self.accent_input, 96., Some(mono), &p)).into_any_element()
     }
 
-    fn on_key_down(&mut self, e: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        let Some(id) = self.recording else { return };
-        let ks = &e.keystroke;
+    fn start_recording(&mut self, id: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+        self.recording = Some(id);
+        self.shortcut_conflict = None;
+        self.focus_handle.focus(window, cx);
+        let page = cx.entity().downgrade();
+        self.recorder = Some(cx.intercept_keystrokes(move |e, window, cx| {
+            if page.update(cx, |this, cx| this.record(&e.keystroke, window, cx)).unwrap_or(false) {
+                cx.stop_propagation();
+            }
+        }));
+        cx.notify();
+    }
+
+    fn stop_recording(&mut self, cx: &mut Context<Self>) {
+        self.recording = None;
+        // dropped later: this can run inside the interceptor itself
+        if let Some(sub) = self.recorder.take() {
+            cx.defer(move |_| drop(sub));
+        }
+        cx.notify();
+    }
+
+    /// A key pressed while recording; true when it was taken.
+    fn record(&mut self, ks: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(id) = self.recording else { return false };
+        // the keyboard went elsewhere (a click on a terminal): stop, and let the key through
+        if !self.focus_handle.contains_focused(window, cx) {
+            self.stop_recording(cx);
+            return false;
+        }
         let m = ks.modifiers;
         let plain = !m.control && !m.alt && !m.shift && !m.platform;
         if plain && ks.key == "escape" {
-            self.recording = None;
-            cx.stop_propagation();
-            cx.notify();
-            return;
+            self.stop_recording(cx);
+            return true;
         }
         if plain && matches!(ks.key.as_str(), "backspace" | "delete") {
             Settings::update(cx, |s| {
                 s.keybindings.insert(id.into(), String::new());
             });
-            self.recording = None;
             self.shortcut_conflict = None;
-            cx.stop_propagation();
-            cx.notify();
-            return;
+            self.stop_recording(cx);
+            return true;
         }
-        let Some(key) = keys::format_keystroke(ks) else {
-            cx.stop_propagation();
-            return;
-        };
+        let Some(key) = keys::format_keystroke(ks) else { return true };
+        // a key without Ctrl or Alt would be taken from typing in every terminal (F keys are fine)
+        if !keys::usable_shortcut(&key) {
+            self.shortcut_conflict = Some(t!("Use Ctrl or Alt with the key (F1–F24 work alone)").into());
+            cx.notify();
+            return true;
+        }
         let default_key = keys::SPECS.iter().find(|s| s.id == id).map(|s| s.default_key).unwrap_or("");
         let conflict = keys::find_conflict(id, &key, Settings::get(cx)).map(|c| {
             SharedString::from(inal_ui::i18n::fill(
@@ -1059,10 +1089,9 @@ impl SettingsPage {
                 s.keybindings.insert(id.into(), key.clone());
             }
         });
-        self.recording = None;
         self.shortcut_conflict = conflict;
-        cx.stop_propagation();
-        cx.notify();
+        self.stop_recording(cx);
+        true
     }
 
     fn shortcuts_rows(&self, s: &Settings, p: &Palette, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -1098,7 +1127,7 @@ impl SettingsPage {
                                 .hover(|st| st.bg(p.hover).text_color(p.text))
                                 .child(t!("Reset all"))
                                 .on_click(cx.listener(|this, _, _, cx| {
-                                    this.recording = None;
+                                    this.stop_recording(cx);
                                     this.shortcut_conflict = None;
                                     Settings::update(cx, |s| s.keybindings.clear());
                                     cx.notify();
@@ -1154,12 +1183,7 @@ impl SettingsPage {
                     .cursor_pointer()
                     .hover(|st| st.bg(p.hover).border_color(p.accent))
                     .child(label)
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.recording = Some(id);
-                        this.shortcut_conflict = None;
-                        this.focus_handle.focus(window, cx);
-                        cx.notify();
-                    }))
+                    .on_click(cx.listener(move |this, _, window, cx| this.start_recording(id, window, cx)))
                     .into_any_element()
             };
             let reset_btn = customized.then(|| {
@@ -1176,7 +1200,7 @@ impl SettingsPage {
                     .child(icon(IconName::RotateCcw, px(12.), p.text_tertiary))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         if this.recording == Some(id) {
-                            this.recording = None;
+                            this.stop_recording(cx);
                         }
                         this.shortcut_conflict = None;
                         Settings::update(cx, |s| {
@@ -1608,7 +1632,6 @@ impl Render for SettingsPage {
         div()
             .id("settings-page")
             .track_focus(&self.focus_handle)
-            .on_key_down(cx.listener(Self::on_key_down))
             .relative()
             .size_full()
             .flex()
