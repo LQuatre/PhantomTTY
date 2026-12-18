@@ -64,14 +64,6 @@ pub fn check_now(cx: &mut App) {
     .detach();
 }
 
-/// Force-apply the downloaded update and restart Phantom immediately.
-pub fn apply_and_restart() {
-    let info = PENDING_INFO.lock().ok().and_then(|g| g.clone());
-    if let (Some(um), Some(info)) = (manager(), info) {
-        let _ = um.apply_updates_and_restart(&info.TargetFullRelease);
-    }
-}
-
 /// The version of a downloaded update waiting to be applied (if any).
 pub fn pending_version() -> Option<String> {
     PENDING_INFO.lock().ok().and_then(|g| g.as_ref().map(|i| i.TargetFullRelease.Version.clone()))

@@ -1383,10 +1383,9 @@ impl Workspace {
                     .tooltip(|window, cx| {
                         inal_ui::widgets::tooltip("Installer la mise à jour et redémarrer Phantom".into(), None, window, cx)
                     })
-                    .on_click(cx.listener(|this, _, window, cx| {
-                        this.save_state(window, cx);
-                        crate::update::apply_and_restart();
-                    }))
+                    .on_click(|_, window, cx| {
+                        window.dispatch_action(Box::new(keys::RestartToUpdate), cx);
+                    })
                     .into_any_element(),
             ),
             crate::update::UpdateState::Downloading(ver) => Some(
