@@ -1103,6 +1103,7 @@ fn width_key(key: &'static str) -> &'static str {
         "cursor" => "cursor-w",
         "scrollback" => "scrollback-w",
         "language" => "language-w",
+        "font-weight" => "font-weight-w",
         _ => "other-w",
     }
 }
@@ -1319,6 +1320,20 @@ impl Render for SettingsPage {
             format!("{:.2}", s.line_height),
             |s| s.line_height = ((s.line_height - 0.05) * 100.).round() / 100.,
             |s| s.line_height = ((s.line_height + 0.05) * 100.).round() / 100.,
+            cx,
+        );
+        let weight_key = match s.font_weight_value() as u32 {
+            ..=349 => "light",
+            350..=449 => "normal",
+            450..=549 => "medium",
+            550..=649 => "semibold",
+            _ => "bold",
+        };
+        let font_weight = self.segmented(
+            "font-weight",
+            &[("light", t!("Light weight")), ("normal", t!("Normal")), ("medium", t!("Medium")), ("semibold", t!("Semibold")), ("bold", t!("Bold"))],
+            weight_key,
+            |s, v| s.font_weight = v.into(),
             cx,
         );
         let cursor = self.segmented(

@@ -119,6 +119,8 @@ pub enum Start {
     Item(Box<dyn PaneItem>),
     /// The saved layout, else a terminal in the home folder.
     Restore,
+    /// A window a restart handed over: its place and its layout (terminals take their sessions over).
+    Layout { layout: inal_panes::SerializedLayout, window: Option<state::SavedWindow> },
 }
 
 impl Workspace {
@@ -607,6 +609,7 @@ impl Workspace {
             Some(Activity::Waiting) => Some("✳"),
             _ => None,
         };
+        let admin = if crate::admin::elevated() { t!("Administrator: ") } else { "" };
         let title = match mark {
             Some(m) => format!("{m} {} — Phantom", t.title()),
             None => format!("{} — Phantom", t.title()),
@@ -1007,6 +1010,8 @@ fn palette_rows(mode: Mode, cx: &App) -> Vec<Row> {
         match mode {
             Mode::Commands => command_rows(cx),
             Mode::Shells => shell_rows(cx),
+            // the palette makes its own row from what is typed
+            Mode::Rename => Vec::new(),
             Mode::Themes => {
                 let applied = inal_zed::applied_theme(cx);
                 let mut rows = vec![{
@@ -2687,6 +2692,13 @@ fn command_rows(cx: &App) -> Vec<Row> {
         Row::new(t!("Reload keybindings"), IconName::RotateCcw, a(Box::new(keys::ReloadKeybindings))).keywords("keybindings shortcuts keys reload toml").group("Phantom"),
         Row::new(t!("Quit"), IconName::Power, a(Box::new(keys::Quit))).keywords("exit close app").group("Phantom"),
     ]);
+    if let Some(v) = crate::update::pending_version() {
+        rows.insert(
+            0,
+            Row::new(inal_ui::i18n::fill(t!("Restart to update to {version}"), &[("version", &v)]), IconName::CircleArrowUp, a(Box::new(keys::RestartToUpdate)))
+                .keywords("update upgrade new version"),
+        );
+    }
     rows
 }
 
@@ -2800,6 +2812,16 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::ToggleSidebar, window, cx| this.toggle_sidebar(window, cx)))
             .on_action(cx.listener(|this, _: &keys::FocusFileTree, window, cx| this.focus_tree(window, cx)))
             .on_action(cx.listener(|this, _: &keys::OpenSettings, window, cx| this.open_settings(window, cx)))
+            .on_action(cx.listener(|this, _: &keys::RenameTab, window, cx| this.rename_tab(window, cx)))
+            .on_action(cx.listener(|this, _: &keys::NewAdminWindow, _, cx| {
+                let cwd = this.active_terminal(cx).and_then(|t| t.read(cx).cwd());
+                if let Err(e) = crate::admin::open_elevated(cwd.as_deref()) {
+                    log::info!("no administrator window: {e}");
+                }
+            }))
+            // (after this window's update ends: the restart goes into every window, this one included)
+            .on_action(|_: &keys::Restart, _, cx| cx.defer(|cx| crate::handoff::restart(false, cx)))
+            .on_action(|_: &keys::RestartToUpdate, _, cx| cx.defer(|cx| crate::handoff::restart(true, cx)))
             .on_action(cx.listener(|this, _: &keys::OpenExtensions, window, cx| this.open_extensions(window, cx)))
             .on_action(cx.listener(|this, _: &keys::CommandPalette, window, cx| this.toggle_palette(Mode::Commands, window, cx)))
             .on_action(cx.listener(|this, _: &keys::SelectTheme, window, cx| this.toggle_palette(Mode::Themes, window, cx)))

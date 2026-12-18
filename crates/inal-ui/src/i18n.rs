@@ -220,6 +220,8 @@ pub fn tr(key: &'static str) -> &'static str {
     table.and_then(|m| m.get(key).copied()).unwrap_or(key)
 }
 
+static CHINESE: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| crate::i18n_zh::ZH.iter().copied().collect());
+
 /// Puts values into a text's `{name}` placeholders.
 pub fn fill(text: &str, args: &[(&str, &str)]) -> String {
     args.iter().fold(text.to_string(), |s, (name, value)| s.replace(&format!("{{{name}}}"), value))
@@ -253,6 +255,8 @@ mod tests {
 
     #[test]
     fn tags() {
+        assert_eq!(parse_tag("zh-CN"), Some(Lang::Zh));
+        assert_eq!(parse_tag("zh_Hans"), Some(Lang::Zh));
         assert_eq!(parse_tag("tr"), Some(Lang::Tr));
         assert_eq!(parse_tag("tr-TR"), Some(Lang::Tr));
         assert_eq!(parse_tag("fr-FR"), Some(Lang::Fr));

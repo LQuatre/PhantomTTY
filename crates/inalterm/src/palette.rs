@@ -244,7 +244,28 @@ impl Palette {
         &self.input.read(cx).focus_handle(cx) == f
     }
 
+    /// Puts `text` in the field (a rename starts from the current name).
+    pub fn set_query(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let text = text.to_string();
+        self.input.update(cx, |i, cx| i.set_value(text, window, cx));
+        self.search(cx);
+    }
+
     fn search(&mut self, cx: &mut Context<Self>) {
+        if self.mode == Mode::Rename {
+            let name = self.query(cx).trim().to_string();
+            let title: SharedString = if name.is_empty() {
+                t!("Use the program's title").into()
+            } else {
+                inal_ui::i18n::fill(t!("Name this tab “{name}”"), &[("name", &name)]).into()
+            };
+            self.rows = vec![Row::new(title, IconName::PencilLine, Cmd::RenameTab(name))];
+            self.hits = vec![(0, Vec::new())];
+            self.selected = 0;
+            self.scroll = 0;
+            cx.notify();
+            return;
+        }
         let q: Vec<char> = self.query(cx).trim().to_lowercase().chars().collect();
         let mut hits: Vec<(i32, usize, Vec<Range<usize>>)> = self
             .rows
