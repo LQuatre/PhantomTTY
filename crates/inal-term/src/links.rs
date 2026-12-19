@@ -265,6 +265,8 @@ pub fn find_below(cwd: &Path, rel: &str, budget: usize) -> Option<PathBuf> {
 mod tests {
     use super::{Candidate, expand_env, find, find_below, resolve_path, worth_searching_below};
 
+    // %VAR% is how Windows writes a variable and LOCALAPPDATA is a Windows one: the test is for Windows only
+    #[cfg(windows)]
     #[test]
     fn environment_variables_in_a_path() {
         let local = std::env::var("LOCALAPPDATA").unwrap();
@@ -282,11 +284,13 @@ mod tests {
         std::fs::create_dir_all(root.join(".git").join("out")).unwrap();
         std::fs::write(root.join(".git").join("out").join("bench.png"), b"").unwrap();
         std::fs::write(deep.join("bench.png"), b"").unwrap();
-        assert_eq!(find_below(&root, "out\\bench.png", 100), Some(deep.join("bench.png")));
+        // the separator of the system the test runs on (a backslash is an ordinary character in a Unix file name)
+        let rel = format!("out{}bench.png", std::path::MAIN_SEPARATOR);
+        assert_eq!(find_below(&root, &rel, 100), Some(deep.join("bench.png")));
         assert_eq!(find_below(&root, "out/missing.png", 100), None);
-        assert_eq!(find_below(&root, "out\\bench.png", 2), None, "the budget ends the walk");
+        assert_eq!(find_below(&root, &rel, 2), None, "the budget ends the walk");
         let _ = std::fs::remove_dir_all(&root);
-        assert!(worth_searching_below("threads-1.3\\out\\bench.png"));
+        assert!(worth_searching_below(&format!("threads-1.3{0}out{0}bench.png", std::path::MAIN_SEPARATOR)));
         assert!(!worth_searching_below("Cargo.toml"));
         assert!(!worth_searching_below("C:\\x\\y.txt"));
         assert!(!worth_searching_below("..\\x\\y.txt"));

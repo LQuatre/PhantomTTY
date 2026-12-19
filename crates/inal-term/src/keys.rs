@@ -663,6 +663,8 @@ mod tests {
         encode_event(&ks(key, mods, key_char), TermMode::empty(), true, ev).map(|b| String::from_utf8(b).unwrap())
     }
 
+    // the scan codes come from Windows' keyboard layout API, so there is nothing to compare them with elsewhere
+    #[cfg(windows)]
     #[test]
     fn win32_input_records() {
         let p = KeyEvent::Press;
