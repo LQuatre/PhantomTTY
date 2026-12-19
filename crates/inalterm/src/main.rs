@@ -86,6 +86,8 @@ fn main() {
         inal_zed::init(cx);
         shells::init(cx);
         keys::bind_keys(cx);
+        #[cfg(target_os = "macos")]
+        keys::set_menus(cx);
         palette::bind_keys(cx);
         cx.on_action(|_: &keys::Quit, cx| cx.quit());
 
