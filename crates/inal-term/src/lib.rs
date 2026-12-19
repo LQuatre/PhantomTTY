@@ -38,7 +38,7 @@ use std::path::PathBuf;
 
 pub use osc::ProgressState;
 pub use osc::ShellMark;
-pub use shells::{ShellProfile, detect_shells, pick_shell};
+pub use shells::{ShellProfile, detect_shells, install_wsl_integration, pick_shell};
 pub use view::TerminalView;
 pub use clip::paste_dir;
 
@@ -128,6 +128,8 @@ pub enum TerminalEvent {
     Exported(PathBuf),
     /// The user ctrl-clicked a path in the output.
     OpenPath(PathBuf),
+    /// A new shell prompt started (OSC 133;A).
+    Prompt,
 }
 
 /// What a terminal's tab shows about the program in it.
