@@ -1110,8 +1110,13 @@ fn mono_fonts(cx: &App) -> Vec<SharedString> {
         "Source Code Pro", "IBM Plex Mono", "Ubuntu Mono", "Roboto Mono", "Inconsolata", "Victor Mono", "Monaspace Neon",
         "Geist Mono", "Lucida Console", "Courier New",
     ];
+    // the Mac's own, listed first there (Menlo is the default, SF Mono and Monaco come with the system)
+    #[cfg(target_os = "macos")]
+    const KNOWN_MAC: &[&str] = &["Menlo", "SF Mono", "Monaco"];
+    #[cfg(not(target_os = "macos"))]
+    const KNOWN_MAC: &[&str] = &[];
     let all = cx.text_system().all_font_names();
-    let mut out: Vec<SharedString> = KNOWN.iter().filter(|k| all.iter().any(|a| a == *k)).map(|k| SharedString::from(*k)).collect();
+    let mut out: Vec<SharedString> = KNOWN_MAC.iter().chain(KNOWN.iter()).filter(|k| all.iter().any(|a| a == *k)).map(|k| SharedString::from(*k)).collect();
     for name in &all {
         let l = name.to_lowercase();
         let mono = l.contains(" mono") || l.ends_with(" code") || l.contains("nerd font mono") || l.contains("nf mono");

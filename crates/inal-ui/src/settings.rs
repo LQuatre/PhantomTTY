@@ -58,6 +58,13 @@ pub struct Settings {
     pub tint: i32,
 }
 
+/// The terminal's default font. Cascadia Mono ships with Windows Terminal; a Mac has none of the Windows fonts, and a
+/// missing family falls back to a proportional font that spreads the grid out, so the Mac starts on Menlo (always there).
+#[cfg(target_os = "macos")]
+pub const DEFAULT_MONO_FONT: &str = "Menlo";
+#[cfg(not(target_os = "macos"))]
+pub const DEFAULT_MONO_FONT: &str = "Cascadia Mono";
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -65,7 +72,7 @@ impl Default for Settings {
             backdrop: INHERIT.into(),
             animations: INHERIT.into(),
             language: INHERIT.into(),
-            font_family: "Cascadia Mono".into(),
+            font_family: DEFAULT_MONO_FONT.into(),
             font_size: 13.0,
             line_height: 1.3,
             font_weight: "normal".into(),
