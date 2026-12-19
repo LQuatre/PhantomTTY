@@ -155,6 +155,12 @@ pub fn encode(ks: &Keystroke, mode: TermMode) -> Option<Vec<u8>> {
     if alt {
         // meta: ESC then the character the key types (with shift applied)
         let typed = ks.key_char.clone().filter(|s| !s.is_empty() && !s.chars().any(char::is_control));
+        // On a Mac Option types characters (Option+Q is "@" on a Turkish keyboard): a key that made a different
+        // character is text, as in Terminal.app's default; only a key that made nothing new is Meta.
+        #[cfg(target_os = "macos")]
+        if typed.as_deref().is_some_and(|t| t != key.to_string() && t != key.to_uppercase().collect::<String>()) {
+            return None;
+        }
         let text = typed.unwrap_or_else(|| if shift { key.to_uppercase().collect() } else { key.to_string() });
         let mut out = vec![0x1b];
         out.extend_from_slice(text.as_bytes());
