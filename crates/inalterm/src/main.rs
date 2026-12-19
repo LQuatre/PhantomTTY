@@ -89,7 +89,7 @@ fn main() {
         shells::init(cx);
         keys::bind_keys(cx);
         palette::bind_keys(cx);
-        cx.observe_global::<inal_ui::Settings>(|cx| keys::apply_keybindings(cx)).detach();
+        cx.observe_global::<inal_ui::Settings>(keys::apply_keybindings).detach();
         cx.on_action(|_: &keys::Quit, cx| cx.quit());
 
         let mut updates = look::watch::watch(theme_arg, first.clone());

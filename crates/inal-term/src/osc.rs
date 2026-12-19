@@ -310,10 +310,8 @@ pub fn parse_linux_cwd_osc(body: &str) -> Option<String> {
         let rest = rest.strip_prefix("file://")?;
         let slash = rest.find('/')?;
         percent_decode(&rest[slash..])
-    } else if let Some(rest) = body.strip_prefix("1337;CurrentDir=") {
-        rest.trim().to_string()
     } else {
-        return None;
+        body.strip_prefix("1337;CurrentDir=")?.trim().to_string()
     };
     if raw.starts_with('/') && normalize(&raw).is_none() {
         Some(raw)

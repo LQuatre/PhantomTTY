@@ -3403,10 +3403,10 @@ fn smart_select_range(chars: &[char], col: usize) -> Option<(usize, usize)> {
     } {
         let mut depth = 0i32;
         if forward {
-            for i in (col + 1)..n {
-                if chars[i] == open_c {
+            for (i, &c) in chars.iter().enumerate().skip(col + 1) {
+                if c == open_c {
                     depth += 1;
-                } else if chars[i] == close_c {
+                } else if c == close_c {
                     if depth == 0 {
                         return (i > col + 1).then_some((col + 1, i - 1));
                     }
@@ -3462,7 +3462,7 @@ fn smart_select_range(chars: &[char], col: usize) -> Option<(usize, usize)> {
     }
     if let Some(eq_rel) = chars[s..=e].iter().position(|&c| c == '=') {
         let eq = s + eq_rel;
-        if col > eq && eq + 1 <= e {
+        if col > eq && eq < e {
             s = eq + 1;
             while s <= e && matches!(chars[s], '"' | '\'' | '`') {
                 s += 1;

@@ -46,6 +46,9 @@ struct ClosedTab {
 /// Preset tab colour tags shown in the tab context menu.
 const TAB_COLORS: [u32; 6] = [0x4CC2FF, 0x5CCB5F, 0xF2C14E, 0xFF8C42, 0xFF5D73, 0xA78BFA];
 
+/// What a context menu entry does when clicked.
+type MenuAction = dyn Fn(&mut Workspace, &mut Window, &mut Context<Workspace>);
+
 /// What a right-click context menu was opened on.
 enum ContextTarget {
     Terminal(WeakEntity<TerminalView>),
@@ -714,7 +717,7 @@ impl Workspace {
             TerminalEvent::OpenPath(p) => self.open_file(p, cx),
             TerminalEvent::CommandFinished(_) => cx.notify(),
             TerminalEvent::Exported(path) => {
-                self.open_file(&path, cx);
+                self.open_file(path, cx);
             }
             TerminalEvent::Prompt => {
                 // Windows' ReadDirectoryChangesW does not reliably notify on \\wsl.localhost (Plan 9),
@@ -1127,7 +1130,7 @@ impl Workspace {
                 keys: Option<String>,
                 enabled: bool,
                 danger: bool,
-                run: Rc<dyn Fn(&mut Workspace, &mut Window, &mut Context<Workspace>)>,
+                run: Rc<MenuAction>,
             },
         }
 
