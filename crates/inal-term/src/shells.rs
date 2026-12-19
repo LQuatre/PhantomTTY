@@ -226,8 +226,59 @@ pub(crate) fn launch_command(profile: &ShellProfile, cwd: Option<&std::path::Pat
             args.push("--cd".into());
             args.push(dir.to_string_lossy().into_owned());
         }
+    // Off Windows: zsh and bash report the folder with OSC 7 as well, so a new tab or split opens where this one is
+    // (macOS' own zsh only does that for Terminal.app). fish and nushell report by themselves.
+    #[cfg(not(windows))]
+    unix_folder_hook(id, &mut env);
     (program, args, env)
 }
+
+/// zsh: ZDOTDIR points at a folder with a `.zshenv` of ours, which hands ZDOTDIR back to the user's and adds a `precmd`
+/// that prints OSC 7; the user's own startup files all still run, from where they always did. bash: `PROMPT_COMMAND`
+/// prints it first (the user's own comes after, as for Git Bash). The `INAL_USER_ZDOTDIR` name is not `INALTERM_...`
+/// because the engine drops those from the environment it starts a shell with.
+#[cfg(not(windows))]
+fn unix_folder_hook(id: &str, env: &mut Vec<(String, String)>) {
+    match id {
+        "zsh" => {
+            let dir = inal_ui::paths::data_dir().join("shell").join("zsh");
+            let file = dir.join(".zshenv");
+            // rewritten when it differs (an update changes the script), never when it is already right
+            let current = std::fs::read_to_string(&file).ok();
+            if current.as_deref() != Some(ZSH_ENV)
+                && (std::fs::create_dir_all(&dir).is_err() || std::fs::write(&file, ZSH_ENV).is_err())
+            {
+                log::warn!("zsh folder hook: could not write {}", file.display());
+                return;
+            }
+            if let Some(user) = std::env::var_os("ZDOTDIR") {
+                env.push(("INAL_USER_ZDOTDIR".into(), user.to_string_lossy().into_owned()));
+            }
+            env.push(("ZDOTDIR".into(), dir.to_string_lossy().into_owned()));
+        }
+        "bash" => {
+            let hook = r#"printf '\033]7;file://%s%s\033\\' "$HOSTNAME" "${PWD//\%/%25}""#;
+            let joined = match std::env::var("PROMPT_COMMAND") {
+                Ok(user) if !user.trim().is_empty() => format!("{hook}; {user}"),
+                _ => hook.to_string(),
+            };
+            env.push(("PROMPT_COMMAND".into(), joined));
+        }
+        _ => {}
+    }
+}
+
+#[cfg(not(windows))]
+const ZSH_ENV: &str = r#"# inalterm: reports the folder after each command (OSC 7) so a new tab or split opens where this one is.
+# zsh reads this file first because inalterm set ZDOTDIR to this folder; it gives ZDOTDIR back to the user's.
+if [[ -n "${INAL_USER_ZDOTDIR+x}" ]]; then ZDOTDIR="$INAL_USER_ZDOTDIR"; else unset ZDOTDIR; fi
+unset INAL_USER_ZDOTDIR
+[[ -r "${ZDOTDIR:-$HOME}/.zshenv" ]] && source "${ZDOTDIR:-$HOME}/.zshenv"
+if [[ -o interactive ]]; then
+  __inalterm_osc7() { printf '\e]7;file://%s%s\e\\' "$HOST" "${PWD//\%/%25}" }
+  precmd_functions+=(__inalterm_osc7)
+fi
+"#;
 
 /// Wraps the prompt so it reports the folder (OSC 9;9) when it is a file-system folder. `[char]27` rather than "`e"
 /// so Windows PowerShell 5.1 runs it too.
@@ -286,6 +337,19 @@ mod tests {
         let cmd = ShellProfile::new("cmd", "cmd", PathBuf::from("cmd.exe"), &[], "cmd");
         let (_, _, env) = launch_command(&cmd, None);
         assert!(env.iter().any(|(k, v)| k == "PROMPT" && v.starts_with("$e]9;9;$P$e\\")));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn zsh_and_bash_get_a_folder_hook() {
+        let (mut zsh, mut bash) = (Vec::new(), Vec::new());
+        unix_folder_hook("zsh", &mut zsh);
+        unix_folder_hook("bash", &mut bash);
+        assert!(zsh.iter().any(|(k, v)| k == "ZDOTDIR" && std::path::Path::new(v).join(".zshenv").is_file()));
+        assert!(bash.iter().any(|(k, v)| k == "PROMPT_COMMAND" && v.contains("]7;file://")));
+        let mut fish = Vec::new();
+        unix_folder_hook("fish", &mut fish);
+        assert!(fish.is_empty());
     }
 
     #[test]
