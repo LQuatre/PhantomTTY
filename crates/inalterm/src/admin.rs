@@ -17,20 +17,40 @@ pub fn elevated() -> bool {
 }
 
 /// Starts inalterm as administrator in `cwd` (the folder of the active terminal). Windows' consent prompt comes first;
-/// saying no is an error here, and nothing else happens.
+/// saying no is logged, and nothing else happens.
+///
+/// ShellExecute waits for the consent prompt and pumps window messages meanwhile, so it runs on a thread of its own:
+/// on the window's thread it froze the window and could reenter it in the middle of an update, which ends the app.
 #[cfg(windows)]
 pub fn open_elevated(cwd: Option<&Path>) -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    // the folder as an argument of its own, quoted (a trailing backslash would escape the quote: none is left)
+    let params = cwd.map(|d| format!("--cwd \"{}\"", d.display().to_string().trim_end_matches('\\'))).unwrap_or_default();
+    std::thread::Builder::new()
+        .name("runas".into())
+        .spawn(move || {
+            if let Err(e) = run_as_admin(&exe, &params) {
+                log::info!("no administrator window: {e}");
+            }
+        })
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+fn run_as_admin(exe: &Path, params: &str) -> Result<(), String> {
     use std::os::windows::ffi::OsStrExt;
+    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx};
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     use windows::core::{PCWSTR, w};
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let wide = |s: &std::ffi::OsStr| s.encode_wide().chain(std::iter::once(0)).collect::<Vec<u16>>();
-    // the folder as an argument of its own, quoted (a trailing backslash would escape the quote: none is left)
-    let params = cwd.map(|d| format!("--cwd \"{}\"", d.display().to_string().trim_end_matches('\\'))).unwrap_or_default();
-    let (exe_w, params_w) = (wide(exe.as_os_str()), wide(std::ffi::OsStr::new(&params)));
-    // SAFETY: every string is NUL-terminated and outlives the call
-    let r = unsafe { ShellExecuteW(None, w!("runas"), PCWSTR(exe_w.as_ptr()), PCWSTR(params_w.as_ptr()), PCWSTR::null(), SW_SHOWNORMAL) };
+    let (exe_w, params_w) = (wide(exe.as_os_str()), wide(std::ffi::OsStr::new(params)));
+    // SAFETY: what ShellExecute asks of its thread; every string is NUL-terminated and outlives the call
+    let r = unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        ShellExecuteW(None, w!("runas"), PCWSTR(exe_w.as_ptr()), PCWSTR(params_w.as_ptr()), PCWSTR::null(), SW_SHOWNORMAL)
+    };
     // values above 32 mean it started
     if r.0 as usize > 32 { Ok(()) } else { Err(format!("ShellExecute returned {}", r.0 as usize)) }
 }
