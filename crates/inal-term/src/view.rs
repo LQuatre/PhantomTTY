@@ -1027,13 +1027,9 @@ impl TerminalView {
         cx.spawn(async move |this, cx| {
             while let Some(first) = rx.next().await {
                 let alive = this.update(cx, |this, cx| {
-                    // the next output may wake us again: what it changes is read below or in the next frame
-                    if let Some(e) = &this.engine {
-                        e.shared.wake_pending.store(false, std::sync::atomic::Ordering::Release);
-                    }
-                    this.handle_event(first, cx);
+                    this.take_event(first, cx);
                     while let Ok(e) = rx.try_recv() {
-                        this.handle_event(e, cx);
+                        this.take_event(e, cx);
                     }
                     cx.notify();
                 });
@@ -1043,6 +1039,19 @@ impl TerminalView {
                 cx.background_executor().timer(Duration::from_millis(4)).await;
             }
         })
+    }
+
+    /// One event from the engine. Taking a wakeup lets the engine send the next one: output that comes after this is
+    /// woken for again (and what came before is read by the frame this one asks for). Done per wakeup, not per batch:
+    /// a batch that took two of them left the flag up with none on the way, and the text stood still until something
+    /// else came (the cursor, drawn apart, still moved).
+    fn take_event(&mut self, event: EngineEvent, cx: &mut Context<Self>) {
+        if matches!(event, EngineEvent::Term(Event::Wakeup))
+            && let Some(e) = &self.engine
+        {
+            e.shared.wake_pending.store(false, std::sync::atomic::Ordering::Release);
+        }
+        self.handle_event(event, cx);
     }
 
     fn handle_event(&mut self, event: EngineEvent, cx: &mut Context<Self>) {
