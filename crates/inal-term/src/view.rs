@@ -266,7 +266,8 @@ impl TerminalView {
         let shell = opts.shell.clone().or_else(|| pick_shell(&Settings::get(cx).default_shell));
         let title: SharedString = shell.as_ref().map(|s| s.name.clone()).unwrap_or_else(|| t!("Terminal").to_string()).into();
         let is_wsl = shell.as_ref().is_some_and(|s| s.id == "wsl" || s.id.starts_with("wsl:"));
-        let cwd = opts.cwd.clone().filter(|p| p.is_dir()).or_else(|| (!is_wsl).then(home_dir).flatten());
+        let profile_cwd = shell.as_ref().and_then(|s| s.cwd.clone()).filter(|p| p.is_dir());
+        let cwd = opts.cwd.clone().filter(|p| p.is_dir()).or(profile_cwd).or_else(|| (!is_wsl).then(home_dir).flatten());
         let name = opts.name.clone().filter(|n| !n.trim().is_empty()).map(SharedString::from);
         let focus_handle = cx.focus_handle();
         let subs = vec![

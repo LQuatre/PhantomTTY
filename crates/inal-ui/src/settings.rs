@@ -13,6 +13,22 @@ use crate::look::resolve::Overrides;
 
 pub const INHERIT: &str = "inherit";
 
+/// A user-defined shell profile in `settings.toml` (`[[shells]]`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CustomShell {
+    /// Display name shown in menus, palette and Settings (e.g. "Nushell", "Dev SSH").
+    pub name: String,
+    /// Executable path or command name on PATH (e.g. "nu", "C:\\Program Files\\...\\bash.exe").
+    pub program: String,
+    /// Optional command-line arguments passed to `program`.
+    pub args: Vec<String>,
+    /// Optional starting folder for tabs opened with this profile.
+    pub cwd: String,
+    /// Optional icon hint: "powershell", "cmd", "git", "linux", or "shell".
+    pub icon: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -75,6 +91,8 @@ pub struct Settings {
     pub right_click_menu: bool,
     /// Ask for confirmation before closing a tab with a running process or active agent.
     pub confirm_close_busy: bool,
+    /// User-defined shell profiles (`[[shells]]` in `settings.toml`).
+    pub shells: Vec<CustomShell>,
 }
 
 /// The terminal's default font. Cascadia Mono ships with Windows Terminal; a Mac has none of the Windows fonts, and a
@@ -117,6 +135,7 @@ impl Default for Settings {
             sound_only_background: true,
             right_click_menu: false,
             confirm_close_busy: true,
+            shells: Vec::new(),
         }
     }
 }
@@ -160,6 +179,7 @@ impl Settings {
         if !matches!(self.notification_sound.as_str(), "off" | "chime" | "ping" | "bell" | "system") {
             self.notification_sound = d.notification_sound;
         }
+        self.shells.retain(|s| !s.program.trim().is_empty());
         self
     }
 
@@ -288,6 +308,28 @@ mod tests {
     fn font_weights() {
         let w = |v: &str| Settings { font_weight: v.into(), ..Default::default() }.font_weight_value();
         assert_eq!((w("Bold"), w("semibold"), w("normal"), w("650"), w("5000"), w("x")), (700., 600., 400., 650., 900., 400.));
+    }
+
+    #[test]
+    fn custom_shells_round_trip() {
+        let toml = r#"
+[[shells]]
+name = "My Nu"
+program = "nu"
+args = ["--login"]
+cwd = "C:\\work"
+icon = "shell"
+
+[[shells]]
+name = "Empty ignored"
+program = "   "
+"#;
+        let s = Settings::parse(toml).unwrap();
+        assert_eq!(s.shells.len(), 1);
+        assert_eq!(s.shells[0].name, "My Nu");
+        assert_eq!(s.shells[0].program, "nu");
+        assert_eq!(s.shells[0].args, vec!["--login"]);
+        assert_eq!(s.shells[0].cwd, r"C:\work");
     }
 
     #[test]
