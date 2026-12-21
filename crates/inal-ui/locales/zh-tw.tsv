@@ -273,3 +273,42 @@ Open keybindings.toml	開啟 keybindings.toml
 {n} AI · Waiting	{n} AI · 等待輸入
 {n} AI · Working…	{n} AI · 執行中…
 Drop into Window {n}	拖放到視窗 {n}
+inalterm	inalterm
+New window as administrator	以系統管理員身分開啟新視窗
+Administrator: 	系統管理員：
+Rename tab…	重新命名分頁…
+Rename tab	重新命名分頁
+Use the program's title	使用程式標題
+Name this tab “{name}”	將此分頁命名為「{name}」
+A name for this tab (empty: the program's title)	此分頁的名稱（留空則使用程式標題）
+Restart inalterm	重新啟動 inalterm
+Restart to update to {version}	重新啟動以更新至 {version}
+Running programs keep running	執行中的程式將保持運作
+Zoom in	放大
+Zoom out	縮小
+Reset zoom	重設縮放
+Keyboard shortcuts	鍵盤快速鍵
+Nothing matches "{q}"	沒有符合「{q}」的項目
+Shell	Shell
+Shells	Shell
+Copied	已複製
+Clear	清除
+Ready	就緒
+OK	確定
+Files	檔案
+Explorer	檔案總管
+Open folder	開啟資料夾
+Open in terminal	在終端機中開啟
+Insert path	插入路徑
+Loading…	載入中…
+Appearance	外觀
+Bold text is heavier by as much	粗體文字也會依比例加粗
+Light weight	細體
+Normal	標準
+Medium	中等
+Semibold	半粗體
+Bold	粗體
+Search	搜尋
+Uninstall	解除安裝
+Icons	圖示
+inalterm's own night and day themes. Always here, even offline.	inalterm 內建的深色與淺色佈景主題，離線也可使用。

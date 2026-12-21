@@ -55,6 +55,12 @@ impl IconButton {
         self
     }
 
+    /// Optional key hint shown in the tooltip (`None` hides the hint).
+    pub fn maybe_keys(mut self, keys: Option<impl Into<SharedString>>) -> Self {
+        self.keys = keys.map(Into::into);
+        self
+    }
+
     pub fn active(mut self, active: bool) -> Self {
         self.active = active;
         self
@@ -179,6 +185,15 @@ pub fn kbd_hint(keys: &str) -> Div {
 }
 
 fn key_label(part: &str) -> SharedString {
+    // a Mac writes its modifiers as symbols
+    #[cfg(target_os = "macos")]
+    match part {
+        "ctrl" => return "⌃".into(),
+        "shift" => return "⇧".into(),
+        "alt" => return "⌥".into(),
+        "cmd" | "super" | "win" | "platform" => return "⌘".into(),
+        _ => {}
+    }
     match part {
         "ctrl" => "Ctrl".into(),
         "shift" => "Shift".into(),
@@ -208,6 +223,10 @@ mod tests {
 
     #[test]
     fn key_labels() {
+        // a Mac writes its modifiers as symbols
+        #[cfg(target_os = "macos")]
+        assert_eq!(key_label("ctrl").as_ref(), "⌃");
+        #[cfg(not(target_os = "macos"))]
         assert_eq!(key_label("ctrl").as_ref(), "Ctrl");
         assert_eq!(key_label("t").as_ref(), "T");
         assert_eq!(key_label("f5").as_ref(), "F5");

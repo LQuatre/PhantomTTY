@@ -273,3 +273,42 @@ Open keybindings.toml	keybindings.toml を開く
 {n} AI · Waiting	{n} AI · 待機中
 {n} AI · Working…	{n} AI · 実行中…
 Drop into Window {n}	ウィンドウ {n} にドロップ
+inalterm	inalterm
+New window as administrator	管理者として新しいウィンドウを開く
+Administrator: 	管理者: 
+Rename tab…	タブの名前を変更…
+Rename tab	タブの名前を変更
+Use the program's title	プログラムのタイトルを使用
+Name this tab “{name}”	このタブを「{name}」にする
+A name for this tab (empty: the program's title)	このタブの名前（空欄でプログラムのタイトル）
+Restart inalterm	inalterm を再起動
+Restart to update to {version}	{version} へ更新して再起動
+Running programs keep running	実行中のプログラムはそのまま継続します
+Zoom in	拡大
+Zoom out	縮小
+Reset zoom	拡大率をリセット
+Keyboard shortcuts	キーボードショートカット
+Nothing matches "{q}"	「{q}」に一致する項目はありません
+Shell	シェル
+Shells	シェル
+Copied	コピーしました
+Clear	クリア
+Ready	準備完了
+OK	OK
+Files	ファイル
+Explorer	エクスプローラー
+Open folder	フォルダーを開く
+Open in terminal	ターミナルで開く
+Insert path	パスを挿入
+Loading…	読み込み中…
+Appearance	外観
+Bold text is heavier by as much	太字も同じ分だけ太くなります
+Light weight	細字
+Normal	標準
+Medium	中太
+Semibold	やや太字
+Bold	太字
+Search	検索
+Uninstall	アンインストール
+Icons	アイコン
+inalterm's own night and day themes. Always here, even offline.	inalterm 標準のダーク・ライトテーマ。オフラインでも利用できます。

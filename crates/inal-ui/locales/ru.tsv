@@ -273,3 +273,42 @@ Open keybindings.toml	Открыть keybindings.toml
 {n} AI · Waiting	{n} ИИ · Ожидает
 {n} AI · Working…	{n} ИИ · Работает…
 Drop into Window {n}	Перенести в Окно {n}
+inalterm	inalterm
+New window as administrator	Новое окно от имени администратора
+Administrator: 	Администратор: 
+Rename tab…	Переименовать вкладку…
+Rename tab	Переименовать вкладку
+Use the program's title	Использовать заголовок программы
+Name this tab “{name}”	Назвать эту вкладку «{name}»
+A name for this tab (empty: the program's title)	Имя для этой вкладки (пусто: заголовок программы)
+Restart inalterm	Перезапустить inalterm
+Restart to update to {version}	Перезапустить для обновления до {version}
+Running programs keep running	Запущенные программы продолжат работу
+Zoom in	Увеличить
+Zoom out	Уменьшить
+Reset zoom	Сбросить масштаб
+Keyboard shortcuts	Горячие клавиши
+Nothing matches "{q}"	Ничего не найдено по запросу «{q}»
+Shell	Оболочка
+Shells	Оболочки
+Copied	Скопировано
+Clear	Очистить
+Ready	Готово
+OK	ОК
+Files	Файлы
+Explorer	Проводник
+Open folder	Открыть папку
+Open in terminal	Открыть в терминале
+Insert path	Вставить путь
+Loading…	Загрузка…
+Appearance	Внешний вид
+Bold text is heavier by as much	Жирный текст становится настолько же плотнее
+Light weight	Тонкий
+Normal	Обычный
+Medium	Средний
+Semibold	Полужирный
+Bold	Жирный
+Search	Поиск
+Uninstall	Удалить
+Icons	Значки
+inalterm's own night and day themes. Always here, even offline.	Встроенные ночная и дневная темы inalterm. Всегда доступны, даже офлайн.

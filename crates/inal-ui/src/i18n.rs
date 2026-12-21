@@ -1,10 +1,11 @@
 //! Interface language: English (source texts) plus 21 built-in translations (22 languages total).
 //!
 //! Code writes English: `t!("New terminal")` returns the text in the active language.
-//! Turkish texts keep `add_turkish(...)` for upstream `inalterm` compatibility; the other 20 languages
+//! Turkish texts keep `add_turkish(...)` so each crate can register its own entries at start; the other 20 languages
 //! load lazily from embedded TSV tables (`locales/<code>.tsv`) with zero runtime String allocations.
 //!
-//! The language comes from PhantomTTY's "language" setting, else `--lang`, else the OS UI language.
+//! The language comes from inalterm's "language" setting, else `--lang` (rustyfiles passes "system", "tr", "en" or a
+//! locale such as "tr-TR"), else the OS UI language.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -127,7 +128,7 @@ locale_table!(LOC_HI, "hi.tsv");
 locale_table!(LOC_VI, "vi.tsv");
 locale_table!(LOC_ID, "id.tsv");
 
-/// The language for a tag ("fr", "fr-FR", "zh-TW", "en-US", "system"); `None` for "system", empty and "inherit".
+/// The language for a tag ("fr", "fr-FR", "zh-TW", "ar-SA", "en-US", "system"); `None` for "system", empty and "inherit".
 pub fn parse_tag(tag: &str) -> Option<Lang> {
     let t = tag.trim().to_ascii_lowercase();
     if t.is_empty() || t == "system" || t == "inherit" {
@@ -165,7 +166,7 @@ pub fn parse_tag(tag: &str) -> Option<Lang> {
     Some(lang)
 }
 
-/// Sets the language from PhantomTTY's setting (`setting`) and `--lang` (`arg`), in that order, falling back
+/// Sets the language from inalterm's setting (`setting`) and rustyfiles' `--lang` (`arg`), in that order, falling back
 /// to the OS UI language. Adds inal-ui's own Turkish texts. Call once at start; `set_lang` changes it later.
 pub fn init(setting: Option<&str>, arg: Option<&str>) {
     add_turkish(crate::i18n_tr::TR);
@@ -193,31 +194,31 @@ pub fn add_turkish(table: &'static [(&'static str, &'static str)]) {
 
 /// The text of `key` (an English text) in the active language.
 pub fn tr(key: &'static str) -> &'static str {
-    let table: Option<&HashMap<&'static str, &'static str>> = match lang() {
+    let table: &HashMap<&'static str, &'static str> = match lang() {
         Lang::En => return key,
         Lang::Tr => return TURKISH.read().ok().and_then(|m| m.get(key).copied()).unwrap_or(key),
-        Lang::Fr => Some(&*LOC_FR),
-        Lang::Es => Some(&*LOC_ES),
-        Lang::De => Some(&*LOC_DE),
-        Lang::It => Some(&*LOC_IT),
-        Lang::Pt => Some(&*LOC_PT),
-        Lang::Nl => Some(&*LOC_NL),
-        Lang::Pl => Some(&*LOC_PL),
-        Lang::Sv => Some(&*LOC_SV),
-        Lang::Cs => Some(&*LOC_CS),
-        Lang::Ro => Some(&*LOC_RO),
-        Lang::Ru => Some(&*LOC_RU),
-        Lang::Uk => Some(&*LOC_UK),
-        Lang::Ja => Some(&*LOC_JA),
-        Lang::Ko => Some(&*LOC_KO),
-        Lang::ZhCn => Some(&*LOC_ZH_CN),
-        Lang::ZhTw => Some(&*LOC_ZH_TW),
-        Lang::Ar => Some(&*LOC_AR),
-        Lang::Hi => Some(&*LOC_HI),
-        Lang::Vi => Some(&*LOC_VI),
-        Lang::Id => Some(&*LOC_ID),
+        Lang::Fr => &LOC_FR,
+        Lang::Es => &LOC_ES,
+        Lang::De => &LOC_DE,
+        Lang::It => &LOC_IT,
+        Lang::Pt => &LOC_PT,
+        Lang::Nl => &LOC_NL,
+        Lang::Pl => &LOC_PL,
+        Lang::Sv => &LOC_SV,
+        Lang::Cs => &LOC_CS,
+        Lang::Ro => &LOC_RO,
+        Lang::Ru => &LOC_RU,
+        Lang::Uk => &LOC_UK,
+        Lang::Ja => &LOC_JA,
+        Lang::Ko => &LOC_KO,
+        Lang::ZhCn => &LOC_ZH_CN,
+        Lang::ZhTw => &LOC_ZH_TW,
+        Lang::Ar => &LOC_AR,
+        Lang::Hi => &LOC_HI,
+        Lang::Vi => &LOC_VI,
+        Lang::Id => &LOC_ID,
     };
-    table.and_then(|m| m.get(key).copied()).unwrap_or(key)
+    table.get(key).copied().unwrap_or(key)
 }
 
 /// Puts values into a text's `{name}` placeholders.
@@ -253,12 +254,15 @@ mod tests {
 
     #[test]
     fn tags() {
+        assert_eq!(parse_tag("zh"), Some(Lang::ZhCn));
         assert_eq!(parse_tag("zh-CN"), Some(Lang::ZhCn));
+        assert_eq!(parse_tag("zh_Hans"), Some(Lang::ZhCn));
+        assert_eq!(parse_tag("zh-TW"), Some(Lang::ZhTw));
+        assert_eq!(parse_tag("ar"), Some(Lang::Ar));
+        assert_eq!(parse_tag("ar-SA"), Some(Lang::Ar));
         assert_eq!(parse_tag("tr"), Some(Lang::Tr));
         assert_eq!(parse_tag("tr-TR"), Some(Lang::Tr));
         assert_eq!(parse_tag("fr-FR"), Some(Lang::Fr));
-        assert_eq!(parse_tag("zh-TW"), Some(Lang::ZhTw));
-        assert_eq!(parse_tag("zh-CN"), Some(Lang::ZhCn));
         assert_eq!(parse_tag("en-US"), Some(Lang::En));
         assert_eq!(parse_tag("ru-RU"), Some(Lang::Ru));
         assert_eq!(parse_tag("system"), None);
@@ -280,6 +284,22 @@ mod tests {
     fn every_turkish_text_keeps_the_placeholders() {
         for (en, tr) in crate::i18n_tr::TR {
             assert_eq!(placeholders(en), placeholders(tr), "{en:?} -> {tr:?}");
+        }
+    }
+
+    #[test]
+    fn every_tsv_locale_keeps_the_placeholders() {
+        let all: &[(&str, &HashMap<&str, &str>)] = &[
+            ("fr", &LOC_FR), ("es", &LOC_ES), ("de", &LOC_DE), ("it", &LOC_IT), ("pt", &LOC_PT),
+            ("nl", &LOC_NL), ("pl", &LOC_PL), ("sv", &LOC_SV), ("cs", &LOC_CS), ("ro", &LOC_RO),
+            ("ru", &LOC_RU), ("uk", &LOC_UK), ("ja", &LOC_JA), ("ko", &LOC_KO), ("zh-cn", &LOC_ZH_CN),
+            ("zh-tw", &LOC_ZH_TW), ("ar", &LOC_AR), ("hi", &LOC_HI), ("vi", &LOC_VI), ("id", &LOC_ID),
+        ];
+        for (code, map) in all {
+            assert!(!map.is_empty(), "locale {code} is empty");
+            for (en, translated) in *map {
+                assert_eq!(placeholders(en), placeholders(translated), "[{code}] {en:?} -> {translated:?}");
+            }
         }
     }
 

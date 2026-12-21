@@ -273,3 +273,42 @@ Open keybindings.toml	Deschide keybindings.toml
 {n} AI · Waiting	{n} AI · Așteaptă
 {n} AI · Working…	{n} AI · Lucrează…
 Drop into Window {n}	Plasează în Fereastra {n}
+inalterm	inalterm
+New window as administrator	Fereastră nouă ca administrator
+Administrator: 	Administrator: 
+Rename tab…	Redenumește fila…
+Rename tab	Redenumește fila
+Use the program's title	Folosește titlul programului
+Name this tab “{name}”	Numește această filă „{name}”
+A name for this tab (empty: the program's title)	Nume pentru această filă (gol: titlul programului)
+Restart inalterm	Repornește inalterm
+Restart to update to {version}	Repornește pentru actualizarea la {version}
+Running programs keep running	Programele care rulează continuă să ruleze
+Zoom in	Mărește
+Zoom out	Micșorează
+Reset zoom	Resetează zoom-ul
+Keyboard shortcuts	Scurtături de tastatură
+Nothing matches "{q}"	Niciun rezultat pentru „{q}”
+Shell	Shell
+Shells	Shell-uri
+Copied	Copiat
+Clear	Curăță
+Ready	Gata
+OK	OK
+Files	Fișiere
+Explorer	Explorer
+Open folder	Deschide dosar
+Open in terminal	Deschide în terminal
+Insert path	Inserează calea
+Loading…	Se încarcă…
+Appearance	Aspect
+Bold text is heavier by as much	Textul aldin devine la fel de gros
+Light weight	Subțire
+Normal	Normal
+Medium	Mediu
+Semibold	Semialdin
+Bold	Aldin
+Search	Caută
+Uninstall	Dezinstalează
+Icons	Pictograme
+inalterm's own night and day themes. Always here, even offline.	Temele integrate de noapte și de zi ale inalterm. Mereu disponibile, chiar și offline.

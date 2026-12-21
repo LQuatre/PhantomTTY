@@ -3,6 +3,8 @@
 //!
 //! The look keys ("theme", "backdrop", "animations") say "inherit" to follow rustyfiles' settings.
 
+use std::collections::BTreeMap;
+
 use gpui_kit::{App, Global};
 use serde::{Deserialize, Serialize};
 
@@ -66,7 +68,31 @@ pub struct Settings {
     pub ai_notify_sound: bool,
     /// Where a new tab opens by default: "home" (user profile) or "active" (current tab's folder).
     pub new_tab_dir: String,
+    /// Custom keybindings: action id -> GPUI keystroke (e.g. "new_tab" -> "ctrl-t"); empty string unbinds.
+    pub keybindings: BTreeMap<String, String>,
+    /// Notification sound preset: "off", "chime", "ping", "bell" or "system".
+    pub notification_sound: String,
+    /// Play a sound when an agent finishes a task (OSC 7501 done/error).
+    pub sound_on_done: bool,
+    /// Play a sound when an agent waits for input or approval (OSC 7501 blocked).
+    pub sound_on_waiting: bool,
+    /// Play a sound on terminal bell or notification (BEL / OSC 9 / 777 / 99).
+    pub sound_on_notify: bool,
+    /// Only play notification sounds when the window or tab is not active.
+    pub sound_only_background: bool,
+    /// Show a context menu on right-click in the terminal; off (the default) copies the selection or pastes, as Windows
+    /// Terminal does.
+    pub right_click_menu: bool,
+    /// Ask for confirmation before closing a tab with a running process or active agent.
+    pub confirm_close_busy: bool,
 }
+
+/// The terminal's default font. Cascadia Mono ships with Windows Terminal; a Mac has none of the Windows fonts, and a
+/// missing family falls back to a proportional font that spreads the grid out, so the Mac starts on Menlo (always there).
+#[cfg(target_os = "macos")]
+pub const DEFAULT_MONO_FONT: &str = "Menlo";
+#[cfg(not(target_os = "macos"))]
+pub const DEFAULT_MONO_FONT: &str = "Cascadia Mono";
 
 impl Default for Settings {
     fn default() -> Self {
@@ -75,7 +101,7 @@ impl Default for Settings {
             backdrop: INHERIT.into(),
             animations: INHERIT.into(),
             language: INHERIT.into(),
-            font_family: "Cascadia Mono".into(),
+            font_family: DEFAULT_MONO_FONT.into(),
             font_size: 13.0,
             line_height: 1.3,
             font_weight: "normal".into(),
@@ -98,6 +124,14 @@ impl Default for Settings {
             font_ligatures: false,
             ai_notify_sound: true,
             new_tab_dir: "home".into(),
+            keybindings: BTreeMap::new(),
+            notification_sound: "chime".into(),
+            sound_on_done: true,
+            sound_on_waiting: true,
+            sound_on_notify: true,
+            sound_only_background: true,
+            right_click_menu: false,
+            confirm_close_busy: true,
         }
     }
 }
@@ -141,6 +175,10 @@ impl Settings {
             self.visual_effect = "none".into();
         }
         self.padding = self.padding.clamp(4, 36);
+        self.keybindings.retain(|k, _| !k.trim().is_empty());
+        if !matches!(self.notification_sound.as_str(), "off" | "chime" | "ping" | "bell" | "system") {
+            self.notification_sound = d.notification_sound;
+        }
         self
     }
 

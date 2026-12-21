@@ -273,3 +273,42 @@ Open keybindings.toml	Otwórz keybindings.toml
 {n} AI · Waiting	{n} AI · Oczekuje
 {n} AI · Working…	{n} AI · Pracuje…
 Drop into Window {n}	Upuść w Oknie {n}
+inalterm	inalterm
+New window as administrator	Nowe okno jako administrator
+Administrator: 	Administrator: 
+Rename tab…	Zmień nazwę karty…
+Rename tab	Zmień nazwę karty
+Use the program's title	Użyj tytułu programu
+Name this tab “{name}”	Nazwij tę kartę „{name}”
+A name for this tab (empty: the program's title)	Nazwa tej karty (puste: tytuł programu)
+Restart inalterm	Uruchom ponownie inalterm
+Restart to update to {version}	Uruchom ponownie, aby zaktualizować do {version}
+Running programs keep running	Uruchomione programy działają nadal
+Zoom in	Powiększ
+Zoom out	Pomniejsz
+Reset zoom	Resetuj powiększenie
+Keyboard shortcuts	Skróty klawiszowe
+Nothing matches "{q}"	Brak wyników dla „{q}”
+Shell	Powłoka
+Shells	Powłoki
+Copied	Skopiowano
+Clear	Wyczyść
+Ready	Gotowe
+OK	OK
+Files	Pliki
+Explorer	Eksplorator
+Open folder	Otwórz folder
+Open in terminal	Otwórz w terminalu
+Insert path	Wstaw ścieżkę
+Loading…	Ładowanie…
+Appearance	Wygląd
+Bold text is heavier by as much	Pogrubiony tekst jest odpowiednio grubszy
+Light weight	Lekka
+Normal	Zwykła
+Medium	Średnia
+Semibold	Półgruba
+Bold	Gruba
+Search	Szukaj
+Uninstall	Odinstaluj
+Icons	Ikony
+inalterm's own night and day themes. Always here, even offline.	Wbudowane motywy nocny i dzienny inalterm. Zawsze dostępne, nawet offline.

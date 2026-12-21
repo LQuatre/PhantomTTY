@@ -273,3 +273,42 @@ Open keybindings.toml	keybindings.toml 열기
 {n} AI · Waiting	{n} AI · 대기 중
 {n} AI · Working…	{n} AI · 작업 중…
 Drop into Window {n}	창 {n}에 놓기
+inalterm	inalterm
+New window as administrator	관리자 권한으로 새 창 열기
+Administrator: 	관리자: 
+Rename tab…	탭 이름 바꾸기…
+Rename tab	탭 이름 바꾸기
+Use the program's title	프로그램 제목 사용
+Name this tab “{name}”	이 탭 이름을 “{name}”(으)로 지정
+A name for this tab (empty: the program's title)	이 탭의 이름 (비우면 프로그램 제목 사용)
+Restart inalterm	inalterm 다시 시작
+Restart to update to {version}	{version}(으)로 업데이트하기 위해 다시 시작
+Running programs keep running	실행 중인 프로그램은 계속 유지됩니다
+Zoom in	확대
+Zoom out	축소
+Reset zoom	확대/축소 재설정
+Keyboard shortcuts	키보드 단축키
+Nothing matches "{q}"	“{q}”과(와) 일치하는 항목이 없습니다
+Shell	셸
+Shells	셸
+Copied	복사됨
+Clear	지우기
+Ready	준비됨
+OK	확인
+Files	파일
+Explorer	탐색기
+Open folder	폴더 열기
+Open in terminal	터미널에서 열기
+Insert path	경로 삽입
+Loading…	불러오는 중…
+Appearance	모양
+Bold text is heavier by as much	굵은 글씨도 같은 비율로 더 굵어집니다
+Light weight	가늘게
+Normal	보통
+Medium	중간
+Semibold	약간 굵게
+Bold	굵게
+Search	검색
+Uninstall	제거
+Icons	아이콘
+inalterm's own night and day themes. Always here, even offline.	inalterm 기본 다크 및 라이트 테마입니다. 오프라인에서도 사용할 수 있습니다.

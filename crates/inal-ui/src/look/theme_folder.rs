@@ -100,7 +100,7 @@ mod tests {
         let d = Path::new(r"C:\cfg");
         assert_eq!(
             theme_toml_path(d, "Nord"),
-            Some(PathBuf::from(r"C:\cfg\themes\Nord\theme.toml"))
+            Some(d.join("themes").join("Nord").join("theme.toml"))
         );
         for bad in [
             "",

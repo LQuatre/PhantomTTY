@@ -51,16 +51,16 @@ Install	تثبيت
 Installed	مثبت
 Remove	إزالة
 Retry	إعادة المحاولة
-New tab	لسان جديد
+New tab	تبويب جديد
 New window	نافذة جديدة
-New tab with…	لسان جديد باستخدام…
-New tab: {shell}	لسان جديد: {shell}
-Close tab	إغلاق اللسان
+New tab with…	تبويب جديد باستخدام…
+New tab: {shell}	تبويب جديد: {shell}
+Close tab	إغلاق التبويب
 Close pane	إغلاق الجزء
-Next tab	اللسان التالي
-Previous tab	اللسان السابق
-Move tab left	نقل اللسان يساراً
-Move tab right	نقل اللسان يميناً
+Next tab	التبويب التالي
+Previous tab	التبويب السابق
+Move tab left	نقل التبويب يساراً
+Move tab right	نقل التبويب يميناً
 Split right	تقسيم لليمين
 Split down	تقسيم للأسفل
 Split left	تقسيم لليسار
@@ -92,7 +92,7 @@ Restart shell	إعادة تشغيل الصدفة
 Restart	إعادة تشغيل
 Quit	خروج
 Type a command	اكتب أمراً
-Open a new tab with	فتح لسان جديد باستخدام
+Open a new tab with	فتح تبويب جديد باستخدام
 No results	لا توجد نتائج
 Open settings.toml	فتح settings.toml
 Open the themes folder	فتح مجلد السمات
@@ -116,7 +116,7 @@ AI Sessions History (All Agents)…	سجل جلسات الذكاء الاصطن�
 Send selection / output to AI pane	إرسال التحديد / المخرجات إلى لوحة الذكاء
 Toggle AI Focus / Zen mode	تبديل وضع التركيز / Zen
 Check for updates	التحقق من التحديثات
-ANSI colours, normal and bright	ألوان ANSI العادية والسطوع
+ANSI colours, normal and bright	ألوان ANSI العادية والساطعة
 Acrylic	أكريليك
 Background	الخلفية
 Browse more icon themes…	تصفح المزيد من سمات الأيقونات…
@@ -160,16 +160,16 @@ Install a theme from the Themes tab and it shows up here.	ثبت سمة من ت�
 Installing… {pct}%	جارٍ التثبيت… {pct}%
 Light or dark for rustyfiles' look; Black works over every backdrop	فاتح أو داكن لمظهر rustyfiles؛ الأسود يعمل مع كل الخلفيات
 Lightness	السطوع
-Lines	أسطر
+Lines	الخطوط
 Lines each terminal keeps	عدد الأسطر المحفوظة لكل طرفية
 Looking for shells…	جارٍ البحث عن الصدفات…
 Mica	Mica
 Muted text	نص خافت
 My theme	سمتي
-NEW TAB	لسان جديد
+NEW TAB	تبويب جديد
 New file	ملف جديد
 New folder	مجلد جديد
-New tab options	خيارات اللسان الجديد
+New tab options	خيارات التبويب الجديد
 New terminal	طرفية جديدة
 Next match	التطابق التالي
 No description.	لا يوجد وصف.
@@ -191,7 +191,7 @@ Rename	إعادة التسمية
 Reveal in File Explorer	إظهار في مستكشف الملفات
 Reveal in rustyfiles	إظهار في rustyfiles
 Saturation	التشبع
-Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	محفوظة كملف سمة Zed في مجلد السمات.
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	تُحفظ كملف سمة Zed في مجلد السمات: شاركها أو افتحها في Zed.
 Search themes and icon themes	البحث في السمات والأيقونات
 Select a theme (arrows preview it)	اختر سمة (الأسهم للمعاينة)
 Select an icon theme	اختر سمة أيقونات
@@ -212,7 +212,7 @@ Update to {version}	تحديث إلى {version}
 Updated {when}	تم التحديث {when}
 Updating the library…	جارٍ تحديث المكتبة…
 Use rustyfiles' look	استخدام مظهر rustyfiles
-What a new tab starts	ما يبدأ به اللسان الجديد
+What a new tab starts	ما يبدأ به التبويب الجديد
 What shows through the window. HyperGlass is rustyfiles' live glass	ما يظهر خلف النافذة. HyperGlass هو زجاج rustyfiles المباشر
 Window	النافذة
 Windows doesn't allow this name	لا يسمح Windows بهذا الاسم
@@ -273,3 +273,42 @@ Open keybindings.toml	فتح keybindings.toml
 {n} AI · Waiting	{n} ذكاء · بانتظارك
 {n} AI · Working…	{n} ذكاء · يعمل…
 Drop into Window {n}	إفلات في النافذة {n}
+inalterm	inalterm
+New window as administrator	نافذة جديدة كمسؤول
+Administrator: 	مسؤول: 
+Rename tab…	إعادة تسمية التبويب…
+Rename tab	إعادة تسمية التبويب
+Use the program's title	استخدام عنوان البرنامج
+Name this tab “{name}”	تسمية هذا التبويب «{name}»
+A name for this tab (empty: the program's title)	اسم لهذا التبويب (فارغ: عنوان البرنامج)
+Restart inalterm	إعادة تشغيل inalterm
+Restart to update to {version}	إعادة التشغيل للتحديث إلى {version}
+Running programs keep running	تستمر البرامج قيد التشغيل دون انقطاع
+Zoom in	تكبير
+Zoom out	تصغير
+Reset zoom	إعادة تعيين التكبير
+Keyboard shortcuts	اختصارات لوحة المفاتيح
+Nothing matches "{q}"	لا يوجد ما يطابق «{q}»
+Shell	الصدفة
+Shells	الصدفات
+Copied	تم النسخ
+Clear	مسح
+Ready	جاهز
+OK	موافق
+Files	الملفات
+Explorer	المستكشف
+Open folder	فتح مجلد
+Open in terminal	فتح في الطرفية
+Insert path	إدراج المسار
+Loading…	جارٍ التحميل…
+Appearance	المظهر
+Bold text is heavier by as much	يزداد ثقل النص العريض بنفس المقدار
+Light weight	خفيف
+Normal	عادي
+Medium	متوسط
+Semibold	شبه عريض
+Bold	عريض
+Search	بحث
+Uninstall	إلغاء التثبيت
+Icons	الأيقونات
+inalterm's own night and day themes. Always here, even offline.	سمات inalterm الليلية والنهارية المدمجة. متوفرة دائماً حتى دون اتصال.

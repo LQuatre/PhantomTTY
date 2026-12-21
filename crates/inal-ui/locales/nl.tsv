@@ -273,3 +273,42 @@ Open keybindings.toml	keybindings.toml openen
 {n} AI · Waiting	{n} AI · Wachtend
 {n} AI · Working…	{n} AI · Bezig…
 Drop into Window {n}	Zet neer in Venster {n}
+inalterm	inalterm
+New window as administrator	Nieuw venster als administrator
+Administrator: 	Administrator: 
+Rename tab…	Tabblad hernoemen…
+Rename tab	Tabblad hernoemen
+Use the program's title	Programmatitel gebruiken
+Name this tab “{name}”	Dit tabblad “{name}” noemen
+A name for this tab (empty: the program's title)	Naam voor dit tabblad (leeg: programmatitel)
+Restart inalterm	inalterm herstarten
+Restart to update to {version}	Herstarten om bij te werken naar {version}
+Running programs keep running	Actieve programma's blijven draaien
+Zoom in	Inzoomen
+Zoom out	Uitzoomen
+Reset zoom	Zoom resetten
+Keyboard shortcuts	Sneltoetsen
+Nothing matches "{q}"	Geen overeenkomsten voor “{q}”
+Shell	Shell
+Shells	Shells
+Copied	Gekopieerd
+Clear	Wissen
+Ready	Gereed
+OK	OK
+Files	Bestanden
+Explorer	Verkenner
+Open folder	Map openen
+Open in terminal	Openen in terminal
+Insert path	Pad invoegen
+Loading…	Laden…
+Appearance	Weergave
+Bold text is heavier by as much	Vette tekst wordt evenveel zwaarder
+Light weight	Licht
+Normal	Normaal
+Medium	Medium
+Semibold	Halfvet
+Bold	Vet
+Search	Zoeken
+Uninstall	Verwijderen
+Icons	Pictogrammen
+inalterm's own night and day themes. Always here, even offline.	De ingebouwde nacht- en dagthema's van inalterm. Altijd beschikbaar, ook offline.

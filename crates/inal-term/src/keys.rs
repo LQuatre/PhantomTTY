@@ -12,7 +12,7 @@
 //! of plain text itself). Kitty's "all keys as escape codes" flag is the exception: there text keys are encoded too.
 
 use alacritty_terminal::term::TermMode;
-use gpui_kit::Keystroke;
+use gpui_kit::{Keystroke, Modifiers};
 
 /// xterm's modifier parameter: 1 + shift + 2·alt + 4·ctrl.
 fn modifier_param(shift: bool, alt: bool, ctrl: bool) -> u8 {
@@ -155,6 +155,12 @@ pub fn encode(ks: &Keystroke, mode: TermMode) -> Option<Vec<u8>> {
     if alt {
         // meta: ESC then the character the key types (with shift applied)
         let typed = ks.key_char.clone().filter(|s| !s.is_empty() && !s.chars().any(char::is_control));
+        // On a Mac Option types characters (Option+Q is "@" on a Turkish keyboard): a key that made a different
+        // character is text, as in Terminal.app's default; only a key that made nothing new is Meta.
+        #[cfg(target_os = "macos")]
+        if typed.as_deref().is_some_and(|t| t != key.to_string() && t != key.to_uppercase().collect::<String>()) {
+            return None;
+        }
         let text = typed.unwrap_or_else(|| if shift { key.to_uppercase().collect() } else { key.to_string() });
         let mut out = vec![0x1b];
         out.extend_from_slice(text.as_bytes());
@@ -440,6 +446,16 @@ fn scan_code(vk: u16) -> u16 {
     }
 }
 
+/// Whether the Alt key is physically pressed right now (fallback when a mouse event's modifier state lags).
+pub fn alt_is_down() -> bool {
+    #[cfg(all(windows, not(test)))]
+    {
+        platform::alt_is_down()
+    }
+    #[cfg(any(not(windows), test))]
+    false
+}
+
 /// Caps lock, num lock and scroll lock as control-key-state flags.
 fn lock_state() -> u32 {
     #[cfg(all(windows, not(test)))]
@@ -478,6 +494,11 @@ mod platform {
 
     pub fn scan_code(vk: u16) -> u16 {
         unsafe { MapVirtualKeyW(vk as u32, MAPVK_VK_TO_VSC) as u16 }
+    }
+
+    #[cfg_attr(test, allow(dead_code))]
+    pub fn alt_is_down() -> bool {
+        unsafe { GetKeyState(0x12) < 0 } // VK_MENU
     }
 
     #[cfg_attr(test, allow(dead_code))]
@@ -529,9 +550,62 @@ pub fn paste_bytes(text: &str, mode: TermMode) -> Vec<u8> {
     }
 }
 
+/// Bytes that clear the current shell command line: Escape (`RevertLine`) for PowerShell and cmd, or Ctrl+X Ctrl+K
+/// (`kill-buffer` for zsh multi-line buffers) followed by Ctrl+E Ctrl+U (for bash/readline/reedline).
+pub fn clear_line_bytes(use_escape: bool, mode: TermMode, win32: bool) -> Vec<u8> {
+    let push_key = |out: &mut Vec<u8>, key: &str, control: bool| {
+        let ks = Keystroke {
+            modifiers: Modifiers { control, ..Modifiers::default() },
+            key: key.into(),
+            key_char: None,
+        };
+        if let Some(bytes) = encode_event(&ks, mode, win32, KeyEvent::Press) {
+            out.extend_from_slice(&bytes);
+        }
+        if win32 && let Some(bytes) = encode_event(&ks, mode, win32, KeyEvent::Release) {
+            out.extend_from_slice(&bytes);
+        }
+    };
+    let mut out = Vec::new();
+    if use_escape {
+        push_key(&mut out, "escape", false);
+    } else {
+        push_key(&mut out, "x", true);
+        push_key(&mut out, "k", true);
+        push_key(&mut out, "e", true);
+        push_key(&mut out, "u", true);
+    }
+    out
+}
+
+/// Encodes `delta.abs()` left (`delta < 0`) or right (`delta > 0`) arrow presses to move the shell cursor.
+pub fn move_cursor_bytes(delta: i32, mode: TermMode, win32: bool) -> Vec<u8> {
+    let steps = delta.unsigned_abs().min(512) as usize;
+    if steps == 0 {
+        return Vec::new();
+    }
+    let ks = Keystroke {
+        modifiers: Modifiers::default(),
+        key: if delta < 0 { "left" } else { "right" }.into(),
+        key_char: None,
+    };
+    let mut single = Vec::new();
+    if let Some(bytes) = encode_event(&ks, mode, win32, KeyEvent::Press) {
+        single.extend_from_slice(&bytes);
+    }
+    if win32 && let Some(bytes) = encode_event(&ks, mode, win32, KeyEvent::Release) {
+        single.extend_from_slice(&bytes);
+    }
+    let mut out = Vec::with_capacity(single.len() * steps);
+    for _ in 0..steps {
+        out.extend_from_slice(&single);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{KeyEvent, encode, encode_event, paste_bytes};
+    use super::{KeyEvent, clear_line_bytes, encode, encode_event, paste_bytes};
     use alacritty_terminal::term::TermMode;
     use gpui_kit::{Keystroke, Modifiers};
 
@@ -672,6 +746,8 @@ mod tests {
         encode_event(&ks(key, mods, key_char), TermMode::empty(), true, ev).map(|b| String::from_utf8(b).unwrap())
     }
 
+    // the scan codes come from Windows' keyboard layout API, so there is nothing to compare them with elsewhere
+    #[cfg(windows)]
     #[test]
     fn win32_input_records() {
         let p = KeyEvent::Press;
@@ -694,5 +770,23 @@ mod tests {
         assert_eq!(encode_event(&ks("backspace", "", None), TermMode::empty(), false, KeyEvent::Press), Some(vec![0x7f]));
         assert_eq!(encode_event(&ks("backspace", "c", None), TermMode::empty(), false, KeyEvent::Press), Some(vec![0x08]));
         assert_eq!(encode_event(&ks("backspace", "", None), TermMode::empty(), false, KeyEvent::Release), None);
+    }
+
+    #[test]
+    fn clear_line_uses_escape_or_ctrl_x_k_e_u() {
+        assert_eq!(clear_line_bytes(true, TermMode::empty(), false), b"\x1b".to_vec());
+        assert_eq!(clear_line_bytes(false, TermMode::empty(), false), b"\x18\x0b\x05\x15".to_vec());
+        // the win32 records carry scan codes from Windows' keyboard layout API: nothing to compare them with elsewhere
+        if !cfg!(windows) {
+            return;
+        }
+        let esc_win32 = String::from_utf8(clear_line_bytes(true, TermMode::empty(), true)).unwrap();
+        assert_eq!(esc_win32, "\x1b[27;1;27;1;0;1_\x1b[27;1;27;0;0;1_");
+        let posix_win32 = String::from_utf8(clear_line_bytes(false, TermMode::empty(), true)).unwrap();
+        assert!(posix_win32.starts_with("\x1b[88;"));
+        assert!(posix_win32.contains(";24;1;8;1_\x1b[88;"));
+        assert!(posix_win32.contains("\x1b[75;"));
+        assert!(posix_win32.contains("\x1b[69;"));
+        assert!(posix_win32.contains("\x1b[85;"));
     }
 }

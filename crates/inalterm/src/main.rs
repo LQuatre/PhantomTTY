@@ -14,7 +14,9 @@ mod keys;
 mod palette;
 mod settings_page;
 mod shells;
+mod sound;
 mod state;
+mod taskbar;
 mod update;
 
 use std::sync::OnceLock;
@@ -101,7 +103,10 @@ fn main() {
         ai::init(cx);
         update::init(cx);
         keys::bind_keys(cx);
+        #[cfg(target_os = "macos")]
+        keys::set_menus(cx);
         palette::bind_keys(cx);
+        cx.observe_global::<inal_ui::Settings>(keys::apply_keybindings).detach();
         cx.on_action(|_: &keys::Quit, cx| cx.quit());
 
         let mut updates = look::watch::watch(theme_arg, first.clone());

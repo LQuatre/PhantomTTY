@@ -273,3 +273,42 @@ Open keybindings.toml	Öppna keybindings.toml
 {n} AI · Waiting	{n} AI · Väntar
 {n} AI · Working…	{n} AI · Arbetar…
 Drop into Window {n}	Släpp i Fönster {n}
+inalterm	inalterm
+New window as administrator	Nytt fönster som administratör
+Administrator: 	Administratör: 
+Rename tab…	Byt namn på flik…
+Rename tab	Byt namn på flik
+Use the program's title	Använd programmets titel
+Name this tab “{name}”	Ge denna flik namnet ”{name}”
+A name for this tab (empty: the program's title)	Namn på denna flik (tomt: programmets titel)
+Restart inalterm	Starta om inalterm
+Restart to update to {version}	Starta om för att uppdatera till {version}
+Running programs keep running	Körande program fortsätter att köras
+Zoom in	Zooma in
+Zoom out	Zooma ut
+Reset zoom	Återställ zoom
+Keyboard shortcuts	Kortkommandon
+Nothing matches "{q}"	Inget matchar ”{q}”
+Shell	Skal
+Shells	Skal
+Copied	Kopierad
+Clear	Rensa
+Ready	Redo
+OK	OK
+Files	Filer
+Explorer	Utforskaren
+Open folder	Öppna mapp
+Open in terminal	Öppna i terminal
+Insert path	Infoga sökväg
+Loading…	Laddar…
+Appearance	Utseende
+Bold text is heavier by as much	Fet text blir lika mycket tyngre
+Light weight	Lätt
+Normal	Normal
+Medium	Medium
+Semibold	Halvfet
+Bold	Fet
+Search	Sök
+Uninstall	Avinstallera
+Icons	Ikoner
+inalterm's own night and day themes. Always here, even offline.	inalterms egna mörka och ljusa teman. Alltid tillgängliga, även offline.

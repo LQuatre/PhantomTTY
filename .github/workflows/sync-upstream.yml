@@ -74,7 +74,7 @@ jobs:
           git remote add upstream https://github.com/gelenmedya/inalterm.git || true
           git fetch upstream --tags
 
-          LATEST_TAG=$(curl -fsSL https://api.github.com/repos/gelenmedya/inalterm/releases/latest | jq -r '.tag_name // empty')
+          LATEST_TAG=$(gh api repos/gelenmedya/inalterm/releases/latest --jq '.tag_name // empty')
           if [[ -z "$LATEST_TAG" ]]; then
             echo "No upstream release found."
             echo "should_release=false" >> "$GITHUB_OUTPUT"

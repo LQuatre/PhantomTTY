@@ -273,3 +273,42 @@ Open keybindings.toml	Abrir keybindings.toml
 {n} AI · Waiting	{n} IA · Esperando
 {n} AI · Working…	{n} IA · Trabajando…
 Drop into Window {n}	Soltar en Ventana {n}
+inalterm	inalterm
+New window as administrator	Nueva ventana como administrador
+Administrator: 	Administrador: 
+Rename tab…	Renombrar pestaña…
+Rename tab	Renombrar pestaña
+Use the program's title	Usar el título del programa
+Name this tab “{name}”	Nombrar esta pestaña «{name}»
+A name for this tab (empty: the program's title)	Nombre para esta pestaña (vacío: título del programa)
+Restart inalterm	Reiniciar inalterm
+Restart to update to {version}	Reiniciar para actualizar a {version}
+Running programs keep running	Los programas en ejecución siguen funcionando
+Zoom in	Acercar
+Zoom out	Alejar
+Reset zoom	Restablecer zoom
+Keyboard shortcuts	Atajos de teclado
+Nothing matches "{q}"	Nada coincide con «{q}»
+Shell	Shell
+Shells	Shells
+Copied	Copiado
+Clear	Limpiar
+Ready	Listo
+OK	Aceptar
+Files	Archivos
+Explorer	Explorador
+Open folder	Abrir carpeta
+Open in terminal	Abrir en la terminal
+Insert path	Insertar ruta
+Loading…	Cargando…
+Appearance	Apariencia
+Bold text is heavier by as much	El texto en negrita también aumenta su grosor
+Light weight	Ligero
+Normal	Normal
+Medium	Medio
+Semibold	Seminegrita
+Bold	Negrita
+Search	Buscar
+Uninstall	Desinstalar
+Icons	Iconos
+inalterm's own night and day themes. Always here, even offline.	Los temas nocturno y diurno integrados de inalterm. Siempre disponibles, incluso sin conexión.

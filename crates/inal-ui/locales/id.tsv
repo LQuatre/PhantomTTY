@@ -273,3 +273,42 @@ Open keybindings.toml	Buka keybindings.toml
 {n} AI · Waiting	{n} AI · Menunggu
 {n} AI · Working…	{n} AI · Bekerja…
 Drop into Window {n}	Letakkan ke Jendela {n}
+inalterm	inalterm
+New window as administrator	Jendela baru sebagai administrator
+Administrator: 	Administrator: 
+Rename tab…	Ganti nama tab…
+Rename tab	Ganti nama tab
+Use the program's title	Gunakan judul program
+Name this tab “{name}”	Beri nama tab ini “{name}”
+A name for this tab (empty: the program's title)	Nama untuk tab ini (kosong: judul program)
+Restart inalterm	Mulai ulang inalterm
+Restart to update to {version}	Mulai ulang untuk memperbarui ke {version}
+Running programs keep running	Program yang berjalan tetap aktif
+Zoom in	Perbesar
+Zoom out	Perkecil
+Reset zoom	Reset perbesaran
+Keyboard shortcuts	Pintasan keyboard
+Nothing matches "{q}"	Tidak ada hasil untuk “{q}”
+Shell	Shell
+Shells	Shell
+Copied	Disalin
+Clear	Bersihkan
+Ready	Siap
+OK	OK
+Files	Berkas
+Explorer	Penjelajah
+Open folder	Buka folder
+Open in terminal	Buka di terminal
+Insert path	Sisipkan jalur
+Loading…	Memuat…
+Appearance	Tampilan
+Bold text is heavier by as much	Teks tebal ikut menebal sebanding
+Light weight	Tipis
+Normal	Normal
+Medium	Sedang
+Semibold	Agak tebal
+Bold	Tebal
+Search	Cari
+Uninstall	Copot pemasangan
+Icons	Ikon
+inalterm's own night and day themes. Always here, even offline.	Tema gelap dan terang bawaan inalterm. Selalu tersedia, bahkan saat luring.

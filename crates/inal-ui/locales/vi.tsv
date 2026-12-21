@@ -273,3 +273,42 @@ Open keybindings.toml	Mở keybindings.toml
 {n} AI · Waiting	{n} AI · Đang chờ
 {n} AI · Working…	{n} AI · Đang chạy…
 Drop into Window {n}	Thả vào Cửa sổ {n}
+inalterm	inalterm
+New window as administrator	Cửa sổ mới với quyền quản trị
+Administrator: 	Quản trị viên: 
+Rename tab…	Đổi tên thẻ…
+Rename tab	Đổi tên thẻ
+Use the program's title	Dùng tiêu đề chương trình
+Name this tab “{name}”	Đặt tên thẻ này là “{name}”
+A name for this tab (empty: the program's title)	Tên cho thẻ này (để trống: tiêu đề chương trình)
+Restart inalterm	Khởi động lại inalterm
+Restart to update to {version}	Khởi động lại để cập nhật lên {version}
+Running programs keep running	Các chương trình đang chạy vẫn tiếp tục
+Zoom in	Phóng to
+Zoom out	Thu nhỏ
+Reset zoom	Đặt lại thu phóng
+Keyboard shortcuts	Phím tắt
+Nothing matches "{q}"	Không có kết quả cho “{q}”
+Shell	Shell
+Shells	Shell
+Copied	Đã sao chép
+Clear	Xóa
+Ready	Sẵn sàng
+OK	OK
+Files	Tệp
+Explorer	Trình khám phá
+Open folder	Mở thư mục
+Open in terminal	Mở trong terminal
+Insert path	Chèn đường dẫn
+Loading…	Đang tải…
+Appearance	Giao diện
+Bold text is heavier by as much	Chữ đậm cũng dày lên tương ứng
+Light weight	Mảnh
+Normal	Bình thường
+Medium	Trung bình
+Semibold	Hơi đậm
+Bold	Đậm
+Search	Tìm kiếm
+Uninstall	Gỡ cài đặt
+Icons	Biểu tượng
+inalterm's own night and day themes. Always here, even offline.	Chủ đề sáng và tối tích hợp sẵn của inalterm. Luôn sẵn sàng, kể cả khi ngoại tuyến.

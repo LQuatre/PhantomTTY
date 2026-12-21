@@ -273,3 +273,42 @@ Open keybindings.toml	keybindings.toml खोलें
 {n} AI · Waiting	{n} AI · प्रतीक्षारत
 {n} AI · Working…	{n} AI · कार्यरत…
 Drop into Window {n}	विंडो {n} में छोड़ें
+inalterm	inalterm
+New window as administrator	व्यवस्थापक के रूप में नई विंडो
+Administrator: 	व्यवस्थापक: 
+Rename tab…	टैब का नाम बदलें…
+Rename tab	टैब का नाम बदलें
+Use the program's title	प्रोग्राम का शीर्षक उपयोग करें
+Name this tab “{name}”	इस टैब को “{name}” नाम दें
+A name for this tab (empty: the program's title)	इस टैब का नाम (खाली: प्रोग्राम का शीर्षक)
+Restart inalterm	inalterm पुनः आरंभ करें
+Restart to update to {version}	{version} में अपडेट करने के लिए पुनः आरंभ करें
+Running programs keep running	चल रहे प्रोग्राम चलते रहेंगे
+Zoom in	ज़ूम इन
+Zoom out	ज़ूम आउट
+Reset zoom	ज़ूम रीसेट करें
+Keyboard shortcuts	कीबोर्ड शॉर्टकट
+Nothing matches "{q}"	“{q}” से कुछ मेल नहीं खाया
+Shell	शेल
+Shells	शेल
+Copied	कॉपी किया गया
+Clear	साफ़ करें
+Ready	तैयार
+OK	ठीक है
+Files	फ़ाइलें
+Explorer	एक्सप्लोरर
+Open folder	फ़ोल्डर खोलें
+Open in terminal	टर्मिनल में खोलें
+Insert path	पथ डालें
+Loading…	लोड हो रहा है…
+Appearance	रूप
+Bold text is heavier by as much	बोल्ड टेक्स्ट भी उतना ही मोटा हो जाता है
+Light weight	हल्का
+Normal	सामान्य
+Medium	मध्यम
+Semibold	सेमीबोल्ड
+Bold	बोल्ड
+Search	खोजें
+Uninstall	अनइंस्टॉल करें
+Icons	आइकन
+inalterm's own night and day themes. Always here, even offline.	inalterm की अपनी डार्क और लाइट थीम। ऑफ़लाइन भी हमेशा उपलब्ध।

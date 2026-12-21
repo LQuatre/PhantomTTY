@@ -135,6 +135,9 @@ impl Fonts {
     pub fn from_settings(s: &Settings) -> Self {
         let mut fallbacks: Vec<String> =
             ["Cascadia Mono", "Cascadia Code", "Consolas", "Courier New"].iter().map(|s| s.to_string()).collect();
+        // the Mac's own monospace fonts come after the Windows ones, which are not there
+        #[cfg(target_os = "macos")]
+        fallbacks.extend(["Menlo", "SF Mono", "Monaco"].iter().map(|s| s.to_string()));
         fallbacks.retain(|f| !f.eq_ignore_ascii_case(s.font_family.trim()));
         Self {
             // Inal Sans: Cal Sans UI (renamed), embedded by the app (main.rs)

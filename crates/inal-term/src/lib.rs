@@ -36,7 +36,9 @@ mod vt_tests;
 
 use std::path::PathBuf;
 
-pub use shells::{ShellProfile, detect_shells, pick_shell};
+pub use osc::ProgressState;
+pub use osc::ShellMark;
+pub use shells::{ShellProfile, detect_shells, install_wsl_integration, pick_shell};
 pub use view::TerminalView;
 pub use clip::paste_dir;
 
@@ -48,8 +50,6 @@ pub mod actions {
         [
             /// Copies the selection.
             Copy,
-            /// Copies the last 100 clean lines of terminal output to the clipboard (for pasting into AI agents).
-            CopyLastOutput,
             /// Pastes the clipboard.
             Paste,
             /// Clears the scrollback and the screen.
@@ -59,6 +59,14 @@ pub mod actions {
             SelectAll,
             ScrollToTop,
             ScrollToBottom,
+            /// Jumps to the previous shell prompt (OSC 133).
+            PrevPrompt,
+            /// Jumps to the next shell prompt (OSC 133).
+            NextPrompt,
+            /// Copies the output of the last shell command (OSC 133).
+            CopyLastOutput,
+            /// Exports the terminal scrollback to a log file.
+            ExportOutput,
             /// Starts the shell again.
             Restart,
         ]
@@ -112,10 +120,20 @@ pub enum TerminalEvent {
     Notify { title: String, body: String },
     /// The program's status (OSC 7501) changed: see `TerminalView::activity`.
     StatusChanged,
+    /// The OSC 9;4 progress bar state changed: see `TerminalView::progress`.
+    ProgressChanged,
+    /// A shell command finished (OSC 133;D) with an optional exit code.
+    CommandFinished(Option<i32>),
+    /// Scrollback was exported to this log file path.
+    Exported(PathBuf),
     /// The user ctrl-clicked a path in the output.
     OpenPath(PathBuf),
     /// The user sent their first input (keypress or paste) to this terminal.
     UserInput,
+    /// A new shell prompt started (OSC 133;A).
+    Prompt,
+    /// Right-click in the terminal when `Settings::right_click_menu` is enabled (window coordinates).
+    ContextMenu(gpui_kit::Point<gpui_kit::Pixels>),
 }
 
 /// What a terminal's tab shows about the program in it.

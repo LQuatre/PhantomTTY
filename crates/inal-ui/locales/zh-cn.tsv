@@ -12,7 +12,7 @@ Themes	主题
 Icon theme	图标主题
 Icon themes	图标主题
 Colour mode	颜色模式
-Backdrop	背景效果
+Backdrop	背景材质
 Accent	强调色
 Tint	色调
 Terminal opacity	终端不透明度
@@ -27,20 +27,20 @@ Copy on select	选中即复制
 Default shell	默认 Shell
 Scrollback	回滚行数
 Open at start	启动时打开
-Follow the terminal's folder	跟随终端目录
+Follow the terminal's folder	跟随终端所在文件夹
 Show hidden files	显示隐藏文件
 System	跟随系统
 Light	浅色
 Dark	深色
-Black	纯黑
+Black	黑色
 Solid	纯色
-On	开启
-Off	关闭
+On	开
+Off	关
 Block	方块
 Bar	竖线
 Underline	下划线
 Built in	内置
-Yours	自定义
+Yours	你的主题
 New theme	新建主题
 Edit theme	编辑主题
 Save theme	保存主题
@@ -53,25 +53,25 @@ Remove	移除
 Retry	重试
 New tab	新建标签页
 New window	新建窗口
-New tab with…	使用指定 Shell 新建标签页…
-New tab: {shell}	新建标签页: {shell}
+New tab with…	使用…新建标签页
+New tab: {shell}	新建标签页：{shell}
 Close tab	关闭标签页
 Close pane	关闭窗格
 Next tab	下一个标签页
 Previous tab	上一个标签页
-Move tab left	向左移动标签页
-Move tab right	向右移动标签页
+Move tab left	标签页左移
+Move tab right	标签页右移
 Split right	向右拆分
 Split down	向下拆分
 Split left	向左拆分
 Split up	向上拆分
-Focus pane on the left	聚焦左侧窗格
-Focus pane on the right	聚焦右侧窗格
-Focus pane above	聚焦上方窗格
-Focus pane below	聚焦下方窗格
+Focus pane on the left	转到左侧窗格
+Focus pane on the right	转到右侧窗格
+Focus pane above	转到上方窗格
+Focus pane below	转到下方窗格
 Maximize pane	最大化窗格
 Restore pane	还原窗格
-Even out panes	均分窗格
+Even out panes	平均分配窗格
 Toggle file tree	切换文件树
 Focus file tree	聚焦文件树
 Command palette	命令面板
@@ -85,19 +85,19 @@ Find in terminal	在终端中查找
 Copy	复制
 Paste	粘贴
 Select all	全选
-Clear terminal	清空终端
+Clear terminal	清除终端
 Scroll to top	滚动到顶部
 Scroll to bottom	滚动到底部
-Restart shell	重启 Shell
-Restart	重启
+Restart shell	重新启动 Shell
+Restart	重新启动
 Quit	退出
 Type a command	输入命令
-Open a new tab with	新建标签页
-No results	无结果
+Open a new tab with	用以下方式新建标签页
+No results	没有结果
 Open settings.toml	打开 settings.toml
 Open the themes folder	打开主题文件夹
 Process exited	进程已退出
-Process exited with code {code}	进程已退出 (代码 {code})
+Process exited with code {code}	进程已退出，退出代码 {code}
 default	默认
 current	当前
 DETECTED AI AGENTS	已检测到的 AI 代理
@@ -116,16 +116,16 @@ AI Sessions History (All Agents)…	AI 会话历史 (所有代理)…
 Send selection / output to AI pane	发送选中内容 / 输出到 AI 窗格
 Toggle AI Focus / Zen mode	切换 AI 专注 / 禅模式
 Check for updates	检查更新
-ANSI colours, normal and bright	ANSI 颜色（常规与高亮）
+ANSI colours, normal and bright	ANSI 颜色（普通和明亮）
 Acrylic	亚克力
 Background	背景
 Browse more icon themes…	浏览更多图标主题…
 Browse more themes…	浏览更多主题…
 Built-in	内置
 Built-in icons	内置图标
-Can't reach Zed's library; showing the list saved {when}.	无法连接 Zed 库，正在显示 {when} 保存的列表。
+Can't reach Zed's library; showing the list saved {when}.	无法连接 Zed 扩展库；显示{when}保存的列表。
 Can't read this folder	无法读取此文件夹
-Check the connection and try again. Installed themes keep working.	请检查网络后重试。已安装的主题不受影响。
+Check the connection and try again. Installed themes keep working.	请检查网络连接后重试。已安装的主题仍可使用。
 Click again to delete	再次点击以删除
 Close	关闭
 Close find	关闭查找
@@ -135,11 +135,11 @@ Copy path	复制路径
 Copy relative path	复制相对路径
 Could not start {shell}	无法启动 {shell}
 Couldn't create it	无法创建
-Couldn't move it to the Recycle Bin	无法移至回收站
+Couldn't move it to the Recycle Bin	无法移到回收站
 Couldn't open it	无法打开
 Couldn't rename	无法重命名
-Ctrl+= and Ctrl+- change one terminal	Ctrl+= 和 Ctrl+- 仅调整当前终端
-Cursor, selection and highlights, over any theme	适用于所有主题的光标、选区与高亮
+Ctrl+= and Ctrl+- change one terminal	Ctrl+= 和 Ctrl+- 只更改当前终端
+Cursor, selection and highlights, over any theme	光标、选区和高亮，适用于任何主题
 Default shell…	默认 Shell…
 Dimmed when shown	显示时变暗
 Failed	失败
@@ -148,32 +148,32 @@ Follow Windows	跟随 Windows
 Follow rustyfiles	跟随 rustyfiles
 From extensions	来自扩展
 From rustyfiles	来自 rustyfiles
-Get more themes from Zed's library	从 Zed 库获取更多主题
+Get more themes from Zed's library	从 Zed 扩展库获取更多主题
 Hide hidden files	隐藏隐藏文件
-How much colour lies over the backdrop	背景叠加色浓度
+How much colour lies over the backdrop	覆盖在背景上的颜色浓度
 How much the terminal covers the backdrop	终端遮盖背景的程度
 Hue	色相
 HyperGlass	HyperGlass
 In use	使用中
 Insert path in terminal	将路径插入终端
-Install a theme from the Themes tab and it shows up here.	在“主题”标签页安装主题后将显示在此处。
+Install a theme from the Themes tab and it shows up here.	从“主题”标签页安装主题后，它会显示在这里。
 Installing… {pct}%	正在安装… {pct}%
-Light or dark for rustyfiles' look; Black works over every backdrop	rustyfiles 浅色/深色风格；纯黑适配所有背景
+Light or dark for rustyfiles' look; Black works over every backdrop	rustyfiles 外观的浅色或深色；黑色适用于所有背景
 Lightness	亮度
-Lines	行
-Lines each terminal keeps	每个终端保留的回滚行数
+Lines	线条
+Lines each terminal keeps	每个终端保留的行数
 Looking for shells…	正在查找 Shell…
-Mica	Mica
-Muted text	弱化文本
+Mica	云母
+Muted text	次要文字
 My theme	我的主题
 NEW TAB	新建标签页
 New file	新建文件
 New folder	新建文件夹
 New tab options	新建标签页选项
 New terminal	新建终端
-Next match	下一个匹配
+Next match	下一个匹配项
 No description.	暂无描述。
-No matches for “{query}”	未找到与“{query}”匹配的内容
+No matches for “{query}”	没有与“{query}”匹配的结果
 Nothing here yet	这里还没有内容
 Offline	离线
 Open	打开
@@ -181,52 +181,52 @@ Open a shell	打开 Shell
 Open in File Explorer	在文件资源管理器中打开
 Open in rustyfiles	在 rustyfiles 中打开
 Open terminal here	在此处打开终端
-Otherwise the logo or Ctrl+Shift+B opens it	否则点击图标或按 Ctrl+Shift+B 打开
+Otherwise the logo or Ctrl+Shift+B opens it	否则可点击标志或按 Ctrl+Shift+B 打开
 Panels	面板
-Previous match	上一个匹配
+Previous match	上一个匹配项
 Refresh	刷新
-Refresh the library	刷新库
+Refresh the library	刷新扩展库
 Removing…	正在移除…
 Rename	重命名
-Reveal in File Explorer	在资源管理器中显示
+Reveal in File Explorer	在文件资源管理器中显示
 Reveal in rustyfiles	在 rustyfiles 中显示
 Saturation	饱和度
-Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	已作为 Zed 主题文件保存到主题文件夹。
+Saved as a Zed theme file in the themes folder: share it, or open it in Zed.	以 Zed 主题文件保存在主题文件夹中：可以分享，也可以在 Zed 中打开。
 Search themes and icon themes	搜索主题和图标主题
-Select a theme (arrows preview it)	选择主题（方向键可预览）
+Select a theme (arrows preview it)	选择主题（方向键预览）
 Select an icon theme	选择图标主题
 Selection	选区
-Show more ({n})	显示更多 ({n})
+Show more ({n})	显示更多（{n}）
 Show or hide the file tree	显示或隐藏文件树
-Something with this name is already here	已存在同名项目
-Text	文本
+Something with this name is already here	此处已有同名项目
+Text	文字
 The theme could not be saved:	无法保存主题：
-The theme's	主题默认
+The theme's	使用主题的
 Theme name	主题名称
-Themes and icon themes from Zed's extension library	来自 Zed 扩展库的主题和图标
+Themes and icon themes from Zed's extension library	来自 Zed 扩展库的主题和图标主题
 This folder is empty	此文件夹为空
 Try again	重试
-Try another word, or look in the other tab.	请尝试其他关键词，或查看另一个标签页。
+Try another word, or look in the other tab.	换个关键词，或查看另一个标签页。
 Untitled	未命名
 Update to {version}	更新到 {version}
-Updated {when}	更新于 {when}
-Updating the library…	正在更新库…
+Updated {when}	更新于{when}
+Updating the library…	正在更新扩展库…
 Use rustyfiles' look	使用 rustyfiles 外观
-What a new tab starts	新建标签页启动的 Shell
-What shows through the window. HyperGlass is rustyfiles' live glass	窗口透出的背景效果（HyperGlass 为 rustyfiles 实时玻璃）
+What a new tab starts	新标签页启动的程序
+What shows through the window. HyperGlass is rustyfiles' live glass	透过窗口显示的内容。HyperGlass 是 rustyfiles 的实时玻璃效果
 Window	窗口
 Windows doesn't allow this name	Windows 不允许使用此名称
-Zed's library is out of reach	无法访问 Zed 库
+Zed's library is out of reach	无法连接 Zed 扩展库
 back	返回
-by {author}	作者：{author}
+by {author}	作者 {author}
 close	关闭
-hard to read	较难辨认
+hard to read	难以阅读
 just now	刚刚
 move	移动
 run	运行
 rustyfiles' look	rustyfiles 外观
-text	文本
-themes and icons	主题与图标
+text	text
+themes and icons	主题和图标
 {n} days ago	{n} 天前
 {n} downloads	{n} 次下载
 {n} h ago	{n} 小时前
@@ -273,3 +273,42 @@ Open keybindings.toml	打开 keybindings.toml
 {n} AI · Waiting	{n} AI · 等待输入
 {n} AI · Working…	{n} AI · 运行中…
 Drop into Window {n}	拖放到窗口 {n}
+inalterm	inalterm
+New window as administrator	以管理员身份新建窗口
+Administrator: 	管理员：
+Rename tab…	重命名标签页…
+Rename tab	标签页名称
+Use the program's title	使用程序的标题
+Name this tab “{name}”	将此标签页命名为“{name}”
+A name for this tab (empty: the program's title)	此标签页的名称（留空：使用程序的标题）
+Restart inalterm	重启 inalterm
+Restart to update to {version}	重启以更新到 {version}
+Running programs keep running	正在运行的程序会继续运行
+Zoom in	放大
+Zoom out	缩小
+Reset zoom	重置缩放
+Keyboard shortcuts	键盘快捷键
+Nothing matches "{q}"	没有与“{q}”匹配的项
+Shell	Shell
+Shells	Shell
+Copied	已复制
+Clear	清除
+Ready	就绪
+OK	确定
+Files	文件
+Explorer	资源管理器
+Open folder	打开文件夹
+Open in terminal	在终端中打开
+Insert path	插入路径
+Loading…	正在加载…
+Appearance	外观
+Bold text is heavier by as much	粗体文字同样加粗
+Light weight	细
+Normal	常规
+Medium	中等
+Semibold	半粗
+Bold	粗
+Search	搜索
+Uninstall	卸载
+Icons	图标
+inalterm's own night and day themes. Always here, even offline.	inalterm 自带的夜间和日间主题，离线也可使用。
