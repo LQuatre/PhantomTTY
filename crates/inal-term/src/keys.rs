@@ -767,6 +767,10 @@ mod tests {
     fn clear_line_uses_escape_or_ctrl_x_k_e_u() {
         assert_eq!(clear_line_bytes(true, TermMode::empty(), false), b"\x1b".to_vec());
         assert_eq!(clear_line_bytes(false, TermMode::empty(), false), b"\x18\x0b\x05\x15".to_vec());
+        // the win32 records carry scan codes from Windows' keyboard layout API: nothing to compare them with elsewhere
+        if !cfg!(windows) {
+            return;
+        }
         let esc_win32 = String::from_utf8(clear_line_bytes(true, TermMode::empty(), true)).unwrap();
         assert_eq!(esc_win32, "\x1b[27;1;27;1;0;1_\x1b[27;1;27;0;0;1_");
         let posix_win32 = String::from_utf8(clear_line_bytes(false, TermMode::empty(), true)).unwrap();
