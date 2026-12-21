@@ -1273,6 +1273,7 @@ fn width_key(key: &'static str) -> &'static str {
         "sound" => "sound-w",
         "language" => "language-w",
         "font-weight" => "font-weight-w",
+        "new-tab-dir" => "new-tab-dir-w",
         _ => "other-w",
     }
 }
@@ -1493,6 +1494,13 @@ impl Render for SettingsPage {
         let copy_on_select = self.switch("copy-on-select", s.copy_on_select, |s| s.copy_on_select = !s.copy_on_select, cx);
         let right_click_menu = self.switch("right-click-menu", s.right_click_menu, |s| s.right_click_menu = !s.right_click_menu, cx);
         let confirm_close_busy = self.switch("confirm-close-busy", s.confirm_close_busy, |s| s.confirm_close_busy = !s.confirm_close_busy, cx);
+        let new_tab_dir = self.segmented(
+            "new-tab-dir",
+            &[("active", t!("Active folder")), ("home", t!("User home"))],
+            &s.new_tab_dir,
+            |s, v| s.new_tab_dir = v.into(),
+            cx,
+        );
         let mut shell_chips = vec![chip(t!("Automatic"), s.default_shell.is_empty(), |cx| Settings::update(cx, |s| s.default_shell.clear()))];
         for sh in shells::list(cx).to_vec() {
             let id = sh.id.clone();
@@ -1607,6 +1615,7 @@ impl Render for SettingsPage {
             r(self, t!("Copy on select"), None, copy_on_select),
             r(self, t!("Right-click context menu"), Some(t!("Off copies selection or pastes directly")), right_click_menu),
             r(self, t!("Confirm closing busy tabs"), Some(t!("Ask before closing a tab with a running program or agent")), confirm_close_busy),
+            r(self, t!("New tab folder"), Some(t!("Splits always stay in the active folder")), new_tab_dir),
             r(self, t!("Default shell"), Some(t!("What a new tab starts")), shell_chips),
             r(self, t!("Scrollback"), Some(t!("Lines each terminal keeps")), scrollback),
         ];

@@ -359,7 +359,7 @@ impl Workspace {
         }
     }
 
-    fn new_terminal(&mut self, shell: Option<ShellProfile>, cwd: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Box<dyn PaneItem> {
+    fn new_terminal(&mut self, shell: Option<ShellProfile>, cwd: Option<PathBuf>, inherit_cwd: bool, window: &mut Window, cx: &mut Context<Self>) -> Box<dyn PaneItem> {
         let resolved_shell = shell.clone().or_else(|| inal_term::pick_shell(&Settings::get(cx).default_shell));
         let target_is_wsl = resolved_shell.as_ref().is_some_and(|s| s.id == "wsl" || s.id.starts_with("wsl:"));
         let target_wsl_distro = resolved_shell
@@ -367,6 +367,9 @@ impl Workspace {
             .and_then(|s| s.id.strip_prefix("wsl:"))
             .map(|d| d.to_ascii_lowercase());
         let cwd = cwd.or_else(|| {
+            if !inherit_cwd {
+                return None;
+            }
             let active = self.active_terminal(cx)?;
             let inherited = active.read(cx).cwd()?;
             let lower = inherited.to_string_lossy().to_ascii_lowercase();
@@ -395,7 +398,8 @@ impl Workspace {
     }
 
     fn open_terminal(&mut self, shell: Option<ShellProfile>, cwd: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
-        let item = self.new_terminal(shell, cwd, window, cx);
+        let inherit = Settings::get(cx).new_tab_dir != "home";
+        let item = self.new_terminal(shell, cwd, inherit, window, cx);
         self.panes.update(cx, |p, cx| p.add_tab(item, window, cx));
     }
 
@@ -407,7 +411,7 @@ impl Workspace {
     fn split(&mut self, dir: SplitDirection, window: &mut Window, cx: &mut Context<Self>) {
         // a split runs the same shell as the terminal it splits, in its folder
         let shell = self.active_terminal(cx).and_then(|t| t.read(cx).shell().cloned());
-        let item = self.new_terminal(shell, None, window, cx);
+        let item = self.new_terminal(shell, None, true, window, cx);
         self.panes.update(cx, |p, cx| p.split(dir, item, window, cx));
     }
 
@@ -483,7 +487,7 @@ impl Workspace {
     fn reopen_closed_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.prune_closed_terms();
         let Some(tab) = self.closed_tabs.pop() else { return };
-        let item = self.new_terminal(tab.shell, tab.cwd, window, cx);
+        let item = self.new_terminal(tab.shell, tab.cwd, true, window, cx);
         if let Some(name) = tab.name
             && let Some(last) = self.terms.last().and_then(|e| e.term.upgrade())
         {

@@ -75,6 +75,8 @@ pub struct Settings {
     pub right_click_menu: bool,
     /// Ask for confirmation before closing a tab with a running process or active agent.
     pub confirm_close_busy: bool,
+    /// Starting folder for new tabs: "active" (current tab's folder) or "home" (user home folder).
+    pub new_tab_dir: String,
 }
 
 /// The terminal's default font. Cascadia Mono ships with Windows Terminal; a Mac has none of the Windows fonts, and a
@@ -117,6 +119,7 @@ impl Default for Settings {
             sound_only_background: true,
             right_click_menu: false,
             confirm_close_busy: true,
+            new_tab_dir: "active".into(),
         }
     }
 }
@@ -159,6 +162,9 @@ impl Settings {
         self.keybindings.retain(|k, _| !k.trim().is_empty());
         if !matches!(self.notification_sound.as_str(), "off" | "chime" | "ping" | "bell" | "system") {
             self.notification_sound = d.notification_sound;
+        }
+        if !matches!(self.new_tab_dir.as_str(), "active" | "home") {
+            self.new_tab_dir = d.new_tab_dir;
         }
         self
     }
