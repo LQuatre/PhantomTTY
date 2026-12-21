@@ -1795,7 +1795,7 @@ impl TerminalView {
             self.drag_scrollbar(e.position.y, cx);
             return;
         }
-        if e.button == MouseButton::Left && e.modifiers.control && self.hover.is_some() {
+        if e.button == MouseButton::Left && link_mod(&e.modifiers) && self.hover.is_some() {
             self.open_hover(cx);
             return;
         }
@@ -1967,7 +1967,7 @@ impl TerminalView {
         }
 
         // links under ctrl
-        self.ctrl_held = e.modifiers.control;
+        self.ctrl_held = link_mod(&e.modifiers);
         if hovered {
             self.update_hover(window, cx);
         } else if self.hover.take().is_some() {
@@ -2007,7 +2007,7 @@ impl TerminalView {
         }
         let mode = self.mode();
         // ctrl+wheel: this terminal's font size
-        if e.modifiers.control && !mode.intersects(TermMode::MOUSE_MODE) {
+        if link_mod(&e.modifiers) && !mode.intersects(TermMode::MOUSE_MODE) {
             self.wheel_rest += lines;
             let steps = self.wheel_rest.trunc();
             if steps != 0.0 {
@@ -2066,8 +2066,8 @@ impl TerminalView {
 
     pub(crate) fn modifiers_changed(&mut self, m: Modifiers, window: &mut Window, cx: &mut Context<Self>) {
         self.alt_held = m.alt;
-        if m.control != self.ctrl_held {
-            self.ctrl_held = m.control;
+        if link_mod(&m) != self.ctrl_held {
+            self.ctrl_held = link_mod(&m);
             self.update_hover(window, cx);
         }
         // the mouse pointer changes with shift in programs that take the mouse
@@ -2450,6 +2450,22 @@ impl TerminalView {
             cx.stop_propagation();
             return;
         }
+        // The Mac's line editing keys: Command+Left/Right go to the start/end of the line, Command+Backspace deletes it
+        // (what iTerm2 and Terminal.app send: Ctrl+A, Ctrl+E, Ctrl+U)
+        #[cfg(target_os = "macos")]
+        if m.platform && !m.control && !m.alt && !m.shift {
+            let bytes: Option<&[u8]> = match key {
+                "left" => Some(b"\x01"),
+                "right" => Some(b"\x05"),
+                "backspace" => Some(b"\x15"),
+                _ => None,
+            };
+            if let Some(bytes) = bytes {
+                self.input(bytes.to_vec(), cx);
+                cx.stop_propagation();
+                return;
+            }
+        }
         let event = if e.is_held { keys::KeyEvent::Repeat } else { keys::KeyEvent::Press };
         if let Some(bytes) = keys::encode_event(ks, self.mode(), self.win32_input(), event) {
             if !self.keys_down.contains(&ks.key) {
@@ -2495,7 +2511,7 @@ impl TerminalView {
                 }
                 self.set_find_query(q, cx);
             }
-            "v" if m.control => {
+            "v" if m.control || m.platform => {
                 if let Some(text) = cx.read_from_clipboard().and_then(|i| i.text()) {
                     let mut q = self.find.as_ref().map(|f| f.query.clone()).unwrap_or_default();
                     q.push_str(text.lines().next().unwrap_or(""));
@@ -3313,6 +3329,12 @@ impl Render for TerminalView {
             .when(show_overlay, |d| d.child(self.render_exit_overlay(overlay_v, cx)))
             .when(find_v > 0.01 || self.find.is_some(), |d| d.child(self.render_find_bar(find_v, cx)))
     }
+}
+
+/// The key that opens a link under the mouse and zooms with the wheel: Ctrl, but on a Mac Ctrl+click is a right click,
+/// so it is Command there (as in Terminal.app and iTerm2).
+fn link_mod(m: &gpui_kit::Modifiers) -> bool {
+    if cfg!(target_os = "macos") { m.platform } else { m.control }
 }
 
 /// How many lines Windows scrolls per wheel notch (Settings › Mouse), 3 unless set otherwise.

@@ -2209,7 +2209,11 @@ fn command_rows(cx: &App) -> Vec<Row> {
     rows.extend([
         Row::new(t!("New window"), IconName::AppWindow, a(Box::new(keys::NewWindow))).maybe_keys(hk("new_window")),
         Row::new(t!("Reopen closed tab"), IconName::RotateCcw, a(Box::new(keys::ReopenTab))).maybe_keys(hk("reopen_tab")).keywords("reopen undo closed tab"),
-        Row::new(t!("New window as administrator"), IconName::AppWindow, a(Box::new(keys::NewAdminWindow))).maybe_keys(hk("new_admin_window")).keywords("admin administrator elevated runas sudo yönetici"),
+    ]);
+    // elevated windows exist on Windows only; elsewhere the row would be a command that always fails
+    #[cfg(windows)]
+    rows.push(Row::new(t!("New window as administrator"), IconName::AppWindow, a(Box::new(keys::NewAdminWindow))).maybe_keys(hk("new_admin_window")).keywords("admin administrator elevated runas sudo yönetici"));
+    rows.extend([
         Row::new(t!("Split right"), names::SPLIT_RIGHT, a(Box::new(keys::SplitRight))).maybe_keys(hk("split_right")).keywords("split pane vertical"),
         Row::new(t!("Split down"), names::SPLIT_DOWN, a(Box::new(keys::SplitDown))).maybe_keys(hk("split_down")).keywords("split pane horizontal"),
         Row::new(t!("Split left"), names::SPLIT_RIGHT, a(Box::new(keys::SplitLeft))).maybe_keys(hk("split_left")).keywords("split pane"),

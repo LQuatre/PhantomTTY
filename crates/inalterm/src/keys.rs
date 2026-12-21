@@ -82,6 +82,13 @@ pub struct BindingSpec {
     pub bind: fn(&'static str, Option<&'static str>) -> KeyBinding,
 }
 
+/// The Mac's spelling of a default, else the one for Windows and Linux (a Mac uses Command where others use Ctrl+Shift).
+macro_rules! os {
+    ($mac:expr, $other:expr) => {
+        if cfg!(target_os = "macos") { $mac } else { $other }
+    };
+}
+
 macro_rules! spec {
     ($id:expr, $label:expr, $default:expr, [$($extra:expr),*], $ctx:expr, $act:ty) => {
         BindingSpec {
@@ -93,71 +100,82 @@ macro_rules! spec {
             bind: |k, ctx| KeyBinding::new(k, <$act>::default(), ctx),
         }
     };
+    // extras that differ per system, given as `os!(&[...], &[...])`
+    ($id:expr, $label:expr, $default:expr, $extras:expr, $ctx:expr, $act:ty) => {
+        BindingSpec {
+            id: $id,
+            label: $label,
+            default_key: $default,
+            extra_defaults: $extras,
+            context: $ctx,
+            bind: |k, ctx| KeyBinding::new(k, <$act>::default(), ctx),
+        }
+    };
 }
 
 /// All customizable shortcuts in display order.
 pub const SPECS: &[BindingSpec] = &[
-    spec!("new_tab", "New tab", "ctrl-shift-t", [], CONTEXT, NewTab),
-    spec!("reopen_tab", "Reopen closed tab", "ctrl-shift-r", [], CONTEXT, ReopenTab),
-    spec!("new_window", "New window", "ctrl-shift-n", [], CONTEXT, NewWindow),
+    spec!("new_tab", "New tab", os!("cmd-t", "ctrl-shift-t"), [], CONTEXT, NewTab),
+    spec!("reopen_tab", "Reopen closed tab", os!("cmd-shift-t", "ctrl-shift-r"), [], CONTEXT, ReopenTab),
+    spec!("new_window", "New window", os!("cmd-n", "ctrl-shift-n"), [], CONTEXT, NewWindow),
     spec!("new_admin_window", "New window as administrator", "", [], CONTEXT, NewAdminWindow),
-    spec!("close_tab", "Close tab", "ctrl-shift-w", ["ctrl-w"], CONTEXT, ClosePane),
+    spec!("close_tab", "Close tab", os!("cmd-w", "ctrl-shift-w"), os!(&[], &["ctrl-w"]), CONTEXT, ClosePane),
     spec!("rename_tab", "Rename tab…", "", [], CONTEXT, RenameTab),
     spec!("close_pane", "Close pane", "", [], CONTEXT, CloseSplit),
     // Windows Terminal: alt-shift-plus / alt-shift-minus; the shifted key differs per layout, so all spellings
     spec!(
         "split_right",
         "Split right",
-        "alt-shift-=",
-        ["alt-shift-+", "alt-+", "ctrl-shift-d"],
+        os!("cmd-d", "alt-shift-="),
+        os!(&[], &["alt-shift-+", "alt-+", "ctrl-shift-d"]),
         CONTEXT,
         SplitRight
     ),
     spec!(
         "split_down",
         "Split down",
-        "alt-shift--",
-        ["alt-shift-_", "alt-_"],
+        os!("cmd-shift-d", "alt-shift--"),
+        os!(&[], &["alt-shift-_", "alt-_"]),
         CONTEXT,
         SplitDown
     ),
     spec!("split_left", "Split left", "", [], CONTEXT, SplitLeft),
     spec!("split_up", "Split up", "", [], CONTEXT, SplitUp),
-    spec!("focus_left", "Focus pane on the left", "alt-left", [], CONTEXT, FocusLeft),
-    spec!("focus_right", "Focus pane on the right", "alt-right", [], CONTEXT, FocusRight),
-    spec!("focus_up", "Focus pane above", "alt-up", [], CONTEXT, FocusUp),
-    spec!("focus_down", "Focus pane below", "alt-down", [], CONTEXT, FocusDown),
-    spec!("next_tab", "Next tab", "ctrl-tab", ["ctrl-pagedown"], CONTEXT, NextTab),
-    spec!("prev_tab", "Previous tab", "ctrl-shift-tab", ["ctrl-pageup"], CONTEXT, PrevTab),
-    spec!("tab_1", "Go to tab 1", "ctrl-1", [], CONTEXT, Tab1),
-    spec!("tab_2", "Go to tab 2", "ctrl-2", [], CONTEXT, Tab2),
-    spec!("tab_3", "Go to tab 3", "ctrl-3", [], CONTEXT, Tab3),
-    spec!("tab_4", "Go to tab 4", "ctrl-4", [], CONTEXT, Tab4),
-    spec!("tab_5", "Go to tab 5", "ctrl-5", [], CONTEXT, Tab5),
-    spec!("tab_6", "Go to tab 6", "ctrl-6", [], CONTEXT, Tab6),
-    spec!("tab_7", "Go to tab 7", "ctrl-7", [], CONTEXT, Tab7),
-    spec!("tab_8", "Go to tab 8", "ctrl-8", [], CONTEXT, Tab8),
-    spec!("tab_9", "Go to tab 9", "ctrl-9", [], CONTEXT, Tab9),
+    spec!("focus_left", "Focus pane on the left", "alt-left", os!(&["cmd-alt-left"], &[]), CONTEXT, FocusLeft),
+    spec!("focus_right", "Focus pane on the right", "alt-right", os!(&["cmd-alt-right"], &[]), CONTEXT, FocusRight),
+    spec!("focus_up", "Focus pane above", "alt-up", os!(&["cmd-alt-up"], &[]), CONTEXT, FocusUp),
+    spec!("focus_down", "Focus pane below", "alt-down", os!(&["cmd-alt-down"], &[]), CONTEXT, FocusDown),
+    spec!("next_tab", "Next tab", os!("cmd-shift-]", "ctrl-tab"), os!(&["cmd-}", "ctrl-tab"], &["ctrl-pagedown"]), CONTEXT, NextTab),
+    spec!("prev_tab", "Previous tab", os!("cmd-shift-[", "ctrl-shift-tab"), os!(&["cmd-{", "ctrl-shift-tab"], &["ctrl-pageup"]), CONTEXT, PrevTab),
+    spec!("tab_1", "Go to tab 1", os!("cmd-1", "ctrl-1"), [], CONTEXT, Tab1),
+    spec!("tab_2", "Go to tab 2", os!("cmd-2", "ctrl-2"), [], CONTEXT, Tab2),
+    spec!("tab_3", "Go to tab 3", os!("cmd-3", "ctrl-3"), [], CONTEXT, Tab3),
+    spec!("tab_4", "Go to tab 4", os!("cmd-4", "ctrl-4"), [], CONTEXT, Tab4),
+    spec!("tab_5", "Go to tab 5", os!("cmd-5", "ctrl-5"), [], CONTEXT, Tab5),
+    spec!("tab_6", "Go to tab 6", os!("cmd-6", "ctrl-6"), [], CONTEXT, Tab6),
+    spec!("tab_7", "Go to tab 7", os!("cmd-7", "ctrl-7"), [], CONTEXT, Tab7),
+    spec!("tab_8", "Go to tab 8", os!("cmd-8", "ctrl-8"), [], CONTEXT, Tab8),
+    spec!("tab_9", "Go to tab 9", os!("cmd-9", "ctrl-9"), [], CONTEXT, Tab9),
     spec!("move_tab_left", "Move tab left", "ctrl-shift-pageup", [], CONTEXT, MoveTabLeft),
     spec!("move_tab_right", "Move tab right", "ctrl-shift-pagedown", [], CONTEXT, MoveTabRight),
-    spec!("toggle_zoom", "Maximize pane", "ctrl-shift-enter", [], CONTEXT, ToggleZoom),
+    spec!("toggle_zoom", "Maximize pane", os!("cmd-shift-enter", "ctrl-shift-enter"), [], CONTEXT, ToggleZoom),
     spec!("equalize", "Even out panes", "", [], CONTEXT, Equalize),
-    spec!("toggle_sidebar", "Toggle file tree", "ctrl-shift-b", ["ctrl-b"], CONTEXT, ToggleSidebar),
-    spec!("focus_file_tree", "Focus file tree", "ctrl-shift-e", [], CONTEXT, FocusFileTree),
-    spec!("command_palette", "Command palette", "ctrl-shift-p", ["f1"], CONTEXT, CommandPalette),
+    spec!("toggle_sidebar", "Toggle file tree", os!("cmd-b", "ctrl-shift-b"), os!(&[], &["ctrl-b"]), CONTEXT, ToggleSidebar),
+    spec!("focus_file_tree", "Focus file tree", os!("cmd-shift-e", "ctrl-shift-e"), [], CONTEXT, FocusFileTree),
+    spec!("command_palette", "Command palette", os!("cmd-shift-p", "ctrl-shift-p"), ["f1"], CONTEXT, CommandPalette),
     spec!("select_theme", "Select theme…", "", [], CONTEXT, SelectTheme),
-    spec!("open_settings", "Settings", "ctrl-,", [], CONTEXT, OpenSettings),
-    spec!("open_extensions", "Extensions", "ctrl-shift-x", [], CONTEXT, OpenExtensions),
-    spec!("zoom_in", "Bigger font", "ctrl-=", ["ctrl-+", "ctrl-shift-="], CONTEXT, ZoomIn),
-    spec!("zoom_out", "Smaller font", "ctrl--", [], CONTEXT, ZoomOut),
-    spec!("zoom_reset", "Reset font size", "ctrl-0", [], CONTEXT, ZoomReset),
-    spec!("find", "Find in terminal", "ctrl-shift-f", [], inal_term::KEY_CONTEXT, inal_term::actions::Find),
-    spec!("copy", "Copy", "ctrl-shift-c", [], inal_term::KEY_CONTEXT, inal_term::actions::Copy),
-    spec!("paste", "Paste", "ctrl-shift-v", [], inal_term::KEY_CONTEXT, inal_term::actions::Paste),
-    spec!("clear", "Clear terminal", "", [], inal_term::KEY_CONTEXT, inal_term::actions::Clear),
-    spec!("select_all", "Select all", "", [], inal_term::KEY_CONTEXT, inal_term::actions::SelectAll),
-    spec!("prev_prompt", "Previous command", "ctrl-shift-up", [], inal_term::KEY_CONTEXT, inal_term::actions::PrevPrompt),
-    spec!("next_prompt", "Next command", "ctrl-shift-down", [], inal_term::KEY_CONTEXT, inal_term::actions::NextPrompt),
+    spec!("open_settings", "Settings", os!("cmd-,", "ctrl-,"), [], CONTEXT, OpenSettings),
+    spec!("open_extensions", "Extensions", os!("cmd-shift-x", "ctrl-shift-x"), [], CONTEXT, OpenExtensions),
+    spec!("zoom_in", "Bigger font", os!("cmd-=", "ctrl-="), os!(&["cmd-+", "cmd-shift-="], &["ctrl-+", "ctrl-shift-="]), CONTEXT, ZoomIn),
+    spec!("zoom_out", "Smaller font", os!("cmd--", "ctrl--"), [], CONTEXT, ZoomOut),
+    spec!("zoom_reset", "Reset font size", os!("cmd-0", "ctrl-0"), [], CONTEXT, ZoomReset),
+    spec!("find", "Find in terminal", os!("cmd-f", "ctrl-shift-f"), [], inal_term::KEY_CONTEXT, inal_term::actions::Find),
+    spec!("copy", "Copy", os!("cmd-c", "ctrl-shift-c"), [], inal_term::KEY_CONTEXT, inal_term::actions::Copy),
+    spec!("paste", "Paste", os!("cmd-v", "ctrl-shift-v"), [], inal_term::KEY_CONTEXT, inal_term::actions::Paste),
+    spec!("clear", "Clear terminal", os!("cmd-k", ""), [], inal_term::KEY_CONTEXT, inal_term::actions::Clear),
+    spec!("select_all", "Select all", os!("cmd-a", ""), [], inal_term::KEY_CONTEXT, inal_term::actions::SelectAll),
+    spec!("prev_prompt", "Previous command", os!("cmd-shift-up", "ctrl-shift-up"), [], inal_term::KEY_CONTEXT, inal_term::actions::PrevPrompt),
+    spec!("next_prompt", "Next command", os!("cmd-shift-down", "ctrl-shift-down"), [], inal_term::KEY_CONTEXT, inal_term::actions::NextPrompt),
     spec!("copy_last_output", "Copy last command output", "", [], inal_term::KEY_CONTEXT, inal_term::actions::CopyLastOutput),
     spec!("export_output", "Export terminal output", "", [], inal_term::KEY_CONTEXT, inal_term::actions::ExportOutput),
     spec!("restart", "Restart shell", "", [], inal_term::KEY_CONTEXT, inal_term::actions::Restart),
@@ -322,9 +340,74 @@ pub fn apply_keybindings(cx: &mut App) {
     cx.bind_keys(bindings);
 }
 
-/// Initial bind called at startup (alias for `apply_keybindings`).
+/// Binds the shortcuts at startup. On a Mac also the keys every Mac app has that are not customizable (Quit, Hide)
+/// and the terminal's Command+Up/Down.
 pub fn bind_keys(cx: &mut App) {
+    #[cfg(target_os = "macos")]
+    {
+        let t = Some(inal_term::KEY_CONTEXT);
+        cx.bind_keys([
+            KeyBinding::new("cmd-q", Quit, Some(CONTEXT)),
+            KeyBinding::new("cmd-up", inal_term::actions::ScrollToTop, t),
+            KeyBinding::new("cmd-down", inal_term::actions::ScrollToBottom, t),
+        ]);
+    }
     apply_keybindings(cx);
+}
+
+// The Mac's Hide and Hide Others (Command+H, Option+Command+H), which the app menu shows.
+#[cfg(target_os = "macos")]
+gpui_kit::actions!(inalterm_mac, [HideApp, HideOthers]);
+
+/// The menu bar a Mac app is expected to have: the app menu (settings, hide, quit) and the menus that show the
+/// shortcuts. Without it Command+Q and Command+H do nothing outside the window's own bindings.
+#[cfg(target_os = "macos")]
+pub fn set_menus(cx: &mut App) {
+    use gpui_kit::{Menu, MenuItem, SystemMenuType};
+    cx.bind_keys([KeyBinding::new("cmd-h", HideApp, None), KeyBinding::new("cmd-alt-h", HideOthers, None)]);
+    cx.on_action(|_: &HideApp, cx| cx.hide());
+    cx.on_action(|_: &HideOthers, cx| cx.hide_other_apps());
+    cx.set_menus(vec![
+        Menu::new("inalterm").items([
+            MenuItem::action("Settings...", OpenSettings),
+            MenuItem::separator(),
+            MenuItem::os_submenu("Services", SystemMenuType::Services),
+            MenuItem::separator(),
+            MenuItem::action("Hide inalterm", HideApp),
+            MenuItem::action("Hide Others", HideOthers),
+            MenuItem::separator(),
+            MenuItem::action("Quit inalterm", Quit),
+        ]),
+        Menu::new("Shell").items([
+            MenuItem::action("New Tab", NewTab),
+            MenuItem::action("New Window", NewWindow),
+            MenuItem::action("Reopen Closed Tab", ReopenTab),
+            MenuItem::separator(),
+            MenuItem::action("Split Right", SplitRight),
+            MenuItem::action("Split Down", SplitDown),
+            MenuItem::separator(),
+            MenuItem::action("Close", ClosePane),
+        ]),
+        Menu::new("Edit").items([
+            MenuItem::action("Copy", inal_term::actions::Copy),
+            MenuItem::action("Paste", inal_term::actions::Paste),
+            MenuItem::action("Select All", inal_term::actions::SelectAll),
+            MenuItem::separator(),
+            MenuItem::action("Find", inal_term::actions::Find),
+            MenuItem::action("Clear", inal_term::actions::Clear),
+        ]),
+        Menu::new("View").items([
+            MenuItem::action("Toggle File Tree", ToggleSidebar),
+            MenuItem::action("Zoom Pane", ToggleZoom),
+            MenuItem::separator(),
+            MenuItem::action("Bigger", ZoomIn),
+            MenuItem::action("Smaller", ZoomOut),
+            MenuItem::action("Actual Size", ZoomReset),
+            MenuItem::separator(),
+            MenuItem::action("Command Palette", CommandPalette),
+        ]),
+        Menu::new("Window").items([MenuItem::action("Next Tab", NextTab), MenuItem::action("Previous Tab", PrevTab)]),
+    ]);
 }
 
 /// Turns a GPUI `Keystroke` pressed in the shortcut recorder into a GPUI keybinding string (e.g. `"ctrl-shift-k"`).
@@ -361,6 +444,7 @@ pub fn format_keystroke(ks: &Keystroke) -> Option<String> {
 mod tests {
     use super::*;
 
+    #[cfg(not(target_os = "macos"))]
     #[test]
     fn effective_key_uses_default_override_or_unbind() {
         let mut s = Settings::default();
@@ -384,6 +468,7 @@ mod tests {
         assert!(!usable_shortcut("f"));
     }
 
+    #[cfg(not(target_os = "macos"))]
     #[test]
     fn conflict_detection_finds_duplicate_keys() {
         let mut s = Settings::default();

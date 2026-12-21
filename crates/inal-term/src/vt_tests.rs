@@ -197,8 +197,9 @@ fn folder_reports_are_found_across_chunks() {
     scanner.feed(b"\x1b]0;title\x07\x1b]8;;https://x.io\x07", |f| if let crate::osc::Found::Cwd(p) = f { found.push(p) });
     #[cfg(windows)]
     assert_eq!(found, vec![std::path::PathBuf::from(r"C:\Users\x"), std::path::PathBuf::from(r"C:\Temp\a b")]);
+    // a Windows path is no folder on a Unix system: only the OSC 7 report (an absolute path there) is found
     #[cfg(not(windows))]
-    assert_eq!(found.len(), 2);
+    assert_eq!(found, vec![std::path::PathBuf::from("/C:/Temp/a b")]);
 }
 
 #[test]

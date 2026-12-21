@@ -263,7 +263,7 @@ mod tests {
         );
         assert_eq!(
             config_dir_from(Some("".into()), Some(r"C:\Roaming".into())),
-            Some(PathBuf::from(r"C:\Roaming\rustyfiles"))
+            Some(PathBuf::from(r"C:\Roaming").join("rustyfiles"))
         );
         assert_eq!(config_dir_from(None, None), None);
     }

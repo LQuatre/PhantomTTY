@@ -51,3 +51,17 @@ jobs:
             target/${{ matrix.target }}/release/conpty.dll
             target/${{ matrix.target }}/release/OpenConsole.exe
           if-no-files-found: error
+
+  # macOS: the tests, and the .app bundle (not uploaded: nothing is released for the Mac from here yet)
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: macos
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: App bundle
+        run: scripts/macos-bundle.sh
