@@ -252,3 +252,10 @@ just now	щойно
 {n} h ago	{n} год тому
 {n} days ago	{n} дн. тому
 text	текст
+Font ligatures	Лігатури шрифту
+Render coding arrows and operators like =>, !=, ->	Відображати стрілки та оператори коду (=>, !=, ->)
+Terminal padding	Відступ термінала
+Inner breathing room around the terminal grid	Внутрішній відступ навколо сітки термінала
+Compact	Компактний
+Comfort	Комфортний
+Wide	Широкий

@@ -29,8 +29,11 @@ use crate::shells::{ShellProfile, launch_command, pick_shell};
 use crate::{Activity, ProgressState, ShellMark, SpawnOptions, TerminalEvent, actions, keys, mouse};
 
 /// Space between the view's edge and the grid.
-pub(crate) const PAD_X: f32 = 12.0;
-pub(crate) const PAD_Y: f32 = 8.0;
+fn pad(cx: &App) -> (f32, f32) {
+    let x = f32::from(Settings::get(cx).padding);
+    let y = (x * 2.0 / 3.0).round().max(4.0);
+    (x, y)
+}
 /// The cursor's glide: critically damped and quick (about 70 ms to settle), so it never overshoots a cell.
 const CURSOR_SPRING: Spring = Spring::critical(55.0);
 /// Smooth scrolling for wheel notches and keyboard paging.
@@ -1382,8 +1385,9 @@ impl TerminalView {
         let cell = size(cell_w, line_h);
         self.cell_px = ((f32::from(cell_w) * scale).round() as u16, (f32::from(line_h) * scale).round() as u16);
 
-        let inner_w = (f32::from(bounds.size.width) - 2.0 * PAD_X).max(0.0);
-        let inner_h = (f32::from(bounds.size.height) - 2.0 * PAD_Y).max(0.0);
+        let (pad_x, pad_y) = pad(cx);
+        let inner_w = (f32::from(bounds.size.width) - 2.0 * pad_x).max(0.0);
+        let inner_h = (f32::from(bounds.size.height) - 2.0 * pad_y).max(0.0);
         let cols = ((inner_w / f32::from(cell_w)).floor() as usize).clamp(2, 2000);
         let rows = ((inner_h / f32::from(line_h)).floor() as usize).clamp(1, 1000);
         let grid = GridSize { cols, rows };
@@ -1419,7 +1423,7 @@ impl TerminalView {
 
         let mut frame = Frame {
             bounds,
-            origin: point(bounds.origin.x + px(PAD_X), bounds.origin.y + px(PAD_Y)),
+            origin: point(bounds.origin.x + px(pad_x), bounds.origin.y + px(pad_y)),
             cell,
             scale,
             font_size: size_px,
@@ -1962,8 +1966,9 @@ impl TerminalView {
             drop(term);
             // past the top or bottom edge: scroll while held there
             let g = self.geometry.unwrap();
-            let top = g.bounds.top() + px(PAD_Y);
-            let bottom = g.bounds.bottom() - px(PAD_Y);
+            let (_, pad_y) = pad(cx);
+            let top = g.bounds.top() + px(pad_y);
+            let bottom = g.bounds.bottom() - px(pad_y);
             self.autoscroll = if e.position.y < top {
                 (f32::from(top - e.position.y) / 4.0).clamp(1.0, 40.0)
             } else if e.position.y > bottom {

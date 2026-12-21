@@ -75,6 +75,10 @@ pub struct Settings {
     pub right_click_menu: bool,
     /// Ask for confirmation before closing a tab with a running process or active agent.
     pub confirm_close_busy: bool,
+    /// Enable coding font ligatures (`=>`, `!=`, `->`) in the terminal.
+    pub font_ligatures: bool,
+    /// Inner horizontal padding around the terminal grid in pixels (4..=36; default 12).
+    pub padding: u16,
 }
 
 /// The terminal's default font. Cascadia Mono ships with Windows Terminal; a Mac has none of the Windows fonts, and a
@@ -117,6 +121,8 @@ impl Default for Settings {
             sound_only_background: true,
             right_click_menu: false,
             confirm_close_busy: true,
+            font_ligatures: false,
+            padding: 12,
         }
     }
 }
@@ -160,6 +166,7 @@ impl Settings {
         if !matches!(self.notification_sound.as_str(), "off" | "chime" | "ping" | "bell" | "system") {
             self.notification_sound = d.notification_sound;
         }
+        self.padding = self.padding.clamp(4, 36);
         self
     }
 

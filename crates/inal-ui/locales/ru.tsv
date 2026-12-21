@@ -252,3 +252,10 @@ just now	только что
 {n} h ago	{n} ч назад
 {n} days ago	{n} дн. назад
 text	текст
+Font ligatures	Лигатуры шрифта
+Render coding arrows and operators like =>, !=, ->	Отображать стрелки и операторы кода (=>, !=, ->)
+Terminal padding	Отступ терминала
+Inner breathing room around the terminal grid	Внутренний отступ вокруг сетки терминала
+Compact	Компактный
+Comfort	Комфортный
+Wide	Широкий
