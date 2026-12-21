@@ -58,6 +58,11 @@ lot. inalterm is built around what they need:
   and they reach inalterm too.
 - **Colour from the first line.** Every shell starts with a fresh user environment, the way Windows Terminal does, so a
   `NO_COLOR` or another terminal's variables left in the parent process never reach your shell.
+- **Commands are blocks.** With the shell integration inalterm sets up (PowerShell, Git Bash, and WSL's bash and zsh
+  in one click from the palette), <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd> jump between commands,
+  a command's output copies with one click, and a failed one shows its exit code. In a full-screen program such as
+  Claude Code those keys stay the program's.
+- **Progress shows.** A program's OSC 9;4 progress fills its tab and the taskbar button.
 - **Long sessions stay fluid.** Output is read in large batches, text is shaped after the terminal lock is released,
   and the window asks for one frame per batch. A synchronized update (mode 2026) is drawn once it is complete.
 
@@ -80,7 +85,9 @@ text, never one element per cell, so a full screen of output costs about 0.07 ms
 
 - **Splits** open and close on a spring, dividers drag (double-click evens them), and a pane can be maximized.
 - **Tabs** drag between panes and onto a pane's edge to make a new split. Double-click one to give it a name of its
-  own, which stays whatever title the program sets (empty goes back to the program's).
+  own, which stays whatever title the program sets (empty goes back to the program's). A tab shows the program
+  running in it, can take a colour, and closing one that is still busy asks first; <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd>
+  brings back the last one closed.
 - **As administrator**: "New window as administrator" in the palette opens an elevated window in the same folder,
   its shells in an elevated session host no other window can reach.
 - **The file tree** follows the active terminal's folder, watches the disk, and renames, creates, deletes to the
@@ -99,7 +106,7 @@ text, never one element per cell, so a full screen of output costs about 0.07 ms
   </tr>
   <tr>
     <td>Every action is a few letters away in the <b>command palette</b> (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>). Its theme picker shows each theme on the whole window as you arrow through it.</td>
-    <td><b>Settings</b> (<kbd>Ctrl</kbd>+<kbd>,</kbd>) apply as you change them, on a live terminal sample at the top: fonts and their weight, cursor, accent, default shell, backdrop and how much tint lies over it, opacity, animations, language (English, Turkish, Simplified Chinese).</td>
+    <td><b>Settings</b> (<kbd>Ctrl</kbd>+<kbd>,</kbd>) apply as you change them, on a live terminal sample at the top: fonts and their weight, cursor, accent, default shell, backdrop and how much tint lies over it, opacity, animations, sounds, shortcuts, language (22 of them).</td>
   </tr>
 </table>
 
@@ -160,6 +167,8 @@ before. `INALTERM_NO_HOST=1` keeps every shell in the window's own process.
 | Keys | Does |
 |---|---|
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> | new tab with the default shell; the arrow next to "+" picks another |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | reopen the last closed tab |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd> | go to that tab |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> | new window |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> | close the tab |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>=</kbd> / <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>-</kbd> | split right / down (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> splits right too) |
@@ -170,13 +179,16 @@ before. `INALTERM_NO_HOST=1` keeps every shell in the window's own process.
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | file tree on or off (or click the logo); <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> focuses it |
 | <kbd>Ctrl</kbd>+<kbd>=</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> / <kbd>Ctrl</kbd>+<kbd>0</kbd> | terminal font bigger / smaller / reset |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | find in the terminal |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd> | previous / next command |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd> | copy / paste (<kbd>Ctrl</kbd>+<kbd>C</kbd> copies when there is a selection) |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> | command palette (<kbd>F1</kbd> too, outside a terminal) |
 | <kbd>Ctrl</kbd>+<kbd>,</kbd> | settings |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> | extensions |
 
 Every other key goes to the shell. In a terminal <kbd>Tab</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>B</kbd>,
-<kbd>Ctrl</kbd>+<kbd>W</kbd> and <kbd>F1</kbd> are always the program's.
+<kbd>Ctrl</kbd>+<kbd>W</kbd> and <kbd>F1</kbd> are always the program's. Any shortcut can be changed in
+**Settings › Shortcuts** (or `[keybindings]` in `settings.toml`); a shortcut needs <kbd>Ctrl</kbd> or <kbd>Alt</kbd>,
+so it never takes a key you type.
 
 ## Build from source
 
@@ -192,6 +204,9 @@ The exe is `target\release\inalterm.exe`; the build copies `conpty.dll` and `Ope
 `crates/inalterm/vendor/conpty` (see `VENDORED.md` there). `cargo test --workspace` runs the tests, including VT
 conformance and a real ConPTY session. Set `INALTERM_CONFIG_DIR` to a folder of your own to try changes without
 touching your settings.
+
+**On a Mac** inalterm builds and runs too (no release is published for it yet): `scripts/macos-bundle.sh` builds an
+`inalterm.app`. Command takes the place of Ctrl+Shift, and Command+click opens a link.
 
 | Crate | What it is |
 |---|---|
