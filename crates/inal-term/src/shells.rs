@@ -59,8 +59,20 @@ fn detect(wsl_distributions: bool) -> Vec<ShellProfile> {
         .chain(env("LOCALAPPDATA").map(|l| l.join("Programs")))
         .collect();
     let mut out = Vec::new();
-    let pwsh = on_path("pwsh.exe")
-        .or_else(|| first_file(program_files.iter().map(|p| p.join(r"PowerShell\7\pwsh.exe"))));
+    let pwsh = on_path("pwsh.exe").or_else(|| {
+        // the MSI installs (stable and preview), with the usual folder when the environment has no ProgramFiles,
+        // `dotnet tool install --global PowerShell`, and the Microsoft Store's alias (a link that only starts it)
+        let home = env("USERPROFILE");
+        let store = env("LOCALAPPDATA").map(|l| l.join(r"Microsoft\WindowsApps\pwsh.exe"));
+        first_file(
+            program_files
+                .iter()
+                .chain(std::iter::once(&PathBuf::from(r"C:\Program Files")))
+                .flat_map(|p| [p.join(r"PowerShell\7\pwsh.exe"), p.join(r"PowerShell\7-preview\pwsh.exe")])
+                .chain(home.map(|h| h.join(r".dotnet\tools\pwsh.exe"))),
+        )
+        .or_else(|| store.filter(|p| std::fs::symlink_metadata(p).is_ok()))
+    });
     if let Some(p) = pwsh {
         out.push(ShellProfile::new("pwsh", "PowerShell", p, &["-NoLogo"], "powershell"));
     }
@@ -167,7 +179,52 @@ pub fn pick_shell(id: &str) -> Option<ShellProfile> {
         }
     }
     let all = detect(false);
-    all.iter().find(|s| s.id == id).cloned().or_else(|| all.into_iter().next())
+    if let Some(found) = all.iter().find(|s| s.id == id) {
+        return Some(found.clone());
+    }
+    if let Some(own) = shell_from_program(id, &all) {
+        return Some(own);
+    }
+    if !id.trim().is_empty() {
+        log::warn!("default_shell `{id}` names no shell found here; starting the first one found");
+    }
+    all.into_iter().next()
+}
+
+/// A `default_shell` written as a program rather than an id: a full path (`C:\Program Files\PowerShell\7\pwsh.exe`)
+/// or a name on PATH (`pwsh`, `pwsh.exe`). A program inalterm knows keeps that shell's id, so its folder hook still
+/// applies; any other runs as it is.
+#[cfg(windows)]
+fn shell_from_program(setting: &str, found: &[ShellProfile]) -> Option<ShellProfile> {
+    let text = setting.trim().trim_matches(|c| c == '"' || c == '\'');
+    if text.is_empty() || text.starts_with("wsl:") {
+        return None;
+    }
+    let given = PathBuf::from(text);
+    let program = if given.components().count() > 1 || given.is_absolute() {
+        Some(given).filter(|p| p.is_file())
+    } else {
+        let name = if given.extension().is_some() { text.to_string() } else { format!("{text}.exe") };
+        on_path(&name)
+    }?;
+    let same = |a: &std::path::Path, b: &std::path::Path| a.to_string_lossy().eq_ignore_ascii_case(&b.to_string_lossy());
+    if let Some(known) = found.iter().find(|s| same(&s.program, &program)) {
+        return Some(known.clone());
+    }
+    let stem = program.file_stem()?.to_string_lossy().to_ascii_lowercase();
+    let lower = program.to_string_lossy().to_ascii_lowercase();
+    Some(match stem.as_str() {
+        "pwsh" => ShellProfile::new("pwsh", "PowerShell", program, &["-NoLogo"], "powershell"),
+        "powershell" => ShellProfile::new("powershell", "Windows PowerShell", program, &["-NoLogo"], "powershell"),
+        "cmd" => ShellProfile::new("cmd", "Command Prompt", program, &[], "cmd"),
+        "bash" if lower.contains(r"\git\") => ShellProfile::new("git-bash", "Git Bash", program, &["--login", "-i"], "git"),
+        "nu" => ShellProfile::new("nu", "Nushell", program, &[], "shell"),
+        "wsl" => ShellProfile::new("wsl", "WSL", program, &[], "linux"),
+        _ => {
+            let name = program.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+            ShellProfile::new(text, &name, program, &[], "shell")
+        }
+    })
 }
 
 /// The shell for an id from the settings, else the best one found.
@@ -500,6 +557,17 @@ mod tests {
     fn finds_at_least_one_shell() {
         let all = detect_shells();
         assert!(!all.is_empty());
-        assert!(all.iter().all(|s| s.program.is_file()));
+        assert!(all.iter().all(|s| std::fs::symlink_metadata(&s.program).is_ok()));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn default_shell_may_name_a_program() {
+        let cmd = std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());
+        for setting in [cmd.as_str(), "cmd", "cmd.exe", "'cmd.exe'"] {
+            assert_eq!(pick_shell(setting).map(|s| s.id).as_deref(), Some("cmd"), "{setting}");
+        }
+        let all = detect(false);
+        assert_eq!(pick_shell("no-such-shell").map(|s| s.id), all.first().map(|s| s.id.clone()));
     }
 }
