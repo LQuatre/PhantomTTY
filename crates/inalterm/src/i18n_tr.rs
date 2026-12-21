@@ -40,6 +40,8 @@ pub static TR: &[(&str, &str)] = &[
     ("Maximize pane", "Bölmeyi büyüt"),
     ("Move tab left", "Sekmeyi sola taşı"),
     ("Move tab right", "Sekmeyi sağa taşı"),
+    ("Move tab to new window", "Sekmeyi yeni pencereye taşı"),
+    ("Move tab to other window", "Sekmeyi diğer pencereye taşı"),
     ("NEW TAB", "YENİ SEKME"),
     ("New tab with…", "Şununla yeni sekme…"),
     ("New tab: {shell}", "Yeni sekme: {shell}"),

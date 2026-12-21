@@ -619,6 +619,40 @@ impl PaneGroup {
         self.remove_pane(pane, now, animate, window, cx);
     }
 
+    /// Total number of live tabs across all panes.
+    pub fn total_tabs(&self) -> usize {
+        self.items().count()
+    }
+
+    /// Removes one tab and returns its item without dropping it (for moving a tab to another window).
+    pub fn detach_tab(&mut self, pane: PaneId, item: ItemId, window: &mut Window, cx: &mut Context<Self>) -> Option<Box<dyn PaneItem>> {
+        let now = self.now();
+        let animate = Theme::get(cx).animate();
+        let pos = self.pane(pane)?.pos(item)?;
+        let multi = self.pane(pane)?.live_count() > 1;
+        let detached = self.pane_mut(pane)?.tabs[pos].item.take()?;
+        if multi {
+            let p = self.pane_mut(pane).unwrap();
+            fold_tab(p, pos, now, animate);
+            if pane == self.active {
+                self.focus_active(window, cx);
+            }
+            self.changed(cx);
+            cx.emit(PaneGroupEvent::LayoutChanged);
+            return Some(detached);
+        }
+        if self.tree.leaves().len() <= 1 {
+            let p = self.pane_mut(pane).unwrap();
+            p.tabs.remove(pos);
+            p.active = None;
+            cx.emit(PaneGroupEvent::Empty);
+            cx.notify();
+            return Some(detached);
+        }
+        self.remove_pane(pane, now, animate, window, cx);
+        Some(detached)
+    }
+
     /// Closes a whole pane. Without `force`, stops at the first item that would rather not close
     /// (`CloseRequested`).
     pub fn close_pane(&mut self, pane: PaneId, force: bool, window: &mut Window, cx: &mut Context<Self>) {

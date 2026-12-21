@@ -166,6 +166,8 @@ impl IconProvider for ZedIcons {
 pub enum Start {
     /// A terminal in this folder (rustyfiles' "open in inalterm", a second window).
     Folder(Option<PathBuf>),
+    /// A tab detached from another inalterm window.
+    Item(Box<dyn PaneItem>),
     /// The saved layout, else a terminal in the home folder.
     Restore,
     /// A window a restart handed over: its place and its layout (terminals take their sessions over).
@@ -175,18 +177,23 @@ pub enum Start {
 impl Workspace {
     pub fn new(start: Start, state: State, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let home = home();
-        let (cwd, layout) = match start {
-            Start::Folder(cwd) => (cwd.filter(|p| p.is_dir()), None),
-            Start::Restore => (None, state.layout.clone()),
-            Start::Layout { layout, .. } => (None, Some(layout)),
+        let (cwd, layout, detached_item) = match start {
+            Start::Folder(cwd) => (cwd.filter(|p| p.is_dir()), None, None),
+            Start::Item(item) => (None, None, Some(item)),
+            Start::Restore => (None, state.layout.clone(), None),
+            Start::Layout { layout, .. } => (None, Some(layout), None),
         };
+        let detached_view = detached_item.as_ref().map(|i| i.view());
 
-        // the panes: the saved layout when there is one, else one terminal
+        // the panes: a detached tab, else the saved layout when there is one, else one terminal
         let made: Rc<std::cell::RefCell<Vec<Made>>> = Rc::default();
         let panes = {
             let made = made.clone();
             let first_cwd = cwd.clone().unwrap_or_else(|| home.clone());
             cx.new(|cx| {
+                if let Some(item) = detached_item {
+                    return PaneGroup::new(item, window, cx);
+                }
                 let restored = layout.as_ref().and_then(|l| {
                     PaneGroup::from_layout(l, |key, window, cx| make_saved(key, &made, window, cx), window, cx)
                 });
@@ -199,6 +206,12 @@ impl Workspace {
         };
         let root = cwd.unwrap_or_else(|| {
             // the tree starts where the active terminal is
+            if let Some(v) = detached_view.clone()
+                && let Ok(host) = v.downcast::<TermHost>()
+                && let Some(dir) = host.read(cx).term.read(cx).cwd()
+            {
+                return dir;
+            }
             panes.read(cx).active_item().and_then(|i| {
                 made.borrow().iter().find_map(|m| match m {
                     Made::Term(h, t) if h.entity_id() == i.view().entity_id() => t.read(cx).cwd(),
@@ -286,6 +299,9 @@ impl Workspace {
         for m in made.borrow_mut().drain(..) {
             this.adopt(m, window, cx);
         }
+        if let Some(view) = detached_view {
+            this.adopt_view(view, window, cx);
+        }
         crate::handoff::register(window.window_handle(), cx.weak_entity(), cx);
         this.sync_active(window, cx);
         this.sync_icon_theme(cx);
@@ -298,6 +314,66 @@ impl Workspace {
     /// looking at a surface without clicking to it.
     ///
     /// `INALTERM_TYPE=<text>` types the text (`\r` for Enter) into the first terminal: for measuring a flood of output.
+    /// Adopts an existing view transferred from another inalterm window.
+    fn adopt_view(&mut self, view: AnyView, window: &mut Window, cx: &mut Context<Self>) {
+        if let Ok(host) = view.clone().downcast::<TermHost>() {
+            let id = host.entity_id();
+            if !self.terms.iter().any(|t| t.host.entity_id() == id) {
+                let term = host.read(cx).term.clone();
+                self.adopt(Made::Term(host, term), window, cx);
+            }
+        } else if let Ok(page) = view.clone().downcast::<SettingsPage>() {
+            self.adopt(Made::Settings(page), window, cx);
+        } else if let Ok(page) = view.downcast::<ExtensionsPage>() {
+            self.adopt(Made::Extensions(page), window, cx);
+        }
+    }
+
+    /// Receives a tab transferred from another window and activates it here.
+    pub fn receive_tab(&mut self, item: Box<dyn PaneItem>, window: &mut Window, cx: &mut Context<Self>) {
+        let view = item.view();
+        self.panes.update(cx, |p, cx| p.add_tab(item, window, cx));
+        self.adopt_view(view, window, cx);
+        self.sync_active(window, cx);
+        cx.notify();
+    }
+
+    /// Detaches a tab into a brand-new window (no-op when it is the only tab in this window).
+    fn move_tab_to_new_window(&mut self, pane: PaneId, item: ItemId, window: &mut Window, cx: &mut Context<Self>) {
+        if self.panes.read(cx).total_tabs() <= 1 {
+            return;
+        }
+        if let Some(boxed) = self.panes.update(cx, |p, cx| p.detach_tab(pane, item, window, cx)) {
+            crate::open_main_window(Start::Item(boxed), cx);
+        }
+    }
+
+    /// Moves a tab to another open inalterm window (falls back to a new window if none is open).
+    fn move_tab_to_other_window(&mut self, pane: PaneId, item: ItemId, window: &mut Window, cx: &mut Context<Self>) {
+        let my_handle = window.window_handle();
+        let target = cx.try_global::<crate::handoff::Workspaces>().and_then(|reg| {
+            reg.0
+                .iter()
+                .find(|(h, ws)| *h != my_handle && ws.upgrade().is_some())
+                .map(|(h, ws)| (*h, ws.clone()))
+        });
+        if let Some((target_handle, target_ws)) = target {
+            if let Some(boxed) = self.panes.update(cx, |p, cx| p.detach_tab(pane, item, window, cx)) {
+                // Defer on App so the transfer completes even if this window closes when its last tab leaves.
+                App::defer(cx, move |cx| {
+                    let _ = target_handle.update(cx, |_, win, cx| {
+                        if let Some(ws) = target_ws.upgrade() {
+                            ws.update(cx, |ws, cx| ws.receive_tab(boxed, win, cx));
+                        }
+                        win.activate_window();
+                    });
+                });
+            }
+        } else {
+            self.move_tab_to_new_window(pane, item, window, cx);
+        }
+    }
+
     fn dev_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Ok(text) = std::env::var("INALTERM_TYPE")
             && let Some(t) = self.active_terminal(cx)
@@ -1244,6 +1320,20 @@ impl Workspace {
                         if let Some(t) = wt.upgrade() {
                             t.update(cx, |t, cx| t.restart(cx));
                         }
+                    }));
+                }
+                let total_tabs = self.panes.read(cx).total_tabs();
+                let my_handle = window.window_handle();
+                let has_other_window = cx
+                    .try_global::<crate::handoff::Workspaces>()
+                    .is_some_and(|reg| reg.0.iter().any(|(h, ws)| *h != my_handle && ws.upgrade().is_some()));
+                list.push(Entry::Sep);
+                list.push(item("ctx-tab-move-new", t!("Move tab to new window"), IconName::AppWindow, keys::hint_for("move_tab_new_window", cx), total_tabs > 1, false, move |ws, window, cx| {
+                    ws.move_tab_to_new_window(pane, tab_item, window, cx);
+                }));
+                if has_other_window {
+                    list.push(item("ctx-tab-move-other", t!("Move tab to other window"), IconName::AppWindow, keys::hint_for("move_tab_other_window", cx), true, false, move |ws, window, cx| {
+                        ws.move_tab_to_other_window(pane, tab_item, window, cx);
                     }));
                 }
                 list.push(Entry::Sep);
@@ -2229,6 +2319,8 @@ fn command_rows(cx: &App) -> Vec<Row> {
         Row::new(t!("Previous tab"), IconName::ChevronLeft, a(Box::new(keys::PrevTab))).maybe_keys(hk("prev_tab")),
         Row::new(t!("Move tab left"), IconName::ChevronsLeft, a(Box::new(keys::MoveTabLeft))).maybe_keys(hk("move_tab_left")),
         Row::new(t!("Move tab right"), IconName::ChevronsRight, a(Box::new(keys::MoveTabRight))).maybe_keys(hk("move_tab_right")),
+        Row::new(t!("Move tab to new window"), IconName::AppWindow, a(Box::new(keys::MoveTabToNewWindow))).maybe_keys(hk("move_tab_new_window")).keywords("move tab detach pop out window"),
+        Row::new(t!("Move tab to other window"), IconName::AppWindow, a(Box::new(keys::MoveTabToOtherWindow))).maybe_keys(hk("move_tab_other_window")).keywords("move tab transfer send other window"),
         Row::new(t!("Maximize pane"), IconName::Maximize2, a(Box::new(keys::ToggleZoom))).maybe_keys(hk("toggle_zoom")).keywords("zoom maximize restore"),
         Row::new(t!("Even out panes"), IconName::Columns2, a(Box::new(keys::Equalize))).maybe_keys(hk("equalize")).keywords("equalize balance sizes"),
         Row::new(t!("Toggle file tree"), names::SIDEBAR, a(Box::new(keys::ToggleSidebar))).maybe_keys(hk("toggle_sidebar")).keywords("sidebar explorer"),
@@ -2375,6 +2467,18 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::Tab9, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(8, window, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabLeft, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(-1, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabRight, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(1, cx))))
+            .on_action(cx.listener(|this, _: &keys::MoveTabToNewWindow, window, cx| {
+                let pane = this.panes.read(cx).active_pane();
+                if let Some(item) = this.panes.read(cx).active_item_id() {
+                    this.move_tab_to_new_window(pane, item, window, cx);
+                }
+            }))
+            .on_action(cx.listener(|this, _: &keys::MoveTabToOtherWindow, window, cx| {
+                let pane = this.panes.read(cx).active_pane();
+                if let Some(item) = this.panes.read(cx).active_item_id() {
+                    this.move_tab_to_other_window(pane, item, window, cx);
+                }
+            }))
             .on_action(cx.listener(|this, _: &keys::ToggleZoom, _, cx| this.panes.update(cx, |p, cx| p.toggle_zoom(cx))))
             .on_action(cx.listener(|this, _: &keys::Equalize, _, cx| this.panes.update(cx, |p, cx| p.equalize(cx))))
             .on_action(cx.listener(|this, _: &keys::ToggleSidebar, window, cx| this.toggle_sidebar(window, cx)))
