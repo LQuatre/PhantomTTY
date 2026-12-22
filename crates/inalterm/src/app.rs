@@ -2164,13 +2164,13 @@ fn make_terminal(opts: SpawnOptions, window: &mut Window, cx: &mut App) -> (Box<
 
 fn make_settings(window: &mut Window, cx: &mut App) -> (Box<dyn PaneItem>, Made) {
     let view = cx.new(|cx| SettingsPage::new(window, cx));
-    let item = PageItem { view: view.clone(), title: t!("Settings").into(), icon: names::SETTINGS.path(), key: "settings" };
+    let item = PageItem { view: view.clone(), title: "Settings", icon: names::SETTINGS.path(), key: "settings" };
     (Box::new(item), Made::Settings(view))
 }
 
 fn make_extensions(window: &mut Window, cx: &mut App) -> (Box<dyn PaneItem>, Made) {
     let view = cx.new(|cx| ExtensionsPage::new(window, cx));
-    let item = PageItem { view: view.clone(), title: t!("Extensions").into(), icon: names::EXTENSIONS.path(), key: "extensions" };
+    let item = PageItem { view: view.clone(), title: "Extensions", icon: names::EXTENSIONS.path(), key: "extensions" };
     (Box::new(item), Made::Extensions(view))
 }
 

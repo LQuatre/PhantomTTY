@@ -69,6 +69,10 @@ pub struct SettingsPage {
     dragging: Option<Drag>,
     /// The page's width last frame (the nav rail hides and rows stack when it is narrow).
     width: Rc<Cell<f32>>,
+    /// Top Y coordinate of the scroll container measured during layout.
+    scroll_top: Rc<Cell<f32>>,
+    /// Top Y coordinate of each settings section (Look, Terminal, Notifications, Shortcuts, File tree, Language).
+    section_tops: [Rc<Cell<Option<f32>>>; 6],
     /// The theme under the pointer, shown on the window (after a short rest) until the pointer leaves it.
     hovered: Option<SharedString>,
     preview_task: Option<Task<()>>,
@@ -174,6 +178,8 @@ impl SettingsPage {
             tracks: HashMap::new(),
             dragging: None,
             width: Rc::new(Cell::new(1000.)),
+            scroll_top: Rc::new(Cell::new(0.)),
+            section_tops: std::array::from_fn(|_| Rc::new(Cell::new(None))),
             hovered: None,
             preview_task: None,
             editor: None,
@@ -211,11 +217,19 @@ impl SettingsPage {
 
     /// Scrolls to section `ix`, gliding there when things may move.
     fn go_to(&mut self, ix: usize, cx: &mut Context<Self>) {
-        let Some(item) = self.scroll.bounds_for_item(ix) else { return };
-        let container = self.scroll.bounds();
         let off = f32::from(self.scroll.offset().y);
         let max = f32::from(self.scroll.max_offset().y);
-        let target = (off - f32::from(item.top() - container.top())).clamp(-max, 0.);
+        let target = if ix == 0 {
+            0.0
+        } else if let Some(sec_y) = self.section_tops.get(ix).and_then(|c| c.get()) {
+            let container_top = self.scroll_top.get();
+            (off - (sec_y - container_top)).clamp(-max, 0.)
+        } else if let Some(item) = self.scroll.bounds_for_item(ix) {
+            let container = self.scroll.bounds();
+            (off - f32::from(item.top() - container.top())).clamp(-max, 0.)
+        } else {
+            return;
+        };
         if Theme::get(cx).animate() {
             let now = self.clock.now();
             let mut m = Motion::at(springs::SMOOTH, off);
@@ -236,8 +250,11 @@ impl SettingsPage {
         if max > 1. && f32::from(self.scroll.offset().y) <= -max + 2. {
             return count - 1;
         }
-        let top = self.scroll.bounds().top() + px(80.);
-        (0..count).rev().find(|&i| self.scroll.bounds_for_item(i).is_some_and(|b| b.top() <= top)).unwrap_or(0)
+        let threshold = self.scroll_top.get() + 80.;
+        (0..count)
+            .rev()
+            .find(|&i| self.section_tops.get(i).and_then(|c| c.get()).is_some_and(|y| y <= threshold))
+            .unwrap_or(0)
     }
 
     // ---- sliders ---------------------------------------------------------------------------------------------------
@@ -1686,13 +1703,27 @@ impl Render for SettingsPage {
 
         let titles = [t!("Look"), t!("Terminal"), t!("Notifications"), t!("Shortcuts"), t!("File tree"), t!("Language")];
         let section = |ix: usize, top: Vec<AnyElement>, rows: Vec<AnyElement>| {
+            let sec_slot = self.section_tops[ix].clone();
             div()
                 .id(("section", ix))
+                .relative()
                 .w_full()
                 .flex()
                 .justify_center()
                 .px(px(if stack { 20. } else { 40. }))
                 .pt(px(if ix == 0 { 34. } else { 56. }))
+                .child(
+                    canvas(
+                        move |b, _, _| {
+                            sec_slot.set(Some(f32::from(b.origin.y)));
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size(px(1.)),
+                )
                 .child(
                     div()
                         .w_full()
@@ -1774,6 +1805,7 @@ impl Render for SettingsPage {
         }
 
         let width_slot = self.width.clone();
+        let top_slot = self.scroll_top.clone();
         div()
             .id("settings-page")
             .track_focus(&self.focus_handle)
@@ -1785,6 +1817,7 @@ impl Render for SettingsPage {
             .child(
                 canvas(
                     move |b, window, _| {
+                        top_slot.set(f32::from(b.origin.y));
                         // a new width redraws at once, so the layout that depends on it follows the resize
                         let w = f32::from(b.size.width);
                         if (width_slot.get() - w).abs() > 0.5 {
