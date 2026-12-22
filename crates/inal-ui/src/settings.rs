@@ -79,6 +79,8 @@ pub struct Settings {
     pub font_ligatures: bool,
     /// Inner horizontal padding around the terminal grid in pixels (4..=36; default 12).
     pub padding: u16,
+    /// Starting folder for new tabs: "active" (current tab's folder) or "home" (user home folder).
+    pub new_tab_dir: String,
 }
 
 /// The terminal's default font. Cascadia Mono ships with Windows Terminal; a Mac has none of the Windows fonts, and a
@@ -123,6 +125,7 @@ impl Default for Settings {
             confirm_close_busy: true,
             font_ligatures: false,
             padding: 12,
+            new_tab_dir: "active".into(),
         }
     }
 }
@@ -167,6 +170,9 @@ impl Settings {
             self.notification_sound = d.notification_sound;
         }
         self.padding = self.padding.clamp(4, 36);
+        if !matches!(self.new_tab_dir.as_str(), "active" | "home") {
+            self.new_tab_dir = d.new_tab_dir;
+        }
         self
     }
 
