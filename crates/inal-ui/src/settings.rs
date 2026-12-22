@@ -97,6 +97,10 @@ pub struct Settings {
     pub padding: u16,
     /// Starting folder for new tabs: "active" (current tab's folder) or "home" (user home folder).
     pub new_tab_dir: String,
+    /// The drop-down window: a system-wide shortcut shows and hides a terminal over the top half of the screen (Windows).
+    pub quake: bool,
+    /// Its shortcut, spelled as in `keybindings`; "`" is the key left of 1 on every layout.
+    pub quake_key: String,
     /// User-defined shell profiles (`[[shells]]` in `settings.toml`).
     pub shells: Vec<CustomShell>,
 }
@@ -144,6 +148,8 @@ impl Default for Settings {
             font_ligatures: false,
             padding: 12,
             new_tab_dir: "active".into(),
+            quake: false,
+            quake_key: "win-`".into(),
             shells: Vec::new(),
         }
     }

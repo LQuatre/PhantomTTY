@@ -129,6 +129,8 @@ pub struct Workspace {
     logo_turn: Motion,
     icon_theme: Option<Arc<IconTheme>>,
     state: State,
+    /// The drop-down window (quake.rs): only tabs and terminals, and nothing of it goes into state.toml.
+    quake: bool,
     clock: Clock,
     sidebar: Motion,
     resizing_sidebar: bool,
@@ -170,15 +172,20 @@ pub enum Start {
     Restore,
     /// A window a restart handed over: its place and its layout (terminals take their sessions over).
     Layout { layout: inal_panes::SerializedLayout, window: Option<state::SavedWindow> },
+    /// The drop-down window: a terminal in the home folder, or what a restart handed over.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    Quake(Option<inal_panes::SerializedLayout>),
 }
 
 impl Workspace {
     pub fn new(start: Start, state: State, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let home = home();
+        let quake = matches!(start, Start::Quake(_));
         let (cwd, layout) = match start {
             Start::Folder(cwd) => (cwd.filter(|p| p.is_dir()), None),
             Start::Restore => (None, state.layout.clone()),
             Start::Layout { layout, .. } => (None, Some(layout)),
+            Start::Quake(layout) => (None, layout),
         };
 
         // the panes: the saved layout when there is one, else one terminal
@@ -247,7 +254,7 @@ impl Workspace {
 
         // the tree starts closed unless Settings says otherwise; its width is remembered
         let mut state = state;
-        state.sidebar_open = Settings::get(cx).show_file_tree;
+        state.sidebar_open = Settings::get(cx).show_file_tree && !quake;
         let open = if state.sidebar_open { state.sidebar_width } else { 0. };
         let mut this = Self {
             panes,
@@ -269,6 +276,7 @@ impl Workspace {
             logo_turn: Motion::at(springs::BOUNCY, if state.sidebar_open { 1. } else { 0. }),
             icon_theme: None,
             state,
+            quake,
             clock: Clock::new(),
             sidebar: Motion::at(springs::LIVELY, open),
             resizing_sidebar: false,
@@ -810,14 +818,14 @@ impl Workspace {
         if !self.state.sidebar_open && self.tree.read(cx).focus_handle(cx).contains_focused(window, cx) {
             self.focus_terminal(window, cx);
         }
-        self.state.save();
+        self.store();
         cx.notify();
     }
 
     fn focus_tree(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.state.sidebar_open {
             self.state.sidebar_open = true;
-            self.state.save();
+            self.store();
         }
         let handle = self.tree.read(cx).focus_handle(cx);
         handle.focus(window, cx);
@@ -845,7 +853,7 @@ impl Workspace {
             cx.background_executor().timer(Duration::from_millis(900)).await;
             let _ = this.update(cx, |this, cx| {
                 this.state.layout = Some(this.panes.read(cx).serialize(cx));
-                this.state.save();
+                this.store();
             });
         }));
     }
@@ -857,7 +865,18 @@ impl Workspace {
             t.read(cx).detach(crate::handoff::KEEP_SECS);
         }
         self.save_state(window, cx);
-        crate::handoff::HandoffWindow { window: self.state.window, layout: self.panes.read(cx).serialize(cx) }
+        crate::handoff::HandoffWindow {
+            window: self.state.window,
+            layout: self.panes.read(cx).serialize(cx),
+            quake: self.quake,
+        }
+    }
+
+    /// Writes state.toml. The drop-down window has nothing in it: the next start brings back the last ordinary window.
+    fn store(&self) {
+        if !self.quake {
+            self.state.save();
+        }
     }
 
     fn save_state(&mut self, window: &Window, cx: &App) {
@@ -877,7 +896,7 @@ impl Workspace {
         let layout = self.panes.read(cx).serialize(cx);
         self.state.layout = Some(layout);
         self.save_task = None;
-        self.state.save();
+        self.store();
     }
 
     // ---- palette and menu ------------------------------------------------------------------------------------------
@@ -1902,7 +1921,7 @@ impl Workspace {
                         let t = target.clone();
                         if !this.state.sidebar_open {
                             this.state.sidebar_open = true;
-                            this.state.save();
+                            this.store();
                         }
                         this.tree.update(cx, |tree, cx| tree.set_root(t, cx));
                         cx.notify();
@@ -2315,8 +2334,8 @@ impl Render for Workspace {
         }
         let sidebar_fade = (sidebar_w / self.state.sidebar_width.max(1.)).clamp(0., 1.);
 
-        let title_bar = self.render_title_bar(now, window, cx);
-        let status_bar = self.render_status_bar(cx);
+        let title_bar = (!self.quake).then(|| self.render_title_bar(now, window, cx));
+        let status_bar = (!self.quake).then(|| self.render_status_bar(cx));
         let menu = self.render_menu(now, window, cx);
         let ctx_menu = self.render_ctx_menu(now, window, cx);
         let toasts = self.render_toasts(cx);
@@ -2429,7 +2448,7 @@ impl Render for Workspace {
                 if this.resizing_sidebar {
                     if e.pressed_button != Some(MouseButton::Left) {
                         this.resizing_sidebar = false;
-                        this.state.save();
+                        this.store();
                     } else {
                         this.state.sidebar_width = f32::from(e.position.x).clamp(SIDEBAR_MIN, SIDEBAR_MAX);
                     }
@@ -2441,12 +2460,12 @@ impl Render for Workspace {
                 cx.listener(|this, _, _, cx| {
                     if this.resizing_sidebar {
                         this.resizing_sidebar = false;
-                        this.state.save();
+                        this.store();
                         cx.notify();
                     }
                 }),
             )
-            .child(title_bar)
+            .when_some(title_bar, |d, b| d.child(b))
             .child(
                 div()
                     .flex()
@@ -2493,7 +2512,7 @@ impl Render for Workspace {
                                     // a double-click puts the width back
                                     if e.click_count() == 2 {
                                         this.state.sidebar_width = state::DEFAULT_SIDEBAR;
-                                        this.state.save();
+                                        this.store();
                                         cx.notify();
                                     }
                                 })),
@@ -2501,7 +2520,7 @@ impl Render for Workspace {
                     })
                     .child(div().flex_1().min_w_0().h_full().child(self.panes.clone())),
             )
-            .child(status_bar)
+            .when_some(status_bar, |d, b| d.child(b))
             .when_some(toasts, |d, t| d.child(t))
             .when_some(menu, |d, m| d.child(m))
             .when_some(ctx_menu, |d, m| d.child(m))
