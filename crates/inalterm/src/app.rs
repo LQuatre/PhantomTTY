@@ -360,13 +360,16 @@ impl Workspace {
     }
 
     fn new_terminal(&mut self, shell: Option<ShellProfile>, cwd: Option<PathBuf>, inherit_cwd: bool, window: &mut Window, cx: &mut Context<Self>) -> Box<dyn PaneItem> {
-        let resolved_shell = shell.clone().or_else(|| inal_term::pick_shell(&Settings::get(cx).default_shell));
+        let default_id = Settings::get(cx).default_shell.clone();
+        let shell = shell.or_else(|| shells::find(&default_id, cx));
+        let resolved_shell = shell.clone().or_else(|| inal_term::pick_shell(&default_id));
         let target_is_wsl = resolved_shell.as_ref().is_some_and(|s| s.id == "wsl" || s.id.starts_with("wsl:"));
         let target_wsl_distro = resolved_shell
             .as_ref()
             .and_then(|s| s.id.strip_prefix("wsl:"))
             .map(|d| d.to_ascii_lowercase());
-        let cwd = cwd.or_else(|| {
+        let profile_cwd = resolved_shell.as_ref().and_then(|s| s.cwd.clone()).filter(|p| p.is_dir());
+        let cwd = cwd.or(profile_cwd).or_else(|| {
             if !inherit_cwd {
                 return None;
             }
@@ -404,7 +407,7 @@ impl Workspace {
     }
 
     fn open_shell(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let shell = shells::list(cx).iter().find(|s| s.id == id).cloned().or_else(|| inal_term::pick_shell(id));
+        let shell = shells::find(id, cx).or_else(|| inal_term::pick_shell(id));
         self.open_terminal(shell, None, window, cx);
     }
 
@@ -2182,7 +2185,7 @@ fn make_extensions(window: &mut Window, cx: &mut App) -> (Box<dyn PaneItem>, Mad
 fn make_saved(key: &str, made: &Rc<std::cell::RefCell<Vec<Made>>>, window: &mut Window, cx: &mut App) -> Option<Box<dyn PaneItem>> {
     let (item, m) = match parse_key(key)? {
         Saved::Terminal { shell, cwd, session, name } => {
-            let shell = (!shell.is_empty()).then(|| inal_term::pick_shell(&shell)).flatten();
+            let shell = (!shell.is_empty()).then(|| shells::find(&shell, cx).or_else(|| inal_term::pick_shell(&shell))).flatten();
             make_terminal(SpawnOptions { shell, cwd: cwd.filter(|c| c.is_dir()), attach: session, name, ..Default::default() }, window, cx)
         }
         Saved::Settings => make_settings(window, cx),
