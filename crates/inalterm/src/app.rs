@@ -3286,14 +3286,19 @@ pub fn local_bounds_for_global(global_origin: Point<Pixels>, sz: Size<Pixels>, c
 
 /// The window's outer bounds in global desktop coordinates (for cross-window tab drop hit-testing).
 fn global_window_bounds(window: &Window, cx: &App) -> Bounds<Pixels> {
-    let mut b = window.bounds();
     #[cfg(target_os = "macos")]
-    if let Some(display) = window.display(cx) {
-        b.origin += display.bounds().origin;
+    {
+        let mut b = window.bounds();
+        if let Some(display) = window.display(cx) {
+            b.origin += display.bounds().origin;
+        }
+        b
     }
     #[cfg(not(target_os = "macos"))]
-    let _ = cx;
-    b
+    {
+        let _ = cx;
+        window.bounds()
+    }
 }
 
 /// The window's HWND (0 elsewhere or without one).
