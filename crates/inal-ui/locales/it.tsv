@@ -252,3 +252,10 @@ just now	ora
 {n} h ago	{n} h fa
 {n} days ago	{n} giorni fa
 text	testo
+Font ligatures	Legature caratteri
+Render coding arrows and operators like =>, !=, ->	Mostra frecce e operatori di codice (=>, !=, ->)
+Terminal padding	Spaziatura terminale
+Inner breathing room around the terminal grid	Spazio interno attorno al terminale
+Compact	Compatto
+Comfort	Comodo
+Wide	Ampio

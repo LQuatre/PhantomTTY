@@ -252,3 +252,10 @@ just now	przed chwilą
 {n} h ago	{n} godz. temu
 {n} days ago	{n} dni temu
 text	tekst
+Font ligatures	Ligatury czcionki
+Render coding arrows and operators like =>, !=, ->	Wyświetla strzałki i operatory kodu (=>, !=, ->)
+Terminal padding	Margines terminala
+Inner breathing room around the terminal grid	Wewnętrzny odstęp wokół terminala
+Compact	Zwarte
+Comfort	Wygodne
+Wide	Szerokie

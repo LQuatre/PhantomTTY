@@ -1290,6 +1290,7 @@ fn width_key(key: &'static str) -> &'static str {
         "sound" => "sound-w",
         "language" => "language-w",
         "font-weight" => "font-weight-w",
+        "padding" => "padding-w",
         _ => "other-w",
     }
 }
@@ -1464,6 +1465,19 @@ impl Render for SettingsPage {
             |s, v| s.animations = v.into(),
             cx,
         );
+        let pad_key = match s.padding {
+            ..=8 => "6",
+            9..=15 => "12",
+            16..=21 => "18",
+            _ => "24",
+        };
+        let padding = self.segmented(
+            "padding",
+            &[("6", t!("Compact")), ("12", t!("Normal")), ("18", t!("Comfort")), ("24", t!("Wide"))],
+            pad_key,
+            |s, v| s.padding = v.parse().unwrap_or(12),
+            cx,
+        );
 
         // ---- terminal ----
         let mut font_chips = Vec::new();
@@ -1507,6 +1521,7 @@ impl Render for SettingsPage {
             cx,
         );
         let blink = self.switch("blink", s.cursor_blink, |s| s.cursor_blink = !s.cursor_blink, cx);
+        let ligatures = self.switch("ligatures", s.font_ligatures, |s| s.font_ligatures = !s.font_ligatures, cx);
         let copy_on_select = self.switch("copy-on-select", s.copy_on_select, |s| s.copy_on_select = !s.copy_on_select, cx);
         let right_click_menu = self.switch("right-click-menu", s.right_click_menu, |s| s.right_click_menu = !s.right_click_menu, cx);
         let confirm_close_busy = self.switch("confirm-close-busy", s.confirm_close_busy, |s| s.confirm_close_busy = !s.confirm_close_busy, cx);
@@ -1612,6 +1627,7 @@ impl Render for SettingsPage {
             r(self, t!("Terminal opacity"), Some(t!("How much the terminal covers the backdrop")), opacity),
             r(self, t!("Accent"), Some(t!("Cursor, selection and highlights, over any theme")), accent),
             r(self, t!("Icon theme"), Some(t!("File tree icons")), icon_chips),
+            r(self, t!("Terminal padding"), Some(t!("Inner breathing room around the terminal grid")), padding),
             r(self, t!("Animations"), None, animations),
         ];
         let mut terminal_rows = vec![
@@ -1619,6 +1635,7 @@ impl Render for SettingsPage {
             r(self, t!("Font size"), Some(t!("Ctrl+= and Ctrl+- change one terminal")), font_size),
             r(self, t!("Line height"), None, line_height),
             r(self, t!("Font weight"), Some(t!("Bold text is heavier by as much")), font_weight),
+            r(self, t!("Font ligatures"), Some(t!("Render coding arrows and operators like =>, !=, ->")), ligatures),
             r(self, t!("Cursor"), None, cursor),
             r(self, t!("Blinking cursor"), None, blink),
             r(self, t!("Copy on select"), None, copy_on_select),

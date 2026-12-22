@@ -252,3 +252,10 @@ just now	vừa xong
 {n} h ago	{n} giờ trước
 {n} days ago	{n} ngày trước
 text	văn bản
+Font ligatures	Chữ ghép lập trình
+Render coding arrows and operators like =>, !=, ->	Hiển thị mũi tên và toán tử lập trình (=>, !=, ->)
+Terminal padding	Lề trong terminal
+Inner breathing room around the terminal grid	Khoảng trống bên trong quanh terminal
+Compact	Gọn
+Comfort	Thoải mái
+Wide	Rộng
