@@ -2278,12 +2278,101 @@ impl TerminalView {
             }
             line += 1;
         }
+        // Programs that wrap their own text (Claude Code, Codex) break a long path or URL with a real line break and
+        // go on after an indent. A row whose text reaches its last few columns, not wrapped by the terminal, may go on
+        // after the next row's leading spaces: those rows are joined too. A link across such a break is taken when it
+        // is a path that exists, or a URL whose row is filled to the very last column (prose that merely ends near the
+        // edge is not glued to a URL).
+        const SLACK: usize = 3;
+        let (mut xchars, mut xcells) = (chars.clone(), cells.clone());
+        // (position in the joined text, the row before it filled to the last column)
+        let mut joins: Vec<(usize, bool)> = Vec::new();
+        let row_of = |l: Line| -> Vec<(char, GridPoint)> {
+            (0..cols)
+                .map(|c| GridPoint::new(l, Column(c)))
+                .filter(|p| !grid[*p].flags.intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER))
+                .map(|p| (if grid[p].c == '\0' { ' ' } else { grid[p].c }, p))
+                .collect()
+        };
+        // how far a row's text reaches: None when it is wrapped by the terminal or empty, else the columns left after it
+        let reach = |l: Line| -> Option<usize> {
+            if grid[GridPoint::new(l, Column(cols - 1))].flags.contains(Flags::WRAPLINE) {
+                return None;
+            }
+            let last = (0..cols).rev().find(|c| !matches!(grid[GridPoint::new(l, Column(*c))].c, ' ' | '\0'))?;
+            let left = cols - 1 - last;
+            (left <= SLACK).then_some(left)
+        };
+        let trim_end = |xchars: &mut Vec<char>, xcells: &mut Vec<GridPoint>| {
+            while xchars.last() == Some(&' ') {
+                xchars.pop();
+                xcells.pop();
+            }
+        };
+        // below: the rows after the logical line, from their first character
+        let mut below = line;
+        for _ in 0..2 {
+            if below >= grid.bottommost_line() {
+                break;
+            }
+            let Some(left) = reach(below) else { break };
+            let next = row_of(below + 1);
+            let Some(start) = next.iter().position(|(ch, _)| *ch != ' ') else { break };
+            trim_end(&mut xchars, &mut xcells);
+            joins.push((xchars.len(), left == 0));
+            xchars.extend(next[start..].iter().map(|(ch, _)| *ch));
+            xcells.extend(next[start..].iter().map(|(_, p)| *p));
+            below += 1;
+        }
+        // above: the rows before it, when this one starts after an indent (left out of the join)
+        let mut above = first;
+        for _ in 0..2 {
+            if above <= grid.topmost_line() {
+                break;
+            }
+            let Some(left) = reach(above - 1) else { break };
+            let indent = xchars.iter().zip(&xcells).take_while(|(ch, p)| p.line == above && **ch == ' ').count();
+            let row_len = xcells.iter().filter(|p| p.line == above).count();
+            if indent == 0 || indent == row_len {
+                break;
+            }
+            let (mut pchars, mut pcells): (Vec<char>, Vec<GridPoint>) = row_of(above - 1).into_iter().unzip();
+            trim_end(&mut pchars, &mut pcells);
+            xchars.drain(..indent);
+            xcells.drain(..indent);
+            for (j, _) in joins.iter_mut() {
+                *j = *j - indent + pchars.len();
+            }
+            joins.insert(0, (pchars.len(), left == 0));
+            xchars.splice(0..0, pchars);
+            xcells.splice(0..0, pcells);
+            above -= 1;
+        }
         drop(term);
-        let at = cells
-            .iter()
-            .position(|c| *c == pt)
-            .or_else(|| cells.iter().position(|c| c.line == pt.line && c.column.0 + 1 == pt.column.0))?;
-        let (candidate, range) = links::find(&chars, at)?;
+        let joined = (!joins.is_empty())
+            .then(|| {
+                let at = xcells.iter().position(|c| *c == pt)?;
+                let (candidate, range) = links::find(&xchars, at)?;
+                let crossed: Vec<bool> = joins.iter().filter(|(j, _)| range.start < *j && *j < range.end).map(|(_, full)| *full).collect();
+                let usable = match &candidate {
+                    Candidate::Url(_) => crossed.iter().all(|full| *full),
+                    Candidate::Path(p) => links::resolve_path(p, self.cwd.as_deref()).is_some(),
+                    Candidate::Web(_) => false,
+                };
+                (!crossed.is_empty() && usable).then_some((candidate, range))
+            })
+            .flatten();
+        let (chars, cells, (candidate, range)) = match joined {
+            Some(found) => (xchars, xcells, found),
+            None => {
+                let at = cells
+                    .iter()
+                    .position(|c| *c == pt)
+                    .or_else(|| cells.iter().position(|c| c.line == pt.line && c.column.0 + 1 == pt.column.0))?;
+                let found = links::find(&chars, at)?;
+                (chars, cells, found)
+            }
+        };
         let token: String = chars[range.clone()].iter().collect();
         let target = match &self.hover_cache {
             Some((t, result)) if *t == token => result.clone(),
