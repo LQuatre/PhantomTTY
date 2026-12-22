@@ -1950,7 +1950,8 @@ impl Workspace {
                             }))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 if let Some(m) = &mut this.ctx_menu {
-                                    m.submenu_open = !m.submenu_open;
+                                    // hovering the row has opened it already: a click must not close it again
+                                    m.submenu_open = true;
                                     cx.notify();
                                 }
                             }))
