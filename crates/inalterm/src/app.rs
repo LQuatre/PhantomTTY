@@ -1137,6 +1137,7 @@ impl Workspace {
                 if is_active {
                     self.refresh_title(window, cx);
                 }
+                self.panes.update(cx, |_, cx| cx.notify());
                 cx.notify();
             }
             TerminalEvent::CwdChanged(cwd) => {

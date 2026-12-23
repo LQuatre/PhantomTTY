@@ -27,6 +27,7 @@ mod layout;
 mod links;
 mod mouse;
 mod osc;
+mod proc_title;
 pub mod replay;
 mod shells;
 mod status;
