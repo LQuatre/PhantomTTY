@@ -1306,6 +1306,8 @@ fn width_key(key: &'static str) -> &'static str {
         "sound" => "sound-w",
         "language" => "language-w",
         "font-weight" => "font-weight-w",
+        "padding" => "padding-w",
+        "new-tab-dir" => "new-tab-dir-w",
         _ => "other-w",
     }
 }
@@ -1544,6 +1546,8 @@ impl Render for SettingsPage {
             cx,
         );
         let blink = self.switch("blink", s.cursor_blink, |s| s.cursor_blink = !s.cursor_blink, cx);
+        let ligatures = self.switch("ligatures", s.font_ligatures, |s| s.font_ligatures = !s.font_ligatures, cx);
+        let dynamic_titles = self.switch("dynamic-tab-titles", s.dynamic_tab_titles, |s| s.dynamic_tab_titles = !s.dynamic_tab_titles, cx);
         let copy_on_select = self.switch("copy-on-select", s.copy_on_select, |s| s.copy_on_select = !s.copy_on_select, cx);
         let ai_sound = self.switch("ai-sound", s.ai_notify_sound, |s| s.ai_notify_sound = !s.ai_notify_sound, cx);
         let new_tab_dir = self.segmented(
@@ -1555,6 +1559,13 @@ impl Render for SettingsPage {
         );
         let right_click_menu = self.switch("right-click-menu", s.right_click_menu, |s| s.right_click_menu = !s.right_click_menu, cx);
         let confirm_close_busy = self.switch("confirm-close-busy", s.confirm_close_busy, |s| s.confirm_close_busy = !s.confirm_close_busy, cx);
+        let new_tab_dir = self.segmented(
+            "new-tab-dir",
+            &[("active", t!("Active folder")), ("home", t!("User home"))],
+            &s.new_tab_dir,
+            |s, v| s.new_tab_dir = v.into(),
+            cx,
+        );
         let mut shell_chips = vec![chip(t!("Automatic"), s.default_shell.is_empty(), |cx| Settings::update(cx, |s| s.default_shell.clear()))];
         for sh in shells::list(cx).to_vec() {
             let id = sh.id.clone();
@@ -1661,6 +1672,26 @@ impl Render for SettingsPage {
             r(self, t!("Terminal padding"), Some(t!("Inner breathing room around the terminal grid")), padding),
             r(self, t!("Animations"), None, animations),
         ];
+        // the drop-down window needs a system-wide shortcut, which only Windows has here
+        #[cfg(windows)]
+        let quake_rows = {
+            let on = self.switch("quake", s.quake, |s| s.quake = !s.quake, cx);
+            let mut rows = vec![r(self, t!("Drop-down window"), Some(t!("A shortcut shows and hides a terminal at the top of the screen, from any program, while inalterm runs")), on)];
+            if s.quake {
+                let keys = quake_keys();
+                let control = if keys.iter().any(|(k, _)| *k == s.quake_key) {
+                    self.segmented("quake-key", keys, &s.quake_key, |s, v| s.quake_key = v.into(), cx)
+                } else {
+                    // another one written into settings.toml
+                    div().text_sm().text_color(p.text_secondary).child(s.quake_key.clone()).into_any_element()
+                };
+                let hint = crate::quake::shortcut_taken(cx).then(|| t!("Another program already uses this shortcut"));
+                rows.push(r(self, t!("Drop-down shortcut"), hint, control));
+            }
+            rows
+        };
+        #[cfg(not(windows))]
+        let quake_rows = Vec::new();
         let mut terminal_rows = vec![
             r(self, t!("Font"), None, font_chips),
             r(self, t!("Font weight"), Some(t!("Make terminal text heavier/bolder for readability")), font_weight),
@@ -1674,9 +1705,11 @@ impl Render for SettingsPage {
             r(self, t!("New tab folder"), Some(t!("Applied immediately (splits always stay in the active folder)")), new_tab_dir),
             r(self, t!("Right-click context menu"), Some(t!("Off copies selection or pastes directly")), right_click_menu),
             r(self, t!("Confirm closing busy tabs"), Some(t!("Ask before closing a tab with a running program or agent")), confirm_close_busy),
+            r(self, t!("New tab folder"), Some(t!("Splits always stay in the active folder")), new_tab_dir),
             r(self, t!("Default shell"), Some(t!("What a new tab starts")), shell_chips),
             r(self, t!("Scrollback"), Some(t!("Lines each terminal keeps")), scrollback),
         ];
+        terminal_rows.extend(quake_rows);
         let shortcut_rows = self.shortcuts_rows(&s, &p, cx);
         // ---- notifications & sounds ----
         let sound_preset_seg = self.segmented(
@@ -2057,4 +2090,14 @@ impl Render for SettingsPage {
                     .child(div().h(px(64.))),
             )
     }
+}
+
+/// The drop-down window's shortcuts to choose from, with the name this keyboard gives the key left of 1.
+#[cfg(windows)]
+fn quake_keys() -> &'static [(&'static str, &'static str)] {
+    static KEYS: std::sync::OnceLock<Vec<(&'static str, &'static str)>> = std::sync::OnceLock::new();
+    KEYS.get_or_init(|| {
+        let key = crate::quake::left_of_one();
+        [("win-`", "Win"), ("ctrl-`", "Ctrl"), ("alt-`", "Alt")].map(|(k, m)| (k, &*format!("{m} + {key}").leak())).to_vec()
+    })
 }

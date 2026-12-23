@@ -178,6 +178,12 @@ impl Engine {
         self.io.shell_pid()
     }
 
+    /// Foreground process group ID of the PTY when different from the shell's own group (Unix only).
+    #[cfg(unix)]
+    pub fn foreground_pgrp(&self) -> Option<u32> {
+        self.io.foreground_pgrp()
+    }
+
     /// Leaves the session running in the host for `keep_secs` for another window to take over; dropping the engine
     /// then no longer ends it. False when there is nothing to detach (the shell runs in this process).
     pub fn detach(&self, keep_secs: u32) -> bool {
@@ -761,7 +767,8 @@ mod unix {
     use std::borrow::Cow;
     use std::collections::HashMap;
     use std::io::{self, Read};
-    use std::sync::Arc;
+    use std::os::fd::{AsRawFd, RawFd};
+    use std::sync::{Arc, Mutex, OnceLock};
 
     use alacritty_terminal::event::{OnResize, WindowSize};
     use alacritty_terminal::event_loop::{EventLoop, EventLoopSender, Msg};
@@ -772,10 +779,17 @@ mod unix {
     use polling::{Event as PollEvent, PollMode, Poller};
 
     use super::{EngineEvent, GridSize, Launch, Listener, window_size};
-    use crate::osc::OscScanner;
+    use crate::osc::{Found, OscScanner};
+
+    unsafe extern "C" {
+        fn tcgetpgrp(fd: std::ffi::c_int) -> i32;
+        fn getpgid(pid: i32) -> i32;
+    }
 
     pub struct Io {
         sender: EventLoopSender,
+        shell_pid: u32,
+        pty_fd: Arc<Mutex<Option<RawFd>>>,
     }
 
     impl Io {
@@ -797,11 +811,18 @@ mod unix {
                 env,
             };
             let pty = tty::new(&options, window_size(size, cell_px), 0)?;
-            let pty = TeePty { inner: TeeReader { pty, scanner: OscScanner::new(), tx } };
+            let shell_pid = pty.child().id();
+            let pty_fd = Arc::new(Mutex::new(Some(pty.file().as_raw_fd())));
+            let reply_tx = Arc::new(OnceLock::<EventLoopSender>::new());
+            let pty = TeePty {
+                inner: TeeReader { pty, scanner: OscScanner::new(), tx, reply_tx: reply_tx.clone() },
+                pty_fd: pty_fd.clone(),
+            };
             let event_loop = EventLoop::new(term, listener, pty, true, false)?;
             let sender = event_loop.channel();
+            let _ = reply_tx.set(sender.clone());
             event_loop.spawn();
-            Ok(Io { sender })
+            Ok(Io { sender, shell_pid, pty_fd })
         }
 
         pub fn write(&self, bytes: Cow<'static, [u8]>) {
@@ -821,7 +842,20 @@ mod unix {
         }
 
         pub fn shell_pid(&self) -> u32 {
-            0
+            self.shell_pid
+        }
+
+        pub fn foreground_pgrp(&self) -> Option<u32> {
+            let fd = (*self.pty_fd.lock().ok()?)?;
+            let pgrp = unsafe { tcgetpgrp(fd) };
+            if pgrp <= 0 {
+                return None;
+            }
+            let shell_pgrp = unsafe { getpgid(self.shell_pid as i32) };
+            if pgrp as u32 == self.shell_pid || (shell_pgrp > 0 && pgrp == shell_pgrp) {
+                return None;
+            }
+            Some(pgrp as u32)
         }
 
         pub fn detach(&self, _keep_secs: u32) -> bool {
@@ -829,26 +863,67 @@ mod unix {
         }
     }
 
-    /// The PTY with its output read through an [`OscScanner`]: the folder reports go to the view, the bytes go on to
-    /// the parser unchanged.
+    /// The PTY with its output read through an [`OscScanner`]: folder, notification, progress, status, and shell
+    /// marks go to the view, the bytes go on to the parser unchanged.
     struct TeePty {
         inner: TeeReader,
+        pty_fd: Arc<Mutex<Option<RawFd>>>,
+    }
+
+    impl Drop for TeePty {
+        fn drop(&mut self) {
+            if let Ok(mut fd) = self.pty_fd.lock() {
+                *fd = None;
+            }
+        }
     }
 
     struct TeeReader {
         pty: tty::Pty,
         scanner: OscScanner,
         tx: UnboundedSender<EngineEvent>,
+        reply_tx: Arc<OnceLock<EventLoopSender>>,
     }
 
     impl Read for TeeReader {
         fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
             let n = self.pty.reader().read(buf)?;
             let tx = &self.tx;
-            self.scanner.feed(&buf[..n], |found| {
-                if let crate::osc::Found::Cwd(path) = found {
+            let reply_tx = &self.reply_tx;
+            self.scanner.feed(&buf[..n], |found| match found {
+                Found::Cwd(path) => {
                     let _ = tx.unbounded_send(EngineEvent::Cwd(path));
                 }
+                Found::LinuxCwd(path) => {
+                    let _ = tx.unbounded_send(EngineEvent::LinuxCwd(path));
+                }
+                Found::Notify { title, body } => {
+                    let _ = tx.unbounded_send(EngineEvent::Notify { title, body });
+                }
+                Found::Progress(state) => {
+                    let _ = tx.unbounded_send(EngineEvent::Progress(state));
+                }
+                Found::Status(r) => {
+                    let _ = tx.unbounded_send(EngineEvent::Status(r));
+                }
+                Found::Shell(mark) => {
+                    // Never lock `term` here: alacritty's event loop holds the FairMutex across reads.
+                    let _ = tx.unbounded_send(EngineEvent::Shell { mark, abs_line: usize::MAX, col: 0 });
+                }
+                Found::ClearScreen => {
+                    let _ = tx.unbounded_send(EngineEvent::ClearScreen);
+                }
+                Found::XtVersion => {
+                    if let Some(s) = reply_tx.get() {
+                        let _ = s.send(Msg::Input(Cow::Owned(super::xtversion().into_bytes())));
+                    }
+                }
+                Found::StatusQuery => {
+                    if let Some(s) = reply_tx.get() {
+                        let _ = s.send(Msg::Input(Cow::Borrowed(crate::status::QUERY_REPLY.as_bytes())));
+                    }
+                }
+                Found::Win32Input(_) => {}
             });
             Ok(n)
         }
