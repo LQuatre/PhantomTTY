@@ -220,6 +220,7 @@ pub struct TerminalView {
     find_gen: u64,
 
     _subs: Vec<Subscription>,
+    _window_subs: Vec<Subscription>,
 }
 
 impl EventEmitter<TerminalEvent> for TerminalView {}
@@ -286,6 +287,8 @@ impl TerminalView {
                 this.content_gen += 1;
                 cx.notify();
             }),
+        ];
+        let window_subs = vec![
             cx.on_focus(&focus_handle, window, |this, _, cx| this.focus_changed(true, cx)),
             cx.on_blur(&focus_handle, window, |this, _, cx| this.focus_changed(false, cx)),
         ];
@@ -369,7 +372,60 @@ impl TerminalView {
             find: None,
             find_gen: 0,
             _subs: subs,
+            _window_subs: window_subs,
         }
+    }
+
+    /// Rebinds window-scoped subscriptions and invalidates cached frame state after moving this view to another window.
+    pub fn rebind_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let fh = self.focus_handle.clone();
+        self._window_subs = vec![
+            cx.on_focus(&fh, window, |this, _, cx| this.focus_changed(true, cx)),
+            cx.on_blur(&fh, window, |this, _, cx| this.focus_changed(false, cx)),
+        ];
+        self.cache = None;
+        self.geometry = None;
+        self.pending_resize = None;
+        self.content_gen = self.content_gen.wrapping_add(1);
+        cx.notify();
+    }
+
+    /// Last non-empty visible lines of this terminal (for the floating preview while dragging a tab).
+    pub fn preview_lines(&self, max_lines: usize) -> Vec<String> {
+        let Some(engine) = &self.engine else { return Vec::new() };
+        let term = engine.term.lock();
+        let grid = term.grid();
+        let rows = grid.screen_lines();
+        let cols = grid.columns();
+        let offset = grid.display_offset() as i32;
+        let mut lines = Vec::with_capacity(rows);
+        for row in 0..rows {
+            let line = Line(row as i32 - offset);
+            let mut s = String::with_capacity(cols.min(80));
+            for col in 0..cols {
+                let cell = &grid[GridPoint::new(line, Column(col))];
+                if cell.flags.contains(Flags::WIDE_CHAR_SPACER) {
+                    continue;
+                }
+                s.push(cell.c);
+            }
+            lines.push(s.trim_end().to_string());
+        }
+        while lines.last().is_some_and(|l| l.is_empty()) {
+            lines.pop();
+        }
+        if lines.len() > max_lines {
+            let start = lines.len() - max_lines;
+            lines.drain(0..start);
+        }
+        for line in &mut lines {
+            if line.chars().count() > 56 {
+                let mut truncated: String = line.chars().take(55).collect();
+                truncated.push('…');
+                *line = truncated;
+            }
+        }
+        lines
     }
 
     // ---- public API ------------------------------------------------------------------------------------------------
