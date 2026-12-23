@@ -1639,6 +1639,26 @@ impl Render for SettingsPage {
             r(self, t!("Terminal padding"), Some(t!("Inner breathing room around the terminal grid")), padding),
             r(self, t!("Animations"), None, animations),
         ];
+        // the drop-down window needs a system-wide shortcut, which only Windows has here
+        #[cfg(windows)]
+        let quake_rows = {
+            let on = self.switch("quake", s.quake, |s| s.quake = !s.quake, cx);
+            let mut rows = vec![r(self, t!("Drop-down window"), Some(t!("A shortcut shows and hides a terminal at the top of the screen, from any program, while inalterm runs")), on)];
+            if s.quake {
+                let keys = quake_keys();
+                let control = if keys.iter().any(|(k, _)| *k == s.quake_key) {
+                    self.segmented("quake-key", keys, &s.quake_key, |s, v| s.quake_key = v.into(), cx)
+                } else {
+                    // another one written into settings.toml
+                    div().text_sm().text_color(p.text_secondary).child(s.quake_key.clone()).into_any_element()
+                };
+                let hint = crate::quake::shortcut_taken(cx).then(|| t!("Another program already uses this shortcut"));
+                rows.push(r(self, t!("Drop-down shortcut"), hint, control));
+            }
+            rows
+        };
+        #[cfg(not(windows))]
+        let quake_rows = Vec::new();
         let mut terminal_rows = vec![
             r(self, t!("Font"), None, font_chips),
             r(self, t!("Font size"), Some(t!("Ctrl+= and Ctrl+- change one terminal")), font_size),
@@ -1655,6 +1675,7 @@ impl Render for SettingsPage {
             r(self, t!("Default shell"), Some(t!("What a new tab starts")), shell_chips),
             r(self, t!("Scrollback"), Some(t!("Lines each terminal keeps")), scrollback),
         ];
+        terminal_rows.extend(quake_rows);
         let shortcut_rows = self.shortcuts_rows(&s, &p, cx);
         // ---- notifications & sounds ----
         let sound_preset_seg = self.segmented(
@@ -1885,4 +1906,14 @@ impl Render for SettingsPage {
                     .child(div().h(px(64.))),
             )
     }
+}
+
+/// The drop-down window's shortcuts to choose from, with the name this keyboard gives the key left of 1.
+#[cfg(windows)]
+fn quake_keys() -> &'static [(&'static str, &'static str)] {
+    static KEYS: std::sync::OnceLock<Vec<(&'static str, &'static str)>> = std::sync::OnceLock::new();
+    KEYS.get_or_init(|| {
+        let key = crate::quake::left_of_one();
+        [("win-`", "Win"), ("ctrl-`", "Ctrl"), ("alt-`", "Alt")].map(|(k, m)| (k, &*format!("{m} + {key}").leak())).to_vec()
+    })
 }
