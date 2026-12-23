@@ -1523,6 +1523,7 @@ impl Render for SettingsPage {
         );
         let blink = self.switch("blink", s.cursor_blink, |s| s.cursor_blink = !s.cursor_blink, cx);
         let ligatures = self.switch("ligatures", s.font_ligatures, |s| s.font_ligatures = !s.font_ligatures, cx);
+        let dynamic_titles = self.switch("dynamic-tab-titles", s.dynamic_tab_titles, |s| s.dynamic_tab_titles = !s.dynamic_tab_titles, cx);
         let copy_on_select = self.switch("copy-on-select", s.copy_on_select, |s| s.copy_on_select = !s.copy_on_select, cx);
         let right_click_menu = self.switch("right-click-menu", s.right_click_menu, |s| s.right_click_menu = !s.right_click_menu, cx);
         let confirm_close_busy = self.switch("confirm-close-busy", s.confirm_close_busy, |s| s.confirm_close_busy = !s.confirm_close_busy, cx);
@@ -1647,6 +1648,7 @@ impl Render for SettingsPage {
             r(self, t!("Cursor"), None, cursor),
             r(self, t!("Blinking cursor"), None, blink),
             r(self, t!("Copy on select"), None, copy_on_select),
+            r(self, t!("Dynamic tab titles"), Some(t!("Tabs show the running command or the folder; off, the shell's name")), dynamic_titles),
             r(self, t!("Right-click context menu"), Some(t!("Off copies selection or pastes directly")), right_click_menu),
             r(self, t!("Confirm closing busy tabs"), Some(t!("Ask before closing a tab with a running program or agent")), confirm_close_busy),
             r(self, t!("New tab folder"), Some(t!("Splits always stay in the active folder")), new_tab_dir),

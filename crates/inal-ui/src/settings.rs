@@ -93,6 +93,9 @@ pub struct Settings {
     pub confirm_close_busy: bool,
     /// Enable coding font ligatures (`=>`, `!=`, `->`) in the terminal.
     pub font_ligatures: bool,
+    /// Tab titles follow the tab: the running command, a title the program set, else the working folder's name. Off: an
+    /// idle tab shows the shell's own title, as before (the switch the maintainer asked for with PR 38).
+    pub dynamic_tab_titles: bool,
     /// Inner horizontal padding around the terminal grid in pixels (4..=36; default 12).
     pub padding: u16,
     /// Starting folder for new tabs: "active" (current tab's folder) or "home" (user home folder).
@@ -142,6 +145,7 @@ impl Default for Settings {
             right_click_menu: false,
             confirm_close_busy: true,
             font_ligatures: false,
+            dynamic_tab_titles: true,
             padding: 12,
             new_tab_dir: "active".into(),
             shells: Vec::new(),

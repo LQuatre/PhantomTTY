@@ -13,6 +13,8 @@ pub static TR: &[(&str, &str)] = &[
     ("Clear terminal", "Terminali temizle"),
     ("Colour mode", "Renk modu"),
     ("Copy on select", "Seçince kopyala"),
+    ("Dynamic tab titles", "Değişen sekme başlıkları"),
+    ("Tabs show the running command or the folder; off, the shell's name", "Sekmede çalışan komut ya da klasör görünür; kapalıyken kabuğun adı"),
     ("Ctrl+= and Ctrl+- change one terminal", "Ctrl+= ve Ctrl+- tek terminali değiştirir"),
     ("Cursor", "İmleç"),
     ("Default shell", "Varsayılan kabuk"),

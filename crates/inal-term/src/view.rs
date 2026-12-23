@@ -138,6 +138,8 @@ pub struct TerminalView {
     osc_title: Option<SharedString>,
     /// Whether `osc_title` was set while a foreground command was running (so it clears when the command ends).
     cmd_osc_title: bool,
+    /// Settings › Dynamic tab titles; off, [`Self::title`] is what it was before them.
+    dynamic_titles: bool,
     /// Whether this terminal has emitted at least one OSC 133 shell mark.
     has_shell_marks: bool,
     /// Optional accent colour tag set by the user for this tab.
@@ -318,6 +320,7 @@ impl TerminalView {
             proc_title: None,
             osc_title: None,
             cmd_osc_title: false,
+            dynamic_titles: Settings::get(cx).dynamic_tab_titles,
             has_shell_marks: false,
             tab_color: None,
             cwd,
@@ -446,6 +449,16 @@ impl TerminalView {
     pub fn title(&self) -> SharedString {
         if let Some(name) = &self.name {
             return name.clone();
+        }
+        if !self.dynamic_titles {
+            // (the title before dynamic titles: the foreground program while the shell's own title is shown, else the shell's)
+            if let Some(proc) = &self.proc_title {
+                let shell_name = self.shell.as_ref().map(|s| s.name.as_str()).unwrap_or("");
+                if self.title.is_empty() || self.title.as_ref() == shell_name {
+                    return proc.clone();
+                }
+            }
+            return self.title.clone();
         }
         if let Some(proc) = &self.proc_title {
             if self.cmd_osc_title
@@ -1490,6 +1503,11 @@ impl TerminalView {
         let settings = Settings::get(cx);
         if let Some(e) = &self.engine {
             e.term.lock().set_options(crate::engine::config(settings.scrollback as usize, settings_cursor(settings)));
+        }
+        let dynamic = settings.dynamic_tab_titles;
+        if dynamic != self.dynamic_titles {
+            self.dynamic_titles = dynamic;
+            cx.emit(TerminalEvent::TitleChanged);
         }
     }
 
