@@ -156,7 +156,7 @@ impl Default for Settings {
             ai_notify_sound: true,
             new_tab_dir: "home".into(),
             keybindings: BTreeMap::new(),
-            notification_sound: "chime".into(),
+            notification_sound: "inalterm".into(),
             sound_on_done: true,
             sound_on_waiting: true,
             sound_on_notify: true,
@@ -214,7 +214,7 @@ impl Settings {
         }
         self.padding = self.padding.clamp(4, 36);
         self.keybindings.retain(|k, _| !k.trim().is_empty());
-        if !matches!(self.notification_sound.as_str(), "off" | "chime" | "ping" | "bell" | "system") {
+        if !matches!(self.notification_sound.as_str(), "off" | "inalterm" | "chime" | "ping" | "bell" | "system") {
             self.notification_sound = d.notification_sound;
         }
         self.padding = self.padding.clamp(4, 36);
