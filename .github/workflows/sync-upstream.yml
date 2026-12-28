@@ -28,7 +28,7 @@ jobs:
     name: Check & Merge Upstream inalterm
     runs-on: ubuntu-latest
     outputs:
-      should_release: ${{ steps.check.outputs.should_release }}
+      should_release: ${{ steps.check.outputs.should_release || steps.publish.outputs.should_release }}
       version: ${{ steps.check.outputs.version }}
       tag: ${{ steps.check.outputs.tag }}
     steps:
@@ -71,8 +71,10 @@ jobs:
           git config user.name "phantom-bot[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+          # Upstream's tags are kept apart (refs/upstream/*): PhantomTTY has versions of its own, and a name that both use
+          # (v0.2.0) made `git fetch --tags` refuse the tag and every run fail.
           git remote add upstream https://github.com/gelenmedya/inalterm.git || true
-          git fetch upstream --tags
+          git fetch upstream --no-tags '+refs/tags/*:refs/upstream/*'
 
           LATEST_TAG=$(gh api repos/gelenmedya/inalterm/releases/latest --jq '.tag_name // empty')
           if [[ -z "$LATEST_TAG" ]]; then
@@ -82,12 +84,25 @@ jobs:
           fi
 
           echo "Latest upstream inalterm release: $LATEST_TAG"
+          UPSTREAM="refs/upstream/$LATEST_TAG"
 
           # Check by Git ancestry (not tag name!), so upstream v0.1.4/v0.1.5/v0.1.6 are NEVER skipped
           # even though PhantomTTY is already ahead on v0.1.6+
           ALREADY_MERGED=false
-          if git merge-base --is-ancestor "$LATEST_TAG" HEAD; then
+          if git merge-base --is-ancestor "$UPSTREAM" HEAD; then
             ALREADY_MERGED=true
+          fi
+
+          # A release that could not be merged by itself is said once, not at every run (see the last step). A run started
+          # by hand tries again.
+          if [[ "$ALREADY_MERGED" != "true" && "${{ github.event_name }}" == "schedule" ]] \
+            && git ls-remote --exit-code origin "refs/heads/sync-blocked/$LATEST_TAG" >/dev/null; then
+            echo "::warning::Upstream $LATEST_TAG still has to be merged by hand (branch sync-blocked/$LATEST_TAG marks it)."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$ALREADY_MERGED" != "true" ]]; then
+            echo "upstream=$LATEST_TAG" >> "$GITHUB_OUTPUT"
           fi
 
           if [[ "$ALREADY_MERGED" == "true" && "${{ inputs.force_release }}" != "true" ]]; then
@@ -106,7 +121,7 @@ jobs:
 
           if [[ "$ALREADY_MERGED" != "true" ]]; then
             echo "Merging upstream $LATEST_TAG into main (preserving Phantom identity on conflicts)..."
-            git merge "$LATEST_TAG" --no-edit -X ours
+            git merge "$UPSTREAM" --no-edit -X ours -m "Merge inalterm $LATEST_TAG"
           fi
 
           # Compute next PhantomTTY version encoding upstream + Phantom revision:
@@ -139,15 +154,54 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Sync upstream inalterm ${LATEST_TAG} -> PhantomTTY ${NEXT_TAG}"
           fi
-          git push origin main
-
-          git tag -f "$NEXT_TAG" HEAD
-          git push origin "$NEXT_TAG" --force
-          gh release create "$NEXT_TAG" --title "PhantomTTY ${NEXT_VER}" --generate-notes || true
-
-          echo "should_release=true" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
           echo "tag=$NEXT_TAG" >> "$GITHUB_OUTPUT"
           echo "version=$NEXT_VER" >> "$GITHUB_OUTPUT"
+
+      # Nothing is pushed before it compiles and its tests pass: a merge without a conflict can still be wrong. Upstream had
+      # taken over features of PhantomTTY, the merge then held them twice, and main did not compile from v0.1.900 on.
+      - name: Install Linux build dependencies
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libfontconfig1-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libvulkan-dev libasound2-dev
+
+      - name: Setup Rust stable
+        if: steps.check.outputs.ready == 'true'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust build cache
+        if: steps.check.outputs.ready == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: linux-check
+          cache-on-failure: true
+
+      - name: Compile and test the merge
+        if: steps.check.outputs.ready == 'true'
+        run: cargo test --workspace --locked --no-default-features
+
+      - name: Push the merge and create the release
+        id: publish
+        if: steps.check.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.check.outputs.tag }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          git push origin HEAD:main
+          git tag "$TAG" HEAD
+          git push origin "refs/tags/$TAG"
+          gh release create "$TAG" --title "PhantomTTY ${VERSION}" --generate-notes || true
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+
+      - name: Mark an upstream release that needs a merge by hand
+        if: failure() && steps.check.outputs.upstream != '' && steps.publish.outcome != 'failure'
+        env:
+          UPSTREAM: ${{ steps.check.outputs.upstream }}
+        run: |
+          echo "::error::Upstream $UPSTREAM does not merge by itself (conflict, compile error or failed test: see above). main is unchanged. Merge it by hand; the next runs skip it until then."
+          git push origin "refs/remotes/origin/main:refs/heads/sync-blocked/$UPSTREAM"
 
   # 1. Windows x64 & ARM64 (Velopack Setup.exe + Portable.zip + auto-update delta)
   release-windows:
