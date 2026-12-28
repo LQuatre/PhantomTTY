@@ -550,29 +550,6 @@ pub fn open_as_admin(cwd: Option<&Path>) {
     }
 }
 
-/// Returns the root top-level HWND currently under the mouse cursor (0 on non-Windows or if none).
-pub fn cursor_root_hwnd() -> isize {
-    #[cfg(windows)]
-    {
-        use windows::Win32::Foundation::POINT;
-        use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, GetCursorPos, WindowFromPoint};
-        let mut pt = POINT::default();
-        if unsafe { GetCursorPos(&mut pt) }.is_err() {
-            return 0;
-        }
-        let hwnd = unsafe { WindowFromPoint(pt) };
-        if hwnd.0.is_null() {
-            return 0;
-        }
-        let root = unsafe { GetAncestor(hwnd, GA_ROOT) };
-        if !root.0.is_null() { root.0 as isize } else { hwnd.0 as isize }
-    }
-    #[cfg(not(windows))]
-    {
-        0
-    }
-}
-
 /// Signals an already-running Phantom instance to open a fresh 1-tab window (returns `true` if delivered).
 pub fn signal_existing_instance() -> bool {
     #[cfg(windows)]

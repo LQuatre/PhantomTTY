@@ -187,6 +187,10 @@ Designed for long sessions with **Claude Code**, **Antigravity CLI**, **Codex CL
 
 > **Configuration:** Independent from inalterm, stored in `%APPDATA%\phantom\settings.toml` (override with `PHANTOM_CONFIG_DIR`).
 
+**Settings › Terminal › Drop-down window** (off by default, Windows) shows and hides a terminal over the top half of the
+screen from any program with <kbd>Win</kbd>+<kbd>`</kbd>, the key left of <kbd>1</kbd>, while Phantom runs. What runs in it
+goes on while it is hidden.
+
 ### macOS (Apple Silicon & Intel)
 Download `Phantom-macos-arm64.tar.gz` (M1–M4) or `Phantom-macos-x64.tar.gz` (Intel) from [Releases](https://github.com/LQuatre/PhantomTTY/releases/latest), extract `Phantom.app`, and move it to `/Applications`.
 

@@ -16,7 +16,7 @@ use inal_tree::{FileTree, FileTreeEvent, IconProvider};
 use inal_ui::icons::{IconName, icon, names};
 use inal_ui::motion::{Clock, Motion, Spring, springs};
 use inal_ui::widgets::{divider_v, icon_button};
-use inal_ui::{Settings, Theme, t};
+use inal_ui::{Settings, SettingsError, Theme, t};
 use inal_zed::{ExtensionsPage, IconTheme, ZedStore};
 
 use crate::glass::{Glass, Poll};
@@ -32,7 +32,7 @@ const SIDEBAR_MIN: f32 = 160.;
 const SIDEBAR_MAX: f32 = 560.;
 const STATUS_HEIGHT: f32 = 24.;
 const MENU_W: f32 = 268.;
-const CTX_MENU_W: f32 = 236.;
+const CTX_MENU_W: f32 = 256.;
 const GHOST_W: f32 = 340.;
 const GHOST_H: f32 = 210.;
 const MENU_OPEN: Spring = Spring::new(28.0, 0.78);
@@ -135,6 +135,7 @@ struct ClosedTab {
     shell: Option<ShellProfile>,
     cwd: Option<PathBuf>,
     name: Option<String>,
+    tab_color: Option<Hsla>,
 }
 
 /// Preset tab colour tags shown in the tab context menu.
@@ -173,6 +174,7 @@ struct Toast {
     body: SharedString,
     kind: ToastKind,
     target_term: Option<WeakEntity<TerminalView>>,
+    open_path: Option<PathBuf>,
 }
 
 /// A busy tab waiting for the user to confirm closing it.
@@ -219,7 +221,10 @@ pub struct Workspace {
     ctx_menu: Option<ContextMenu>,
     toasts: Vec<Toast>,
     next_toast_id: u64,
-    pending_close: Option<PendingClose>,
+    /// The toast about a mistake in settings.toml: it stays until the mistake is mended or the user closes it.
+    settings_toast: Option<u64>,
+    /// Asked one after another, the first one first ("Close other tabs" can meet several busy ones).
+    pending_close: Vec<PendingClose>,
     /// The title bar's chevron, for placing the menu under it.
     chevron_bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
     chevron_turn: Motion,
@@ -251,6 +256,7 @@ pub struct Workspace {
     show_whats_new: bool,
     /// Distraction-free AI Focus / Zen mode (Ctrl+Shift+Z): hides sidebar, status bar & single-tab bar.
     zen_mode: bool,
+    drag_ghost: Option<DragGhost>,
     focus_handle: FocusHandle,
     _subs: Vec<Subscription>,
 }
@@ -268,20 +274,12 @@ impl IconProvider for ZedIcons {
     }
 }
 
-/// Tracks open Phantom windows `(HWND, AnyWindowHandle, WeakEntity<Workspace>)` so tabs dropped on the
-/// Drag Dock or onto another Phantom window are delivered directly to the target `Workspace`
-/// (bypassing `gpui_kit`'s `base::Root` wrapper).
-#[derive(Default)]
-struct WindowRegistry(Vec<(isize, AnyWindowHandle, WeakEntity<Workspace>)>);
-
-impl Global for WindowRegistry {}
-
 /// What a new window starts with.
 pub enum Start {
     /// A terminal in this folder (rustyfiles' "open in inalterm", a second window).
     Folder(Option<PathBuf>),
-    /// A tab detached from another Phantom window.
-    Item(Box<dyn PaneItem>),
+    /// A tab detached from another inalterm window.
+    Item { item: Box<dyn PaneItem>, at: Option<Point<Pixels>> },
     /// The saved layout, else a terminal in the home folder.
     Restore,
     /// A window a restart handed over: its place and its layout (terminals take their sessions over).
@@ -294,15 +292,21 @@ pub enum Start {
 impl Workspace {
     pub fn new(start: Start, state: State, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let home = home();
+        let quake = matches!(start, Start::Quake(_));
+        let layout_window = match &start {
+            Start::Layout { window, .. } => *window,
+            _ => None,
+        };
         let (cwd, layout, detached_item) = match start {
             Start::Folder(cwd) => (cwd.filter(|p| p.is_dir()), None, None),
-            Start::Item(item) => (None, None, Some(item)),
+            Start::Item { item, .. } => (None, None, Some(item)),
             Start::Restore => (None, state.layout.clone(), None),
             Start::Layout { layout, .. } => (None, Some(layout), None),
+            Start::Quake(layout) => (None, layout, None),
         };
         let detached_view = detached_item.as_ref().map(|i| i.view());
 
-        // the panes: a detached item, else the saved layout when there is one, else one terminal
+        // the panes: a detached tab, else the saved layout when there is one, else one terminal
         let made: Rc<std::cell::RefCell<Vec<Made>>> = Rc::default();
         let panes = {
             let made = made.clone();
@@ -363,45 +367,44 @@ impl Workspace {
         subs.push(cx.observe_global::<crate::ai::AiHistory>(|_, cx| cx.notify()));
         subs.push(cx.observe_global::<crate::update::UpdateStatus>(|_, cx| cx.notify()));
         subs.push(cx.observe_global::<crate::update::ReleaseNotes>(|_, cx| cx.notify()));
+        subs.push(cx.observe_global::<SettingsError>(Self::sync_settings_error));
         subs.push(cx.observe_window_appearance(window, |_, window, cx| {
             Theme::set_system_dark(inal_ui::look::is_dark(window.appearance()), cx);
         }));
 
-        let my_hwnd = hwnd_of(window);
-        let my_handle = window.window_handle();
-        let my_ws = cx.weak_entity();
-        if !cx.has_global::<WindowRegistry>() {
-            cx.set_global(WindowRegistry::default());
-        }
-        cx.update_global::<WindowRegistry, _>(|reg, _| {
-            reg.0.retain(|(_, h, _)| *h != my_handle);
-            reg.0.push((my_hwnd, my_handle, my_ws));
-        });
-        cx.refresh_windows();
-
         let weak = cx.weak_entity();
         window.on_window_should_close(cx, move |window, cx| {
-            let closing_handle = window.window_handle();
-            if cx.has_global::<WindowRegistry>() {
-                cx.update_global::<WindowRegistry, _>(|reg, _| reg.0.retain(|(_, h, _)| *h != closing_handle));
-                cx.refresh_windows();
-            }
             if let Some(ws) = weak.upgrade() {
+                let handle = window.window_handle();
+                let is_last = crate::handoff::other_live_windows(handle, cx) == 0;
+                let quitting = crate::handoff::is_quitting(cx);
+                let is_quake = ws.read(cx).is_quake();
                 ws.update(cx, |ws, cx| {
                     ws.close_drag_ghost(cx);
-                    ws.save_state(window, cx);
+                    if !quitting && !is_quake && is_last {
+                        ws.save_state_sync(window, cx);
+                    }
                     // while the window still has its handle (detaching later works on a destroyed window)
                     ws.glass.stop();
                 });
+                if !quitting && !is_quake && !is_last {
+                    crate::handoff::unregister(handle, cx);
+                    cx.defer(|cx| crate::handoff::save_all_windows(false, cx));
+                }
             }
             true
         });
 
         // the tree starts closed unless Settings says otherwise; its width is remembered
         let mut state = state;
+        if let Some(w) = layout_window {
+            state.window = Some(w);
+        }
         state.sidebar_open = Settings::get(cx).show_file_tree && !quake;
+        tree.update(cx, |t, cx| t.set_shown(state.sidebar_open, cx));
         let open = if state.sidebar_open { state.sidebar_width } else { 0. };
-        let show_whats_new = state.last_seen_version != env!("CARGO_PKG_VERSION");
+        crate::handoff::note_seen_version(&state.last_seen_version, cx);
+        let show_whats_new = !quake && crate::handoff::seen_version(cx) != env!("CARGO_PKG_VERSION");
         let mut this = Self {
             panes,
             tree,
@@ -416,7 +419,8 @@ impl Workspace {
             ctx_menu: None,
             toasts: Vec::new(),
             next_toast_id: 1,
-            pending_close: None,
+            settings_toast: None,
+            pending_close: Vec::new(),
             chevron_bounds: Rc::default(),
             chevron_turn: Motion::at(springs::LIVELY, 0.),
             logo_turn: Motion::at(springs::BOUNCY, if state.sidebar_open { 1. } else { 0. }),
@@ -438,6 +442,7 @@ impl Workspace {
             git_task: None,
             show_whats_new,
             zen_mode: false,
+            drag_ghost: None,
             focus_handle: cx.focus_handle(),
             _subs: subs,
         };
@@ -449,11 +454,13 @@ impl Workspace {
         }
         if let Some(view) = detached_view {
             this.adopt_view(view, window, cx);
+            this.focus_terminal(window, cx);
         }
         crate::handoff::register(window.window_handle(), cx.weak_entity(), cx);
         this.sync_active(window, cx);
         this.sync_icon_theme(cx);
         this.sync_backdrop(window, cx);
+        this.sync_settings_error(cx);
         this.dev_open(window, cx);
         this
     }
@@ -689,6 +696,7 @@ impl Workspace {
                         shell: t.shell().cloned(),
                         cwd: t.cwd(),
                         name: t.name().map(|n| n.to_string()),
+                        tab_color: t.tab_color(),
                     }
                 };
                 self.terms.push(Term {
@@ -710,67 +718,10 @@ impl Workspace {
         }
     }
 
-    /// Adopts an existing item's view transferred from another Phantom window (drag-and-drop or move to new window).
-    fn adopt_view(&mut self, view: AnyView, window: &mut Window, cx: &mut Context<Self>) {
-        if let Ok(host) = view.downcast::<TermHost>() {
-            let id = host.entity_id();
-            if !self.terms.iter().any(|t| t.host.entity_id() == id) {
-                let term = host.read(cx).term.clone();
-                cx.subscribe_in(&term, window, Self::on_terminal).detach();
-                let snapshot = {
-                    let t = term.read(cx);
-                    ClosedTab {
-                        shell: t.shell().cloned(),
-                        cwd: t.cwd(),
-                        name: t.name().map(|n| n.to_string()),
-                    }
-                };
-                self.terms.push(Term {
-                    host: host.downgrade(),
-                    term: term.downgrade(),
-                    last_cue: None,
-                    snapshot,
-                });
-            }
-        }
-    }
-
-    /// Receives a tab dropped from another Phantom window and focuses it here.
-    fn receive_tab(&mut self, item: Box<dyn PaneItem>, window: &mut Window, cx: &mut Context<Self>) {
-        let view = item.view();
-        self.panes.update(cx, |p, cx| p.add_tab(item, window, cx));
-        self.adopt_view(view, window, cx);
-        self.sync_active(window, cx);
-        cx.notify();
-    }
-
-    /// Sends the active tab directly to another open Phantom window (no Alt+Tab needed!),
-    /// or pops it into a new window if only one Phantom window is open.
-    fn move_tab_to_other_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let my_handle = window.window_handle();
-        let target = cx
-            .try_global::<WindowRegistry>()
-            .and_then(|reg| reg.0.iter().find(|(_, h, _)| *h != my_handle).map(|(_, h, ws)| (*h, ws.clone())));
-        if let Some((target_handle, target_ws)) = target {
-            if let Some(boxed) = self.panes.update(cx, |p, cx| p.detach_active_tab(cx)) {
-                App::defer(cx, move |cx| {
-                    let _ = target_handle.update(cx, |_, win, cx| {
-                        if let Some(ws) = target_ws.upgrade() {
-                            ws.update(cx, |ws, cx| ws.receive_tab(boxed, win, cx));
-                        }
-                        win.activate_window();
-                    });
-                });
-            }
-        } else if let Some(boxed) = self.panes.update(cx, |p, cx| p.take_active_tab(cx)) {
-            App::defer(cx, move |cx| {
-                crate::open_main_window(Start::Item(boxed), cx);
-            });
-        }
-    }
-
-    fn new_terminal(&mut self, shell: Option<ShellProfile>, cwd: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Box<dyn PaneItem> {
-        let resolved_shell = shell.clone().or_else(|| inal_term::pick_shell(&Settings::get(cx).default_shell));
+    fn new_terminal(&mut self, shell: Option<ShellProfile>, cwd: Option<PathBuf>, inherit_cwd: bool, window: &mut Window, cx: &mut Context<Self>) -> Box<dyn PaneItem> {
+        let default_id = Settings::get(cx).default_shell.clone();
+        let shell = shell.or_else(|| shells::find(&default_id, cx));
+        let resolved_shell = shell.clone().or_else(|| inal_term::pick_shell(&default_id));
         let target_is_wsl = resolved_shell.as_ref().is_some_and(|s| s.id == "wsl" || s.id.starts_with("wsl:"));
         let target_wsl_distro = resolved_shell
             .as_ref()
@@ -809,13 +760,8 @@ impl Workspace {
     }
 
     fn open_terminal(&mut self, shell: Option<ShellProfile>, cwd: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
-        // New tabs follow Settings::new_tab_dir ("home" by default, or "active"); splits always inherit active CWD.
-        let cwd = match cwd {
-            Some(dir) => Some(dir),
-            None if Settings::get(cx).new_tab_dir == "active" => None,
-            None => Some(home()),
-        };
-        let item = self.new_terminal(shell, cwd, window, cx);
+        let inherit = Settings::get(cx).new_tab_dir != "home";
+        let item = self.new_terminal(shell, cwd, inherit, window, cx);
         self.panes.update(cx, |p, cx| p.add_tab(item, window, cx));
     }
 
@@ -841,7 +787,7 @@ impl Workspace {
     fn launch_ai_agent_in(&mut self, command: &str, cwd: Option<PathBuf>, split_right: bool, window: &mut Window, cx: &mut Context<Self>) {
         let shell = self.active_terminal(cx).and_then(|t| t.read(cx).shell().cloned());
         let dir = cwd.filter(|p| p.is_dir());
-        let item = self.new_terminal(shell, dir, window, cx);
+        let item = self.new_terminal(shell, dir, true, window, cx);
         if split_right {
             self.panes.update(cx, |p, cx| p.split(SplitDirection::Right, item, window, cx));
         } else {
@@ -868,7 +814,7 @@ impl Workspace {
     fn open_ai_workspace(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.state.sidebar_open {
             self.state.sidebar_open = true;
-            self.state.save();
+            self.store(cx);
         }
         let agent = crate::ai::preferred_agent(cx);
         self.launch_ai_agent(agent, true, window, cx);
@@ -1023,12 +969,18 @@ impl Workspace {
         self.prune_closed_terms();
         let Some(tab) = self.closed_tabs.pop() else { return };
         let item = self.new_terminal(tab.shell, tab.cwd, true, window, cx);
-        if let Some(name) = tab.name
-            && let Some(last) = self.terms.last().and_then(|e| e.term.upgrade())
-        {
-            last.update(cx, |t, cx| t.set_name(Some(name.clone()), cx));
-            if let Some(entry) = self.terms.last_mut() {
-                entry.snapshot.name = Some(name);
+        if let Some(last) = self.terms.last().and_then(|e| e.term.upgrade()) {
+            if let Some(name) = tab.name {
+                last.update(cx, |t, cx| t.set_name(Some(name.clone()), cx));
+                if let Some(entry) = self.terms.last_mut() {
+                    entry.snapshot.name = Some(name);
+                }
+            }
+            if tab.tab_color.is_some() {
+                last.update(cx, |t, cx| t.set_tab_color(tab.tab_color, cx));
+                if let Some(entry) = self.terms.last_mut() {
+                    entry.snapshot.tab_color = tab.tab_color;
+                }
             }
         }
         self.panes.update(cx, |p, cx| p.add_tab(item, window, cx));
@@ -1076,11 +1028,18 @@ impl Workspace {
         use inal_term::Activity;
         let Some(term) = self.active_terminal(cx) else { return };
         let t = term.read(cx);
-        let activity = if t.is_claude() { t.activity() } else { None };
+        let is_claude = t.is_claude();
+        let activity = if t.is_agent() { t.activity() } else { None };
         let working = matches!(activity, Some(Activity::Working(_)));
         let mark = match activity {
-            Some(Activity::Working(_)) => Some(inal_term::sparkle_now()),
-            Some(Activity::Waiting) => Some("✳"),
+            Some(Activity::Working(_)) if is_claude => Some(inal_term::sparkle_now()),
+            Some(Activity::Working(_)) => {
+                const BRAILLE: [&str; 10] = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+                let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+                Some(BRAILLE[((ms / inal_term::SPARKLE_STEP.as_millis()) as usize) % BRAILLE.len()])
+            }
+            Some(Activity::Waiting) if is_claude => Some("✳"),
+            Some(Activity::Waiting) => Some("●"),
             _ => None,
         };
         let admin = if crate::admin::elevated() { t!("Administrator: ") } else { "" };
@@ -1102,7 +1061,7 @@ impl Workspace {
                         ws.refresh_title(window, cx);
                         let on = ws.active_terminal(cx).is_some_and(|t| {
                             let t = t.read(cx);
-                            t.is_claude() && matches!(t.activity(), Some(inal_term::Activity::Working(_)))
+                            t.is_agent() && matches!(t.activity(), Some(inal_term::Activity::Working(_)))
                         });
                         ws.title_animating = on;
                         on
@@ -1129,17 +1088,22 @@ impl Workspace {
     fn on_panes(&mut self, _: &Entity<PaneGroup>, e: &PaneGroupEvent, window: &mut Window, cx: &mut Context<Self>) {
         match e {
             PaneGroupEvent::Empty => {
-                let closing_handle = window.window_handle();
-                if cx.has_global::<WindowRegistry>() {
-                    cx.update_global::<WindowRegistry, _>(|reg, _| reg.0.retain(|(_, h, _)| *h != closing_handle));
-                    cx.refresh_windows();
+                self.close_drag_ghost(cx);
+                if !crate::handoff::is_quitting(cx) && !self.quake {
+                    let handle = window.window_handle();
+                    if crate::handoff::other_live_windows(handle, cx) == 0 {
+                        self.save_state_sync(window, cx);
+                    } else {
+                        crate::handoff::unregister(handle, cx);
+                        cx.defer(|cx| crate::handoff::save_all_windows(false, cx));
+                    }
                 }
-                self.save_state(window, cx);
                 self.glass.stop();
                 window.remove_window();
             }
             PaneGroupEvent::ActiveItemChanged => {
                 self.sync_active(window, cx);
+                self.save_soon(cx);
                 cx.notify();
             }
             PaneGroupEvent::NewTabRequested { .. } => self.open_terminal(None, None, window, cx),
@@ -1149,12 +1113,15 @@ impl Workspace {
             }
             PaneGroupEvent::CloseRequested { pane, item } => {
                 let (pane, item) = (*pane, *item);
+                if self.pending_close.iter().any(|p| p.item == item) {
+                    return;
+                }
                 let label = self
                     .terminal_for_item(pane, item, cx)
                     .map(|t| t.read(cx).busy_label())
                     .unwrap_or_else(|| t!("Terminal").into());
-                self.pending_close = Some(PendingClose { pane, item, label });
-                self.focus_handle.focus(window, cx);
+                self.pending_close.push(PendingClose { pane, item, label });
+                self.focus_close_question(window, cx);
                 cx.notify();
             }
             PaneGroupEvent::LayoutChanged => {
@@ -1162,51 +1129,195 @@ impl Workspace {
                 self.save_soon(cx);
             }
             PaneGroupEvent::RenameRequested => self.rename_tab(window, cx),
-            PaneGroupEvent::TabReceived => {
-                if let Some(view) = self.panes.read(cx).active_item().map(|i| i.view()) {
-                    self.adopt_view(view, window, cx);
+            PaneGroupEvent::ExternalTabDropped { source_group, source_pane, item, target_pane, placement } => {
+                let (source_group, source_pane, item, target_pane, placement) =
+                    (*source_group, *source_pane, *item, *target_pane, *placement);
+                let my_handle = window.window_handle();
+                let dst_ws = cx.entity();
+                let candidates: Vec<(AnyWindowHandle, WeakEntity<Workspace>)> = cx
+                    .try_global::<crate::handoff::Workspaces>()
+                    .map(|reg| reg.0.iter().filter(|(h, _)| *h != my_handle).cloned().collect())
+                    .unwrap_or_default();
+                let source = candidates.into_iter().find_map(|(h, ws)| {
+                    let entity = ws.upgrade()?;
+                    (entity.read(cx).panes_entity_id() == source_group).then_some((h, entity))
+                });
+                if let Some((src_handle, src_ws)) = source {
+                    App::defer(cx, move |cx| {
+                        let detached = src_handle
+                            .update(cx, |_, src_win, cx| {
+                                src_ws.update(cx, |ws, cx| ws.detach_for_transfer(source_pane, item, src_win, cx))
+                            })
+                            .ok()
+                            .flatten();
+                        if let Some(boxed) = detached {
+                            let _ = my_handle.update(cx, |_, dst_win, cx| {
+                                dst_ws.update(cx, |ws, cx| ws.receive_tab_at(boxed, target_pane, placement, dst_win, cx));
+                                dst_win.activate_window();
+                            });
+                        }
+                    });
                 }
-                self.sync_active(window, cx);
-                cx.notify();
             }
-            PaneGroupEvent::TabDroppedOutside { pane, item } => {
-                let (pane, item) = (*pane, *item);
-                let my_hwnd = hwnd_of(window);
-                let target_hwnd = crate::ai::cursor_root_hwnd();
-                // Never detach if the cursor is still over our own window (or HWND lookup failed)
-                if target_hwnd == 0 || my_hwnd == 0 || target_hwnd == my_hwnd {
+            PaneGroupEvent::TabDragEnded => {
+                self.close_drag_ghost(cx);
+            }
+            PaneGroupEvent::TabDragMoved { pane, item, window_position, outside } => {
+                if !*outside {
+                    self.close_drag_ghost(cx);
                     return;
                 }
-                let target = cx
-                    .try_global::<WindowRegistry>()
-                    .and_then(|reg| reg.0.iter().find(|(h, _, _)| *h == target_hwnd && *h != my_hwnd).map(|(_, wh, ws)| (*wh, ws.clone())));
-                if let Some((target_handle, target_ws)) = target {
-                    if let Some(boxed) = self.panes.update(cx, |p, cx| p.detach_tab(pane, item, cx)) {
-                        // Use App::defer (not window.defer!) so the transfer still completes if this window closes
+                let (pane, item) = (*pane, *item);
+                let screen_pos = global_window_bounds(window, cx).origin + *window_position;
+                let ghost_origin = point(screen_pos.x - px(GHOST_W * 0.5), screen_pos.y - px(14.));
+                let (bounds, display_id) = local_bounds_for_global(ghost_origin, size(px(GHOST_W), px(GHOST_H)), cx);
+                let others = self.other_windows(window, cx);
+                if let Some(ghost) = &self.drag_ghost {
+                    if let (Some(popup_handle), Some(popup_view)) = (ghost.handle, ghost.view.clone()) {
                         App::defer(cx, move |cx| {
-                            let _ = target_handle.update(cx, |_, win, cx| {
-                                if let Some(ws) = target_ws.upgrade() {
-                                    ws.update(cx, |ws, cx| ws.receive_tab(boxed, win, cx));
-                                }
-                                win.activate_window();
+                            let over_window = others.iter().any(|(h, _, _)| {
+                                h.update(cx, |_, win, cx| global_window_bounds(win, cx).contains(&screen_pos))
+                                    .unwrap_or(false)
+                            });
+                            let _ = popup_handle.update(cx, |_, win, cx| {
+                                popup_view.update(cx, |v, cx| {
+                                    if v.over_window != over_window {
+                                        v.over_window = over_window;
+                                        cx.notify();
+                                    }
+                                });
+                                win.set_bounds(bounds, display_id);
                             });
                         });
                     }
-                } else if self.panes.read(cx).total_tabs() > 1 {
-                    if let Some(boxed) = self.panes.update(cx, |p, cx| p.detach_tab(pane, item, cx)) {
-                        App::defer(cx, move |cx| {
-                            crate::open_main_window(Start::Item(boxed), cx);
-                        });
-                    }
+                    return;
                 }
+                let (title, icon) = self
+                    .panes
+                    .read(cx)
+                    .pane_items(pane)
+                    .into_iter()
+                    .find(|(id, _)| *id == item)
+                    .map(|(_, it)| (it.title(cx), it.icon(cx)))
+                    .unwrap_or_else(|| (t!("Terminal").into(), None));
+                let lines = self
+                    .terminal_for_item(pane, item, cx)
+                    .map(|t| t.read(cx).preview_lines(11))
+                    .unwrap_or_default();
+                self.drag_ghost = Some(DragGhost { handle: None, view: None, item });
+                let ws_weak = cx.entity().downgrade();
+                let root_slot: Rc<std::cell::RefCell<Option<Entity<DragGhostView>>>> = Rc::default();
+                let root_slot_build = root_slot.clone();
+                let opening = cx.open_window(
+                    WindowOptions {
+                        window_bounds: Some(WindowBounds::Windowed(bounds)),
+                        titlebar: None,
+                        focus: false,
+                        show: true,
+                        kind: WindowKind::PopUp,
+                        is_movable: false,
+                        is_resizable: false,
+                        display_id,
+                        window_background: WindowBackgroundAppearance::Transparent,
+                        window_decorations: Some(WindowDecorations::Client),
+                        ..Default::default()
+                    },
+                    move |_, cx| {
+                        let view = cx.new(|_| DragGhostView { title, icon, lines, over_window: false });
+                        *root_slot_build.borrow_mut() = Some(view.clone());
+                        view
+                    },
+                );
+                cx.spawn(async move |_, cx| {
+                    let Ok(popup_handle) = opening.await else {
+                        cx.update(|cx| {
+                            if let Some(ws) = ws_weak.upgrade() {
+                                ws.update(cx, |ws, _| {
+                                    if ws.drag_ghost.as_ref().is_some_and(|g| g.item == item && g.handle.is_none()) {
+                                        ws.drag_ghost = None;
+                                    }
+                                });
+                            }
+                        });
+                        return;
+                    };
+                    let any_handle: AnyWindowHandle = popup_handle.into();
+                    let popup_view = root_slot.borrow_mut().take();
+                    cx.update(|cx| {
+                        let keep = ws_weak.upgrade().is_some_and(|ws| {
+                            ws.update(cx, |ws, _| {
+                                if let Some(g) = &mut ws.drag_ghost
+                                    && g.item == item
+                                {
+                                    g.handle = Some(any_handle);
+                                    g.view = popup_view;
+                                    true
+                                } else {
+                                    false
+                                }
+                            })
+                        });
+                        if !keep {
+                            let _ = any_handle.update(cx, |_, win, _| win.remove_window());
+                        }
+                    });
+                })
+                .detach();
+            }
+            PaneGroupEvent::TabDroppedOutside { pane, item, window_position } => {
+                self.close_drag_ghost(cx);
+                let (pane, item) = (*pane, *item);
+                let screen_pos = global_window_bounds(window, cx).origin + *window_position;
+                let tear_at = point(screen_pos.x - px(180.), screen_pos.y - px(16.));
+                let src_handle = window.window_handle();
+                let src_ws = cx.entity();
+                let others = self.other_windows(window, cx);
+                App::defer(cx, move |cx| {
+                    let target = others.into_iter().find(|(target_handle, _, _)| {
+                        target_handle
+                            .update(cx, |_, win, cx| global_window_bounds(win, cx).contains(&screen_pos))
+                            .unwrap_or(false)
+                    });
+                    if let Some((target_handle, target_ws, _)) = target {
+                        let detached = src_handle
+                            .update(cx, |_, src_win, cx| {
+                                src_ws.update(cx, |ws, cx| ws.detach_for_transfer(pane, item, src_win, cx))
+                            })
+                            .ok()
+                            .flatten();
+                        if let Some(boxed) = detached {
+                            let _ = target_handle.update(cx, |_, target_win, cx| {
+                                if let Some(ws) = target_ws.upgrade() {
+                                    ws.update(cx, |ws, cx| ws.receive_tab(boxed, target_win, cx));
+                                }
+                                target_win.activate_window();
+                            });
+                        }
+                    } else {
+                        let detached = src_handle
+                            .update(cx, |_, src_win, cx| {
+                                if src_ws.read(cx).panes.read(cx).total_tabs() > 1 {
+                                    src_ws.update(cx, |ws, cx| ws.detach_for_transfer(pane, item, src_win, cx))
+                                } else {
+                                    None
+                                }
+                            })
+                            .ok()
+                            .flatten();
+                        if let Some(boxed) = detached {
+                            crate::open_main_window(Start::Item { item: boxed, at: Some(tear_at) }, cx);
+                        }
+                    }
+                });
             }
         }
     }
 
     fn on_tree(&mut self, _: &Entity<FileTree>, e: &FileTreeEvent, window: &mut Window, cx: &mut Context<Self>) {
         match e {
-            FileTreeEvent::OpenFile(p) => self.open_file(p, cx),
+            FileTreeEvent::OpenFile(p) => self.open_file(p, false, cx),
             FileTreeEvent::OpenTerminalHere(p) => self.open_terminal(None, Some(p.clone()), window, cx),
+            FileTreeEvent::Copy(text) => inal_term::copy(text.clone(), cx),
             FileTreeEvent::InsertPath(p) => {
                 if let Some(t) = self.active_terminal(cx) {
                     let text = typed_paths(&t, std::slice::from_ref(p), cx);
@@ -1223,9 +1334,20 @@ impl Workspace {
         match e {
             TerminalEvent::TitleChanged => {
                 let term_id = term.entity_id();
-                let name = term.read(cx).name().map(|n| n.to_string());
-                if let Some(entry) = self.terms.iter_mut().find(|t| t.term.entity_id() == term_id) {
+                let (name, tab_color) = {
+                    let t = term.read(cx);
+                    (t.name().map(|n| n.to_string()), t.tab_color())
+                };
+                let mut changed = false;
+                if let Some(entry) = self.terms.iter_mut().find(|t| t.term.entity_id() == term_id)
+                    && (entry.snapshot.name != name || entry.snapshot.tab_color != tab_color)
+                {
                     entry.snapshot.name = name;
+                    entry.snapshot.tab_color = tab_color;
+                    changed = true;
+                }
+                if changed {
+                    self.save_soon(cx);
                 }
                 if is_active {
                     self.refresh_title(window, cx);
@@ -1233,6 +1355,7 @@ impl Workspace {
                 if term.read(cx).detected_agent().is_some() {
                     self.save_soon(cx);
                 }
+                self.panes.update(cx, |_, cx| cx.notify());
                 cx.notify();
             }
             TerminalEvent::CwdChanged(cwd) => {
@@ -1283,8 +1406,9 @@ impl Workspace {
                 // a toast for a terminal the user is not looking at (the one in front shows it itself)
                 if !(is_active && window_active) {
                     let toast_title: SharedString = if title.is_empty() { term.read(cx).title() } else { title.clone().into() };
-                    self.push_toast(toast_title, body.clone(), ToastKind::Info, Some(term.downgrade()), cx);
+                    self.push_toast(toast_title, body.clone(), ToastKind::Info, Some(term.downgrade()), None, cx);
                 }
+                self.play_cue(sound::Cue::Notify, is_active, window, cx);
                 cx.notify();
             }
             TerminalEvent::StatusChanged => {
@@ -1321,11 +1445,32 @@ impl Workspace {
                 }
                 cx.notify();
             }
-            TerminalEvent::OpenPath(p) => self.open_file(p, cx),
             TerminalEvent::UserInput => cx.notify(),
-            TerminalEvent::CommandFinished(_) => cx.notify(),
+            TerminalEvent::OpenPath(p) => self.open_file(p, true, cx),
+            TerminalEvent::CommandFinished(code) => {
+                let (is_agent, dur, title) = {
+                    let t = term.read(cx);
+                    (t.is_agent(), t.last_command_duration(), t.title())
+                };
+                let window_active = window.is_window_active();
+                if !is_agent && !(is_active && window_active) && let Some(d) = dur && d >= Duration::from_millis(4500) {
+                    let ok = code.is_none_or(|c| c == 0);
+                    let dur_str = inal_term::format_duration(d);
+                    let msg = inal_ui::i18n::fill(
+                        if ok { t!("Command finished ({dur})") } else { t!("Command failed ({dur})") },
+                        &[("dur", &dur_str)],
+                    );
+                    self.push_toast(title, msg, if ok { ToastKind::Success } else { ToastKind::Error }, Some(term.downgrade()), None, cx);
+                    self.play_cue(if ok { sound::Cue::Done } else { sound::Cue::Error }, is_active, window, cx);
+                    if !window_active {
+                        self.flash(window);
+                    }
+                }
+                cx.notify();
+            }
             TerminalEvent::Exported(path) => {
-                self.open_file(path, cx);
+                let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.display().to_string());
+                self.push_toast(t!("Output saved"), name, ToastKind::Success, None, Some(path.clone()), cx);
             }
             TerminalEvent::Prompt => {
                 // Windows' ReadDirectoryChangesW does not reliably notify on \\wsl.localhost (Plan 9),
@@ -1363,10 +1508,16 @@ impl Workspace {
         sound::play(&s.notification_sound, cue);
     }
 
-    /// A file from the tree or a ctrl-click: in `$EDITOR` (typed into the active terminal) when that is set, else
-    /// with the program Windows has for it. A folder becomes the tree's root.
-    fn open_file(&mut self, path: &Path, cx: &mut Context<Self>) {
+    /// A file from the tree or (`from_output`) a ctrl-click: in `$EDITOR` (typed into the active terminal) when that
+    /// is set, else with the program Windows has for it; a program or script clicked in the output is only shown in
+    /// the file manager. A folder becomes the tree's root.
+    fn open_file(&mut self, path: &Path, from_output: bool, cx: &mut Context<Self>) {
         if path.is_dir() {
+            // on the Mac an app, an installer or a script bundle is a folder that `open` runs: it is shown, not run
+            if cfg!(target_os = "macos") && from_output && inal_term::runs_when_opened(path) {
+                cx.reveal_path(path);
+                return;
+            }
             // with the file tree in view it shows the folder; with it closed a click on a folder did nothing that
             // could be seen, so the folder opens in the file manager
             if self.state.sidebar_open {
@@ -1382,6 +1533,9 @@ impl Workspace {
             let quoted = typed_paths(&t, &[path.to_path_buf()], cx);
             let line = format!("{} {}\r", editor.trim(), quoted.trim_end());
             t.update(cx, |t, cx| t.send_text(&line, cx));
+        } else if from_output && inal_term::runs_when_opened(path) {
+            // a program or a script named in the output (or behind a link in it) is shown, not run
+            cx.reveal_path(path);
         } else {
             cx.open_with_system(path);
         }
@@ -1411,14 +1565,17 @@ impl Workspace {
         if !self.state.sidebar_open && self.tree.read(cx).focus_handle(cx).contains_focused(window, cx) {
             self.focus_terminal(window, cx);
         }
-        self.store();
+        let shown = self.state.sidebar_open;
+        self.tree.update(cx, |t, cx| t.set_shown(shown, cx));
+        self.store(cx);
         cx.notify();
     }
 
     fn focus_tree(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.state.sidebar_open {
             self.state.sidebar_open = true;
-            self.store();
+            self.tree.update(cx, |t, cx| t.set_shown(true, cx));
+            self.store(cx);
         }
         let handle = self.tree.read(cx).focus_handle(cx);
         handle.focus(window, cx);
@@ -1440,19 +1597,19 @@ impl Workspace {
         });
     }
 
-    /// Saves the layout a moment after the last change (a divider being dragged changes it many times).
+    /// Saves all open non-quake windows' layouts a moment after the last change (a divider being dragged changes it many times).
     fn save_soon(&mut self, cx: &mut Context<Self>) {
-        self.save_task = Some(cx.spawn(async move |this, cx| {
+        if self.quake {
+            return;
+        }
+        self.save_task = Some(cx.spawn(async move |_this, cx| {
             cx.background_executor().timer(Duration::from_millis(900)).await;
-            let _ = this.update(cx, |this, cx| {
-                this.state.layout = Some(this.panes.read(cx).serialize(cx));
-                this.store();
-            });
+            cx.update(|cx| crate::handoff::save_all_windows(false, cx));
         }));
     }
 
     /// Resolves each open `agy` tab to its exact `agy --resume <uuid>` before serializing `state.toml`.
-    fn resolve_agy_sessions(&self, cx: &mut Context<Self>) {
+    pub fn resolve_agy_sessions(&self, cx: &mut Context<Self>) {
         let mut agy_terms: Vec<(Entity<TerminalView>, String)> = Vec::new();
         for w in &self.terms {
             if let Some(t) = w.term.upgrade() {
@@ -1510,13 +1667,20 @@ impl Workspace {
         }
     }
 
-    fn save_state(&mut self, window: &Window, cx: &mut Context<Self>) {
-        self.resolve_agy_sessions(cx);
+    pub fn is_quake(&self) -> bool {
+        self.quake
+    }
+
+    pub fn sidebar_prefs(&self) -> (bool, f32) {
+        (self.state.sidebar_open, self.state.sidebar_width)
+    }
+
+    pub fn capture_window_state(&self, window: &Window, cx: &App) -> state::SavedWorkspace {
         let (rect, maximized) = match window.window_bounds() {
             WindowBounds::Windowed(b) => (b, false),
             WindowBounds::Maximized(b) | WindowBounds::Fullscreen(b) => (b, true),
         };
-        self.state.window = Some(state::SavedWindow {
+        let saved_window = state::SavedWindow {
             rect: state::Rect {
                 x: f32::from(rect.origin.x),
                 y: f32::from(rect.origin.y),
@@ -1524,11 +1688,12 @@ impl Workspace {
                 h: f32::from(rect.size.height),
             },
             maximized,
-        });
-        let layout = self.panes.read(cx).serialize(cx);
-        self.state.layout = Some(layout);
-        self.save_task = None;
-        self.state.save_sync();
+        };
+        state::SavedWorkspace { window: Some(saved_window), layout: self.panes.read(cx).serialize(cx) }
+    }
+
+    pub fn capture_cached_window_state(&self, cx: &App) -> state::SavedWorkspace {
+        state::SavedWorkspace { window: self.state.window, layout: self.panes.read(cx).serialize(cx) }
     }
 
     /// Lets every terminal of this window go to the session host (kept for the next start) and says where the window
@@ -1537,8 +1702,35 @@ impl Workspace {
         for t in self.live_terms().map(|(_, t)| t).collect::<Vec<_>>() {
             t.read(cx).detach(crate::handoff::KEEP_SECS);
         }
-        self.save_state(window, cx);
-        crate::handoff::HandoffWindow { window: self.state.window, layout: self.panes.read(cx).serialize(cx) }
+        self.save_state_sync(window, cx);
+        crate::handoff::HandoffWindow {
+            window: self.state.window,
+            layout: self.panes.read(cx).serialize(cx),
+            quake: self.quake,
+        }
+    }
+
+    /// Writes state.toml. The drop-down window has nothing in it: the next start brings back the last ordinary window.
+    fn store(&mut self, cx: &App) {
+        if !self.quake {
+            self.state.last_seen_version = crate::handoff::seen_version(cx);
+            self.state.save();
+        }
+    }
+
+    /// Writes this window's place and layout to state.toml before going on: a restart or the last window closing must not lose them.
+    fn save_state_sync(&mut self, window: &Window, cx: &mut Context<Self>) {
+        if self.quake {
+            return;
+        }
+        self.resolve_agy_sessions(cx);
+        let captured = self.capture_window_state(window, cx);
+        self.state.window = captured.window;
+        self.state.layout = Some(captured.layout.clone());
+        self.state.windows = vec![captured];
+        self.state.last_seen_version = crate::handoff::seen_version(cx);
+        self.save_task = None;
+        self.state.save_sync();
     }
 
     // ---- palette and menu ------------------------------------------------------------------------------------------
@@ -1607,7 +1799,9 @@ impl Workspace {
 
     /// Asks for a name for the active terminal's tab (the palette, with the current name filled in).
     fn rename_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(t) = self.active_terminal(cx) else { return };
+        // only the tab in front: with Settings there, `active_terminal` is another tab's
+        let front = self.panes.read(cx).active_item().map(|i| i.view().entity_id());
+        let Some(t) = self.live_terms().find(|(h, _)| Some(h.entity_id()) == front).map(|(_, t)| t) else { return };
         let current = t.read(cx).name().map(|n| n.to_string()).unwrap_or_default();
         self.toggle_palette(Mode::Rename, window, cx);
         if let Some(p) = self.palette.clone() {
@@ -1795,8 +1989,27 @@ impl Workspace {
         body: impl Into<SharedString>,
         kind: ToastKind,
         target_term: Option<WeakEntity<TerminalView>>,
+        open_path: Option<PathBuf>,
         cx: &mut Context<Self>,
     ) {
+        let id = self.add_toast(title, body, kind, target_term, open_path, cx);
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_secs(5)).await;
+            let _ = this.update(cx, |ws, cx| ws.dismiss_toast(id, cx));
+        })
+        .detach();
+    }
+
+    /// Shows a toast that stays until `dismiss_toast`.
+    fn add_toast(
+        &mut self,
+        title: impl Into<SharedString>,
+        body: impl Into<SharedString>,
+        kind: ToastKind,
+        target_term: Option<WeakEntity<TerminalView>>,
+        open_path: Option<PathBuf>,
+        cx: &mut Context<Self>,
+    ) -> u64 {
         let id = self.next_toast_id;
         self.next_toast_id += 1;
         self.toasts.push(Toast {
@@ -1805,16 +2018,28 @@ impl Workspace {
             body: body.into(),
             kind,
             target_term,
+            open_path,
         });
-        if self.toasts.len() > 3 {
-            self.toasts.remove(0);
+        if self.toasts.len() > 3
+            && let Some(oldest) = self.toasts.iter().position(|t| Some(t.id) != self.settings_toast)
+        {
+            self.toasts.remove(oldest);
         }
-        cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(Duration::from_secs(5)).await;
-            let _ = this.update(cx, |ws, cx| ws.dismiss_toast(id, cx));
-        })
-        .detach();
         cx.notify();
+        id
+    }
+
+    /// Tells a mistake in settings.toml for as long as it is there: nothing the file says is used, and after a start
+    /// that means every setting is at its default.
+    fn sync_settings_error(&mut self, cx: &mut Context<Self>) {
+        if let Some(id) = self.settings_toast.take() {
+            self.dismiss_toast(id, cx);
+        }
+        if let Some(mistake) = cx.global::<SettingsError>().0.clone() {
+            let file = inal_ui::paths::settings_file();
+            let id = self.add_toast(t!("settings.toml can't be read"), mistake, ToastKind::Error, None, Some(file), cx);
+            self.settings_toast = Some(id);
+        }
     }
 
     fn dismiss_toast(&mut self, id: u64, cx: &mut Context<Self>) {
@@ -1975,7 +2200,8 @@ impl Workspace {
                     if let Some(wt_col) = weak_term.clone() {
                         list.push(item("ctx-tab-rename", t!("Rename tab…"), IconName::TextCursorInput, None, true, false, move |ws, window, cx| {
                             ws.panes.update(cx, |p, cx| p.select_tab(pane, tab_item, window, cx));
-                            ws.rename_tab(window, cx);
+                            // after select_tab's own deferred focus, which would take the keys from the name field
+                            cx.defer_in(window, |ws, window, cx| ws.rename_tab(window, cx));
                         }));
                         list.push(Entry::ColorRow(wt_col));
                     }
@@ -2078,6 +2304,7 @@ impl Workspace {
                                     this.close_ctx_menu(cx);
                                     if let Some(t) = wt.upgrade() {
                                         t.update(cx, |t, cx| t.set_tab_color(Some(col), cx));
+                                        this.save_soon(cx);
                                     }
                                 })),
                         );
@@ -2100,6 +2327,7 @@ impl Workspace {
                                 this.close_ctx_menu(cx);
                                 if let Some(t) = wt_clear.upgrade() {
                                     t.update(cx, |t, cx| t.set_tab_color(None, cx));
+                                    this.save_soon(cx);
                                 }
                             })),
                     );
@@ -2237,6 +2465,10 @@ impl Workspace {
             .text_color(p.text)
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+            // a window lower than the menu: it scrolls
+            .id("ctx-menu-panel")
+            .max_h(px((vh - 16.).max(0.)))
+            .overflow_y_scroll()
             .child(rows);
         let sub_panel = submenu_state.map(|(sub_y, items)| {
             const SUB_W: f32 = 264.;
@@ -2377,7 +2609,8 @@ impl Workspace {
                 ToastKind::Error => p.danger,
             };
             let target_term = toast.target_term.clone();
-            let clickable = target_term.is_some();
+            let open_path = toast.open_path.clone();
+            let clickable = target_term.is_some() || open_path.is_some();
             stack = stack.child(
                 div()
                     .id(("toast", id as usize))
@@ -2394,10 +2627,14 @@ impl Workspace {
                     .gap(px(10.))
                     .when(clickable, |d| {
                         d.cursor_pointer().hover(|s| s.border_color(p.accent)).on_click(cx.listener(move |this, _, window, cx| {
-                            if let Some(t) = target_term.as_ref().and_then(|w| w.upgrade()) {
+                            if let Some(ref p) = open_path {
+                                cx.open_with_system(p);
+                            } else if let Some(t) = target_term.as_ref().and_then(|w| w.upgrade()) {
                                 this.activate_terminal(&t, window, cx);
                             }
-                            this.dismiss_toast(id, cx);
+                            if this.settings_toast != Some(id) {
+                                this.dismiss_toast(id, cx);
+                            }
                         }))
                     })
                     .child(div().mt(px(5.)).size(px(7.)).flex_none().rounded_full().bg(dot_color))
@@ -2433,9 +2670,35 @@ impl Workspace {
         Some(stack.into_any_element())
     }
 
+    /// Gives the keyboard to the question about a busy tab, once the focus a closing tab hands on has settled.
+    fn focus_close_question(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        cx.defer_in(window, |this, window, cx| {
+            if !this.pending_close.is_empty() {
+                this.focus_handle.focus(window, cx);
+            }
+        });
+    }
+
+    /// Closes the tab asked about; the next question, if any, takes its place.
+    fn confirm_close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.pending_close.is_empty() {
+            return;
+        }
+        let PendingClose { pane, item, .. } = self.pending_close.remove(0);
+        self.panes.update(cx, |p, cx| p.close_item(pane, item, true, window, cx));
+        self.focus_close_question(window, cx);
+        cx.notify();
+    }
+
+    /// Keeps the tab asked about, and the ones still to be asked about.
+    fn cancel_close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.pending_close.clear();
+        self.focus_terminal(window, cx);
+        cx.notify();
+    }
+
     fn render_close_confirm(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let pending = self.pending_close.as_ref()?;
-        let (pane, item, label) = (pending.pane, pending.item, pending.label.clone());
+        let label = self.pending_close.first()?.label.clone();
         let p = *Theme::get(cx).palette();
         let shadow = BoxShadow {
             color: Hsla { a: 0.35, ..gpui_kit::black() },
@@ -2455,11 +2718,7 @@ impl Workspace {
                 .flex()
                 .items_center()
                 .justify_center()
-                .on_mouse_down(MouseButton::Left, cx.listener(|this, _, window, cx| {
-                    this.pending_close = None;
-                    this.focus_terminal(window, cx);
-                    cx.notify();
-                }))
+                .on_mouse_down(MouseButton::Left, cx.listener(|this, _, window, cx| this.cancel_close(window, cx)))
                 .child(
                     div()
                         .w(px(360.))
@@ -2495,31 +2754,25 @@ impl Workspace {
                                         .cursor_pointer()
                                         .hover(|s| s.bg(p.hover))
                                         .child(t!("Cancel"))
-                                        .on_click(cx.listener(|this, _, window, cx| {
-                                            this.pending_close = None;
-                                            this.focus_terminal(window, cx);
-                                            cx.notify();
-                                        })),
+                                        .on_click(cx.listener(|this, _, window, cx| this.cancel_close(window, cx))),
                                 )
-                                .child(
+                                .child({
+                                    let danger_bg: Hsla = if p.dark { rgb(0xC42B1C).into() } else { p.danger };
+                                    let danger_hover: Hsla = if p.dark { rgb(0xD13438).into() } else { Hsla { a: 0.9, ..p.danger } };
                                     div()
                                         .id("close-confirm-ok")
                                         .px(px(12.))
                                         .py(px(6.))
                                         .rounded(px(7.))
-                                        .bg(p.danger)
+                                        .bg(danger_bg)
                                         .text_xs()
                                         .font_weight(FontWeight::MEDIUM)
                                         .text_color(gpui_kit::white())
                                         .cursor_pointer()
-                                        .hover(|s| s.opacity(0.9))
+                                        .hover(move |s| s.bg(danger_hover))
                                         .child(t!("Close tab"))
-                                        .on_click(cx.listener(move |this, _, window, cx| {
-                                            this.pending_close = None;
-                                            this.panes.update(cx, |p, cx| p.close_item(pane, item, true, window, cx));
-                                            cx.notify();
-                                        })),
-                                ),
+                                        .on_click(cx.listener(|this, _, window, cx| this.confirm_close(window, cx)))
+                                }),
                         ),
                 )
                 .into_any_element(),
@@ -2966,7 +3219,8 @@ impl Workspace {
                         let t = target.clone();
                         if !this.state.sidebar_open {
                             this.state.sidebar_open = true;
-                            this.store();
+                            this.tree.update(cx, |t, cx| t.set_shown(true, cx));
+                            this.store(cx);
                         }
                         this.tree.update(cx, |tree, cx| tree.set_root(t, cx));
                         cx.notify();
@@ -3277,7 +3531,10 @@ impl Workspace {
 
         let viewport = window.viewport_size();
         let x = f32::from(at.x).clamp(8., (f32::from(viewport.width) - MENU_W - 8.).max(8.));
-        let y = f32::from(at.y) - (1. - v) * 8.;
+        // kept inside the window, and scrolled where it is lower than the menu: title 30, rows 32 each, footer 43
+        let vh = f32::from(viewport.height);
+        let est_h = 30. + 10. + list.len().max(1) as f32 * 32. + 43.;
+        let y = f32::from(at.y).min((vh - est_h - 8.).max(8.)) - (1. - v) * 8.;
         let shadow = BoxShadow { color: Hsla { a: 0.3 * fade, ..gpui_kit::black() }, offset: point(px(0.), px(12.)), blur_radius: px(32.), spread_radius: px(-6.), inset: false };
         let halo = BoxShadow { color: Hsla { a: 0.20 * fade, ..p.accent }, offset: point(px(0.), px(0.)), blur_radius: px(22.), spread_radius: px(0.), inset: false };
         let panel = div()
@@ -3295,6 +3552,9 @@ impl Workspace {
             .shadow(vec![shadow, halo])
             .text_color(p.text)
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .id("shell-menu-panel")
+            .max_h(px((vh - 16.).max(0.)))
+            .overflow_y_scroll()
             .child(div().px(px(14.)).pt(px(9.)).pb(px(2.)).text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text_tertiary).child(t!("NEW TAB")))
             .child(items)
             .child(div().h(px(1.)).mx(px(10.)).bg(p.divider))
@@ -3633,8 +3893,8 @@ impl Workspace {
 
     fn dismiss_whats_new(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_whats_new = false;
-        self.state.last_seen_version = env!("CARGO_PKG_VERSION").to_string();
-        self.state.save();
+        crate::handoff::note_seen_version(env!("CARGO_PKG_VERSION"), cx);
+        self.save_soon(cx);
         self.focus_terminal(window, cx);
         cx.notify();
     }
@@ -3843,14 +4103,10 @@ impl Workspace {
     /// Floating drop dock shown at the bottom of the window while dragging a tab:
     /// hover & drop onto any other Phantom window pill (or "+ Nouvelle fenêtre") without Alt+Tab!
     fn render_drag_dock(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
-        if !self.panes.read(cx).is_dragging() {
+        if !self.panes.read(cx).is_dragging_tab() {
             return None;
         }
-        let my_handle = window.window_handle();
-        let others: Vec<(AnyWindowHandle, WeakEntity<Workspace>)> = cx
-            .try_global::<WindowRegistry>()
-            .map(|reg| reg.0.iter().filter(|(_, h, _)| *h != my_handle).map(|(_, h, ws)| (*h, ws.clone())).collect())
-            .unwrap_or_default();
+        let others = self.other_windows(window, cx);
         let can_tear_off = self.panes.read(cx).total_tabs() > 1;
         if others.is_empty() && !can_tear_off {
             return None;
@@ -3894,7 +4150,7 @@ impl Workspace {
             .border_color(Hsla { a: 0.45, ..accent })
             .shadow(vec![shadow, halo]);
 
-        for (i, (target_handle, target_ws)) in others.into_iter().enumerate() {
+        for (i, (target_handle, target_ws, _)) in others.into_iter().enumerate() {
             let label = inal_ui::i18n::fill(t!("Drop into Window {n}"), &[("n", &(i + 2).to_string())]);
             dock = dock.child(
                 div()
@@ -3915,19 +4171,8 @@ impl Workspace {
                     .child(icon(IconName::AppWindow, px(14.), accent))
                     .child(label)
                     .drag_over::<inal_panes::DraggedTab>(move |s, _, _, _| hover_ring(s))
-                    .on_drop::<inal_panes::DraggedTab>(cx.listener(move |this, d: &inal_panes::DraggedTab, _window, cx| {
-                        let target_ws = target_ws.clone();
-                        if let Some(boxed) = this.panes.update(cx, |p, cx| p.detach_tab(d.pane(), d.item(), cx)) {
-                            // Use App::defer (not window.defer!) so transferring the last tab still succeeds after this window closes
-                            App::defer(cx, move |cx| {
-                                let _ = target_handle.update(cx, |_, win, cx| {
-                                    if let Some(ws) = target_ws.upgrade() {
-                                        ws.update(cx, |ws, cx| ws.receive_tab(boxed, win, cx));
-                                    }
-                                    win.activate_window();
-                                });
-                            });
-                        }
+                    .on_drop::<inal_panes::DraggedTab>(cx.listener(move |this, d: &inal_panes::DraggedTab, window, cx| {
+                        this.move_tab_to_window(d.pane(), d.item(), target_handle, target_ws.clone(), window, cx);
                     })),
             );
         }
@@ -3952,12 +4197,8 @@ impl Workspace {
                     .child(icon(IconName::Plus, px(14.), accent))
                     .child(t!("New window"))
                     .drag_over::<inal_panes::DraggedTab>(move |s, _, _, _| hover_ring(s))
-                    .on_drop::<inal_panes::DraggedTab>(cx.listener(|this, d: &inal_panes::DraggedTab, _window, cx| {
-                        if let Some(boxed) = this.panes.update(cx, |p, cx| p.detach_tab(d.pane(), d.item(), cx)) {
-                            App::defer(cx, move |cx| {
-                                crate::open_main_window(Start::Item(boxed), cx);
-                            });
-                        }
+                    .on_drop::<inal_panes::DraggedTab>(cx.listener(|this, d: &inal_panes::DraggedTab, window, cx| {
+                        this.move_tab_to_new_window(d.pane(), d.item(), window, cx);
                     })),
             );
         }
@@ -4001,13 +4242,38 @@ fn make_extensions(window: &mut Window, cx: &mut App) -> (Box<dyn PaneItem>, Mad
     (Box::new(item), Made::Extensions(view))
 }
 
+/// A folder on a network share other than WSL's. Looking at it waits for the server: a saved tab in one that cannot
+/// be reached held the window for seconds at every start, so such a tab starts in the home folder.
+fn on_another_computer(path: &Path) -> bool {
+    let s = path.as_os_str().to_string_lossy().replace('/', "\\");
+    let Some(mut rest) = s.strip_prefix("\\\\") else { return false };
+    // `\\?\C:\x` is a local path written long; `\\?\UNC\server\share` a network one
+    if let Some(long) = rest.strip_prefix("?\\").or_else(|| rest.strip_prefix(".\\")) {
+        let Some(unc) = long.get(..4).filter(|p| p.eq_ignore_ascii_case("UNC\\")).map(|_| &long[4..]) else { return false };
+        rest = unc;
+    }
+    let host = rest.split('\\').next().unwrap_or("").to_ascii_lowercase();
+    host != "wsl.localhost" && host != "wsl$"
+}
+
 /// An item from a saved layout. A terminal whose folder is gone starts in the home folder.
 fn make_saved(key: &str, made: &Rc<std::cell::RefCell<Vec<Made>>>, window: &mut Window, cx: &mut App) -> Option<Box<dyn PaneItem>> {
     let (item, m) = match parse_key(key)? {
-        Saved::Terminal { shell, cwd, agent, session, name } => {
-            let shell = (!shell.is_empty()).then(|| inal_term::pick_shell(&shell)).flatten();
+        Saved::Terminal { shell, cwd, agent, session, name, color } => {
+            let shell = (!shell.is_empty()).then(|| shells::find(&shell, cx).or_else(|| inal_term::pick_shell(&shell))).flatten();
             let attaching = session.is_some();
-            let (item, m) = make_terminal(SpawnOptions { shell, cwd: cwd.filter(|c| c.is_dir()), attach: session, name, ..Default::default() }, window, cx);
+            let (item, m) = make_terminal(
+                SpawnOptions {
+                    shell,
+                    cwd: cwd.filter(|c| !on_another_computer(c) && c.is_dir()),
+                    attach: session,
+                    name,
+                    tab_color: color.map(|hex| rgb(hex).into()),
+                    ..Default::default()
+                },
+                window,
+                cx,
+            );
             if !attaching && let (Some(agent_cmd), Made::Term(_, term)) = (agent, &m) {
                 let resume_line = match agent_cmd.as_str() {
                     "claude" => "claude --continue\r".to_string(),
@@ -4177,9 +4443,9 @@ impl Render for Workspace {
         }
         let sidebar_fade = (sidebar_w / self.state.sidebar_width.max(1.)).clamp(0., 1.);
 
-        let title_bar = self.render_title_bar(now, window, cx);
-        let status_bar = self.render_status_bar(cx);
-        let welcome = self.render_welcome_overlay(cx);
+        let title_bar = (!self.quake).then(|| self.render_title_bar(now, window, cx));
+        let status_bar = (!self.quake && !self.zen_mode).then(|| self.render_status_bar(cx));
+        let welcome = if self.quake { None } else { self.render_welcome_overlay(cx) };
         let whats_new = self.render_whats_new(cx);
         let drag_dock = self.render_drag_dock(window, cx);
         let menu = self.render_menu(now, window, cx);
@@ -4188,7 +4454,8 @@ impl Render for Workspace {
         let close_confirm = self.render_close_confirm(cx);
         div()
             .id("workspace")
-            .key_context(keys::CONTEXT)
+            // no shortcuts behind the question about a busy tab
+            .key_context(if !self.pending_close.is_empty() { "CloseQuestion" } else { keys::CONTEXT })
             .track_focus(&self.focus_handle)
             .relative()
             .size_full()
@@ -4197,29 +4464,28 @@ impl Render for Workspace {
             .bg(window_bg)
             .font_family(ui_font)
             .text_color(p.text)
+            // before the terminal, which has the keyboard while a menu is open and would send Esc to its program
+            .capture_key_down(cx.listener(|this, e: &KeyDownEvent, _, cx| {
+                let open = this.menu.as_ref().is_some_and(|m| !m.closing) || this.ctx_menu.as_ref().is_some_and(|m| !m.closing);
+                if open && e.keystroke.key == "escape" {
+                    this.close_menu(cx);
+                    this.close_ctx_menu(cx);
+                    cx.stop_propagation();
+                }
+            }))
             .on_key_down(cx.listener(|this, e: &KeyDownEvent, window, cx| {
-                if let Some(pending) = this.pending_close.as_ref() {
-                    let (pane, item) = (pending.pane, pending.item);
+                if !this.pending_close.is_empty() {
                     match e.keystroke.key.as_str() {
                         "escape" => {
-                            this.pending_close = None;
-                            this.focus_terminal(window, cx);
+                            this.cancel_close(window, cx);
                             cx.stop_propagation();
-                            cx.notify();
                         }
                         "enter" => {
-                            this.pending_close = None;
-                            this.panes.update(cx, |p, cx| p.close_item(pane, item, true, window, cx));
+                            this.confirm_close(window, cx);
                             cx.stop_propagation();
-                            cx.notify();
                         }
                         _ => {}
                     }
-                    return;
-                }
-                if this.ctx_menu.as_ref().is_some_and(|m| !m.closing) && e.keystroke.key == "escape" {
-                    this.close_ctx_menu(cx);
-                    cx.stop_propagation();
                 }
             }))
             .on_action(cx.listener(|this, _: &keys::NewTab, window, cx| this.open_terminal(None, None, window, cx)))
@@ -4263,12 +4529,18 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &keys::Tab9, window, cx| this.panes.update(cx, |p, cx| p.activate_tab(8, window, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabLeft, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(-1, cx))))
             .on_action(cx.listener(|this, _: &keys::MoveTabRight, _, cx| this.panes.update(cx, |p, cx| p.move_active_tab(1, cx))))
-            .on_action(cx.listener(|this, _: &keys::MoveTabToNewWindow, _, cx| {
-                if let Some(item) = this.panes.update(cx, |p, cx| p.take_active_tab(cx)) {
-                    crate::open_main_window(Start::Item(item), cx);
+            .on_action(cx.listener(|this, _: &keys::MoveTabToNewWindow, window, cx| {
+                let pane = this.panes.read(cx).active_pane();
+                if let Some(item) = this.panes.read(cx).active_item_id() {
+                    this.move_tab_to_new_window(pane, item, window, cx);
                 }
             }))
-            .on_action(cx.listener(|this, _: &keys::MoveTabToOtherWindow, window, cx| this.move_tab_to_other_window(window, cx)))
+            .on_action(cx.listener(|this, _: &keys::MoveTabToOtherWindow, window, cx| {
+                let pane = this.panes.read(cx).active_pane();
+                if let Some(item) = this.panes.read(cx).active_item_id() {
+                    this.move_tab_to_other_window(pane, item, window, cx);
+                }
+            }))
             .on_action(cx.listener(|this, _: &keys::ToggleZoom, _, cx| this.panes.update(cx, |p, cx| p.toggle_zoom(cx))))
             .on_action(cx.listener(|this, _: &keys::Equalize, _, cx| this.panes.update(cx, |p, cx| p.equalize(cx))))
             .on_action(cx.listener(|this, _: &keys::ToggleSidebar, window, cx| this.toggle_sidebar(window, cx)))
@@ -4316,7 +4588,7 @@ impl Render for Workspace {
                 if this.resizing_sidebar {
                     if e.pressed_button != Some(MouseButton::Left) {
                         this.resizing_sidebar = false;
-                        this.store();
+                        this.store(cx);
                     } else {
                         this.state.sidebar_width = f32::from(e.position.x).clamp(SIDEBAR_MIN, SIDEBAR_MAX);
                     }
@@ -4328,7 +4600,7 @@ impl Render for Workspace {
                 cx.listener(|this, _, _, cx| {
                     if this.resizing_sidebar {
                         this.resizing_sidebar = false;
-                        this.store();
+                        this.store(cx);
                         cx.notify();
                     }
                 }),
@@ -4380,7 +4652,7 @@ impl Render for Workspace {
                                     // a double-click puts the width back
                                     if e.click_count() == 2 {
                                         this.state.sidebar_width = state::DEFAULT_SIDEBAR;
-                                        this.store();
+                                        this.store(cx);
                                         cx.notify();
                                     }
                                 })),
@@ -4396,7 +4668,7 @@ impl Render for Workspace {
                             .when_some(welcome, |d, w| d.child(w)),
                     ),
             )
-            .when(!self.zen_mode, |d| d.child(status_bar))
+            .when_some(status_bar, |d, b| d.child(b))
             .when_some(toasts, |d, t| d.child(t))
             .when_some(menu, |d, m| d.child(m))
             .when_some(ctx_menu, |d, m| d.child(m))

@@ -29,7 +29,11 @@ use crate::shells::{ShellProfile, launch_command, pick_shell};
 use crate::{Activity, ProgressState, ShellMark, SpawnOptions, TerminalEvent, actions, keys, mouse};
 
 /// Space between the view's edge and the grid.
-pub(crate) const PAD_Y: f32 = 8.0;
+fn pad(cx: &App) -> (f32, f32) {
+    let x = f32::from(Settings::get(cx).padding);
+    let y = (x * 2.0 / 3.0).round().max(4.0);
+    (x, y)
+}
 
 fn base_font_weight(cx: &App) -> FontWeight {
     match Settings::get(cx).font_weight.as_str() {
@@ -51,6 +55,11 @@ const BLINK_OFF: f32 = 0.28;
 const BLINK_IDLE: Duration = Duration::from_secs(20);
 /// Time between frames while the blink fades.
 const BLINK_FADE_STEP: Duration = Duration::from_millis(33);
+/// A command that just started is looked up after this long, in a list of processes no older than that.
+const PROC_KICK: Duration = Duration::from_millis(120);
+/// The once-a-second lookup takes a list another terminal made within this time.
+#[cfg(windows)]
+const PROC_SHARED: Duration = Duration::from_millis(500);
 const SCROLLBAR_LINGER: Duration = Duration::from_millis(1100);
 /// A new grid size is given to the PTY once it has held this long: a window drag or the sidebar's and splits' springs
 /// would otherwise reflow the scrollback and resize ConPTY every frame. The old size is drawn meanwhile.
@@ -162,6 +171,7 @@ pub struct TerminalView {
     _events: Option<Task<()>>,
     _proc_poll: Option<Task<()>>,
     _proc_kick: Option<Task<()>>,
+    _agent_idle: Option<Task<()>>,
     _spawn_fallback: Option<Task<()>>,
 
     pub(crate) geometry: Option<Geometry>,
@@ -230,6 +240,12 @@ pub struct TerminalView {
     commands: Vec<CommandBlock>,
     /// Exit code reported by the last OSC 133;D mark.
     last_exit_code: Option<i32>,
+    /// When the current command started executing (from OSC 133;C or Enter at the prompt).
+    cmd_started: Option<Instant>,
+    /// Wall-clock duration of the most recently finished command.
+    last_command_duration: Option<Duration>,
+    /// Inferred working state for coding agents (Antigravity, Codex, Gemini…) that do not emit OSC 7501.
+    agent_working: bool,
     /// Recently copied command block `(prompt_abs, when)` to briefly show a check mark.
     copied_block: Option<(usize, Instant)>,
     find: Option<FindState>,
@@ -289,6 +305,7 @@ impl TerminalView {
         let profile_cwd = shell.as_ref().and_then(|s| s.cwd.clone()).filter(|p| p.is_dir());
         let cwd = opts.cwd.clone().filter(|p| p.is_dir()).or(profile_cwd).or_else(|| (!is_wsl).then(home_dir).flatten());
         let name = opts.name.clone().filter(|n| !n.trim().is_empty()).map(SharedString::from);
+        let tab_color = opts.tab_color;
         let focus_handle = cx.focus_handle();
         let subs = vec![
             cx.observe_global::<Theme>(|this, cx| {
@@ -329,7 +346,7 @@ impl TerminalView {
             cmd_osc_title: false,
             dynamic_titles: Settings::get(cx).dynamic_tab_titles,
             has_shell_marks: false,
-            tab_color: None,
+            tab_color,
             cwd,
             font_size: None,
             engine: None,
@@ -342,6 +359,7 @@ impl TerminalView {
             _events: None,
             _proc_poll: None,
             _proc_kick: None,
+            _agent_idle: None,
             _spawn_fallback: Some(fallback),
             geometry: None,
             cell_px: (8, 16),
@@ -391,6 +409,9 @@ impl TerminalView {
             pending_paste: None,
             commands: Vec::new(),
             last_exit_code: None,
+            cmd_started: None,
+            last_command_duration: None,
+            agent_working: false,
             copied_block: None,
             find: None,
             find_gen: 0,
@@ -542,6 +563,11 @@ impl TerminalView {
         self.shell.as_ref()
     }
 
+    /// The shell's profile id ("pwsh", "cmd", "git-bash", "wsl:Ubuntu"…), empty when not known.
+    fn shell_id(&self) -> &str {
+        self.shell.as_ref().map_or("", |s| s.id.as_str())
+    }
+
     /// Whether this terminal runs inside WSL.
     pub fn is_wsl(&self) -> bool {
         self.shell.as_ref().is_some_and(|s| s.id == "wsl" || s.id.starts_with("wsl:"))
@@ -654,7 +680,7 @@ impl TerminalView {
         let text = self.engine.as_ref().and_then(|e| e.term.lock().selection_to_string());
         match text {
             Some(text) if !text.is_empty() => {
-                cx.write_to_clipboard(ClipboardItem::new_string(text));
+                crate::clip::copy(text, cx);
                 true
             }
             _ => false,
@@ -664,7 +690,7 @@ impl TerminalView {
     /// Pastes the clipboard: its text; else an image as the path of a PNG made from it (encoded off the UI thread),
     /// or copied files as their paths.
     pub fn paste_clipboard(&mut self, cx: &mut Context<Self>) {
-        if let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) {
+        if let Some(text) = crate::clip::text(cx) {
             // a program that asked for bracketed paste (Claude Code, PSReadLine) or a full-screen one takes the text
             // as text: nothing runs by itself, so nothing to warn about
             let guarded = !self.mode().intersects(TermMode::BRACKETED_PASTE | TermMode::ALT_SCREEN);
@@ -676,9 +702,9 @@ impl TerminalView {
             self.paste(&text, cx);
             return;
         }
-        let is_wsl = self.is_wsl();
+        let shell = self.shell_id().to_string();
         match crate::clip::read_other() {
-            Some(crate::clip::Other::Files(paths)) => self.paste(&crate::clip::quote_paths_for(&paths, is_wsl), cx),
+            Some(crate::clip::Other::Files(paths)) => self.paste(&crate::clip::quote_paths_for(&paths, &shell), cx),
             Some(image) => {
                 let started = Instant::now();
                 let task = cx.background_executor().spawn(async move { crate::clip::save_png(image) });
@@ -686,8 +712,8 @@ impl TerminalView {
                     Ok(path) => {
                         log::info!("pasted image saved in {:?}: {}", started.elapsed(), path.display());
                         let _ = this.update(cx, |this, cx| {
-                            let wsl = this.is_wsl();
-                            this.paste(&crate::clip::quote_paths_for(&[path], wsl), cx);
+                            let shell = this.shell_id().to_string();
+                            this.paste(&crate::clip::quote_paths_for(&[path], &shell), cx);
                         });
                     }
                     Err(e) => log::warn!("could not paste the image: {e}"),
@@ -830,7 +856,27 @@ impl TerminalView {
             ProgressState::Indeterminate => Some(Activity::Working(None)),
             ProgressState::Error(_) => Some(Activity::Error { fade: 1.0 }),
         };
-        from_status.or(from_progress).or(self.attention.map(|since| Activity::Attention { since }))
+        let from_agent_fallback = (self.exited.is_none() && self.is_agent() && self.agent_working).then_some(Activity::Working(None));
+        from_status
+            .or(from_progress)
+            .or(from_agent_fallback)
+            .or(self.attention.map(|since| Activity::Attention { since }))
+    }
+
+    /// Wall-clock duration of the last finished shell command, when start and OSC 133;D were seen.
+    pub fn last_command_duration(&self) -> Option<Duration> {
+        self.last_command_duration
+    }
+
+    /// Whether a coding agent (Claude Code, Antigravity, Codex, Gemini, Aider, OpenCode) appears to be running.
+    pub fn is_agent(&self) -> bool {
+        if self.is_claude() {
+            return true;
+        }
+        let app = self.status.summary().and_then(|r| r.app.as_deref()).unwrap_or("").to_ascii_lowercase();
+        ["antigravity", "claude", "codex", "gemini", "aider", "opencode"].iter().any(|k| {
+            app.contains(k) || title_names(&self.title, k) || self.proc_title.as_deref().is_some_and(|t| title_names(t, k))
+        })
     }
 
     /// The latest OSC 9;4 progress bar state.
@@ -886,6 +932,23 @@ impl TerminalView {
         self.copy_block_output(prompt_abs, cx)
     }
 
+    /// `n` lines fell off the top of a full history: every kept line number moves up by as many, and a command whose
+    /// prompt is gone with them is forgotten (its output can no longer be copied whole).
+    fn lines_dropped(&mut self, n: usize) {
+        self.commands.retain_mut(|c| {
+            if c.prompt_abs < n {
+                return false;
+            }
+            c.prompt_abs -= n;
+            c.output_start_abs = c.output_start_abs.map(|l| l.saturating_sub(n));
+            c.output_end_abs = c.output_end_abs.map(|l| l.saturating_sub(n));
+            true
+        });
+        self.prompt_abs = self.prompt_abs.and_then(|l| l.checked_sub(n));
+        self.prompt_end = self.prompt_end.and_then(|(l, c)| l.checked_sub(n).map(|l| (l, c)));
+        self.copied_block = self.copied_block.and_then(|(l, t)| l.checked_sub(n).map(|l| (l, t)));
+    }
+
     /// Copies the output of the command block identified by `prompt_abs` to the clipboard.
     pub fn copy_block_output(&mut self, prompt_abs: usize, cx: &mut Context<Self>) -> bool {
         let Some(engine) = &self.engine else { return false };
@@ -908,7 +971,7 @@ impl TerminalView {
         if text.is_empty() {
             return false;
         }
-        cx.write_to_clipboard(ClipboardItem::new_string(text));
+        crate::clip::copy(text, cx);
         self.copied_block = Some((prompt_abs, Instant::now()));
         cx.notify();
         cx.spawn(async move |this, cx| {
@@ -959,7 +1022,7 @@ impl TerminalView {
     /// Whether the program reporting its status is Claude Code (its OSC 7501 `app`, else the title it set).
     pub fn is_claude(&self) -> bool {
         let app = self.status.summary().and_then(|r| r.app.as_deref()).unwrap_or("");
-        app.to_ascii_lowercase().contains("claude") || self.title.to_lowercase().contains("claude")
+        app.to_ascii_lowercase().contains("claude") || title_names(&self.title, "claude")
     }
 
     /// Marks the terminal as wanting a look (the app calls this for a bell or notification in a tab not in view).
@@ -1002,7 +1065,11 @@ impl TerminalView {
         self._events = None;
         self.progress = ProgressState::None;
         self._proc_poll = None;
+        self._agent_idle = None;
         self.proc_title = None;
+        self.agent_working = false;
+        self.cmd_started = None;
+        self.last_command_duration = None;
         self.at_prompt = false;
         self.prompt_abs = None;
         self.prompt_end = None;
@@ -1216,7 +1283,7 @@ impl TerminalView {
     /// Triggers a quick one-shot foreground check shortly after a command starts.
     fn kick_foreground_poll(&mut self, cx: &mut Context<Self>) {
         self._proc_kick = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(Duration::from_millis(120)).await;
+            cx.background_executor().timer(PROC_KICK).await;
             let Ok(Some((pid, pgrp, is_remote))) = this.read_with(cx, |this, _| this.foreground_query()) else {
                 return;
             };
@@ -1225,7 +1292,7 @@ impl TerminalView {
                 {
                     let _ = (pgrp, is_remote);
                     cx.background_executor()
-                        .spawn(async move { crate::conpty::foreground_child_name(pid).map(SharedString::from) })
+                        .spawn(async move { crate::conpty::foreground_child_name(pid, PROC_KICK).map(SharedString::from) })
                         .await
                 }
                 #[cfg(unix)]
@@ -1270,7 +1337,7 @@ impl TerminalView {
                     {
                         let _ = (pgrp, is_remote);
                         cx.background_executor()
-                            .spawn(async move { crate::conpty::foreground_child_name(pid).map(SharedString::from) })
+                            .spawn(async move { crate::conpty::foreground_child_name(pid, PROC_SHARED).map(SharedString::from) })
                             .await
                     }
                     #[cfg(unix)]
@@ -1336,6 +1403,7 @@ impl TerminalView {
 
     fn handle_event(&mut self, event: EngineEvent, cx: &mut Context<Self>) {
         match event {
+            EngineEvent::LinesDropped(n) => self.lines_dropped(n),
             EngineEvent::Cwd(path) => {
                 if self.cwd.as_ref() != Some(&path) {
                     let old_title = self.title();
@@ -1349,7 +1417,8 @@ impl TerminalView {
                 }
             }
             EngineEvent::LinuxCwd(linux_path) => {
-                if let Some(distro) = self.wsl_distro() {
+                // (a ".." could climb out of the distro's share to another server)
+                if let Some(distro) = self.wsl_distro().filter(|_| !linux_path.split('/').any(|part| part == "..")) {
                     let rel = linux_path.trim_start_matches('/').replace('/', "\\");
                     let unc = if rel.is_empty() {
                         PathBuf::from(format!(r"\\wsl.localhost\{distro}"))
@@ -1416,6 +1485,12 @@ impl TerminalView {
                         self.prompt_abs = Some(abs_line);
                         self.prompt_end = None;
                         self.command_selected = false;
+                        self.cmd_started = None;
+                        if self.agent_working {
+                            self.agent_working = false;
+                            self._agent_idle = None;
+                            cx.emit(TerminalEvent::StatusChanged);
+                        }
                         if self.status.summary().is_some_and(|r| matches!(r.state, crate::status::State::Working | crate::status::State::Blocked)) {
                             self.status.expire();
                             cx.emit(TerminalEvent::StatusChanged);
@@ -1438,6 +1513,7 @@ impl TerminalView {
                     }
                     ShellMark::CommandStart => {
                         self.at_prompt = false;
+                        self.cmd_started = Some(Instant::now());
                         self.kick_foreground_poll(cx);
                         if let Some(last) = self.commands.last_mut() {
                             let start = if abs_line <= last.prompt_abs { last.prompt_abs.saturating_add(1) } else { abs_line };
@@ -1445,6 +1521,7 @@ impl TerminalView {
                         }
                     }
                     ShellMark::CommandEnd(code) => {
+                        self.last_command_duration = self.cmd_started.take().map(|t| t.elapsed());
                         if let Some(last) = self.commands.last_mut() {
                             let start = last.output_start_abs.unwrap_or_else(|| last.prompt_abs.saturating_add(1));
                             let end_opt = if col == 0 {
@@ -1470,7 +1547,26 @@ impl TerminalView {
                 cx.notify();
             }
             EngineEvent::Term(event) => match event {
-                Event::Wakeup | Event::MouseCursorDirty | Event::CursorBlinkingChange => self.content_gen += 1,
+                Event::Wakeup => {
+                    self.content_gen += 1;
+                    if self.exited.is_none() && self.is_agent() && self.status.summary().is_none() {
+                        if !self.agent_working {
+                            self.agent_working = true;
+                            cx.emit(TerminalEvent::StatusChanged);
+                        }
+                        self._agent_idle = Some(cx.spawn(async move |this, cx| {
+                            cx.background_executor().timer(Duration::from_millis(2500)).await;
+                            let _ = this.update(cx, |this, cx| {
+                                if this.agent_working {
+                                    this.agent_working = false;
+                                    cx.emit(TerminalEvent::StatusChanged);
+                                    cx.notify();
+                                }
+                            });
+                        }));
+                    }
+                }
+                Event::MouseCursorDirty | Event::CursorBlinkingChange => self.content_gen += 1,
                 Event::Title(title) => {
                     let old_title = self.title();
                     let shell_name = self.shell.as_ref().map(|s| s.name.as_str()).unwrap_or("");
@@ -1502,7 +1598,7 @@ impl TerminalView {
                     cx.emit(TerminalEvent::Bell);
                 }
                 Event::PtyWrite(text) => self.write(text.into_bytes()),
-                Event::ClipboardStore(_, text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
+                Event::ClipboardStore(_, text) => crate::clip::copy(text, cx),
                 // OSC 52 reads go unanswered, as in Windows Terminal: any program (or a file that is merely printed)
                 // could otherwise take the clipboard. Writes (copying) are honoured.
                 Event::ClipboardLoad(..) => {}
@@ -1580,6 +1676,9 @@ impl TerminalView {
         self.command_selected = false;
         let is_bracketed_paste = bytes.starts_with(b"\x1b[200~");
         if !is_bracketed_paste && (bytes.contains(&b'\r') || bytes.contains(&b'\n')) {
+            if self.at_prompt && self.cmd_started.is_none() {
+                self.cmd_started = Some(Instant::now());
+            }
             self.at_prompt = false;
             self.prompt_abs = None;
             self.prompt_end = None;
@@ -1604,6 +1703,7 @@ impl TerminalView {
         let settings = Settings::get(cx);
         if let Some(e) = &self.engine {
             e.term.lock().set_options(crate::engine::config(settings.scrollback as usize, settings_cursor(settings)));
+            e.shared.history_limit.store(settings.scrollback as usize, std::sync::atomic::Ordering::Relaxed);
         }
         let dynamic = settings.dynamic_tab_titles;
         if dynamic != self.dynamic_titles {
@@ -1716,17 +1816,13 @@ impl TerminalView {
         let cell = size(cell_w, line_h);
         self.cell_px = ((f32::from(cell_w) * scale).round() as u16, (f32::from(line_h) * scale).round() as u16);
 
-        let (pad_x, visual_effect) = {
-            let s = Settings::get(cx);
-            let fx = match s.visual_effect.as_str() {
-                "glow" => 1,
-                "crt" => 2,
-                "cyber" => 3,
-                _ => 0,
-            };
-            (f32::from(s.padding), fx)
+        let (pad_x, pad_y) = pad(cx);
+        let visual_effect = match Settings::get(cx).visual_effect.as_str() {
+            "glow" => 1,
+            "crt" => 2,
+            "cyber" => 3,
+            _ => 0,
         };
-        let pad_y = (pad_x * 0.67).max(4.0);
         let inner_w = (f32::from(bounds.size.width) - 2.0 * pad_x).max(0.0);
         let inner_h = (f32::from(bounds.size.height) - 2.0 * pad_y).max(0.0);
         let cols = ((inner_w / f32::from(cell_w)).floor() as usize).clamp(2, 2000);
@@ -2032,14 +2128,11 @@ impl TerminalView {
 
         frame.mouse_cursor = if self.hover.is_some() {
             CursorStyle::PointingHand
-        } else if self.scrollbar_hover
-            || self.scrollbar_drag.is_some()
-            || (mode.intersects(TermMode::MOUSE_MODE) && !window.modifiers().shift)
-        {
-            // the scrollbar, or a program that takes the mouse (Shift selects text there)
-            CursorStyle::Arrow
-        } else {
+        } else if self.drag.as_ref().is_some_and(|d| d.started) {
+            // the I-beam only while selecting text
             CursorStyle::IBeam
+        } else {
+            CursorStyle::Arrow
         };
 
         let locked_for = locked_at.elapsed();
@@ -2151,7 +2244,7 @@ impl TerminalView {
             return;
         }
         if e.button == MouseButton::Left && link_mod(&e.modifiers) && self.hover.is_some() {
-            self.open_hover(cx);
+            self.open_hover(e.modifiers.shift, cx);
             return;
         }
         let Some((pt, side, cell)) = self.grid_point(e.position) else { return };
@@ -2346,9 +2439,12 @@ impl TerminalView {
         }
         if let Some(drag) = self.drag.take()
             && drag.started
-            && Settings::get(cx).copy_on_select
         {
-            self.copy(cx);
+            // the pointer changes back
+            cx.notify();
+            if Settings::get(cx).copy_on_select {
+                self.copy(cx);
+            }
         }
     }
 
@@ -2581,8 +2677,8 @@ impl TerminalView {
             return None;
         }
         let cols = grid.columns();
-        // an OSC 8 hyperlink
-        if let Some(link) = grid[pt].hyperlink() {
+        // an OSC 8 hyperlink; one whose target is not opened (see `links::hidden_target`) is read as its text
+        if let Some((link, hidden)) = grid[pt].hyperlink().and_then(|l| links::hidden_target(l.uri()).map(|h| (l, h))) {
             let id = link.clone();
             let (mut s, mut e) = (pt, pt);
             while s.column.0 > 0 && grid[GridPoint::new(s.line, s.column - 1)].hyperlink().as_ref() == Some(&id) {
@@ -2591,7 +2687,11 @@ impl TerminalView {
             while e.column.0 + 1 < cols && grid[GridPoint::new(e.line, e.column + 1)].hyperlink().as_ref() == Some(&id) {
                 e.column += 1;
             }
-            return Some(HoverLink { start: s, end: e, target: LinkTarget::Url(link.uri().to_string()) });
+            let target = match hidden {
+                links::HiddenTarget::Web(url) => LinkTarget::Url(url),
+                links::HiddenTarget::File(path) => LinkTarget::Path(path),
+            };
+            return Some(HoverLink { start: s, end: e, target });
         }
         // the logical line around the point (rows joined by wrapping), as characters with their cells
         let mut first = pt.line;
@@ -2710,7 +2810,20 @@ impl TerminalView {
                     .iter()
                     .position(|c| *c == pt)
                     .or_else(|| cells.iter().position(|c| c.line == pt.line && c.column.0 + 1 == pt.column.0))?;
-                let found = links::find(&chars, at)?;
+                // a path with spaces in it ("…\\palmera drone v1.mp4"), when the word under the pointer is no link
+                // by itself: only one that exists
+                let cwd = self.cwd.clone();
+                let spaced = || {
+                    links::find_spaced_path(&chars, at, |p| links::resolve_path(p, cwd.as_deref()).is_some())
+                        .map(|(text, range)| (Candidate::Path(text), range))
+                };
+                let found = match links::find(&chars, at) {
+                    Some((Candidate::Path(p), range)) if links::resolve_path(&p, self.cwd.as_deref()).is_none() => {
+                        spaced().unwrap_or((Candidate::Path(p), range))
+                    }
+                    Some(found) => found,
+                    None => spaced()?,
+                };
                 (chars, cells, found)
             }
         };
@@ -2719,6 +2832,11 @@ impl TerminalView {
             Some((t, result)) if *t == token => result.clone(),
             _ => {
                 let result = match candidate {
+                    // a file: address opens like a path, never as an address Windows would run
+                    Candidate::Url(u) if u.get(..7).is_some_and(|s| s.eq_ignore_ascii_case("file://")) => match links::hidden_target(&u) {
+                        Some(links::HiddenTarget::File(path)) => Some(LinkTarget::Path(path)),
+                        _ => None,
+                    },
                     Candidate::Url(u) => Some(LinkTarget::Url(u)),
                     Candidate::Web(a) => Some(
                         links::resolve_path(&a, self.cwd.as_deref()).map(LinkTarget::Path).unwrap_or_else(|| LinkTarget::Url(format!("https://{a}"))),
@@ -2739,10 +2857,12 @@ impl TerminalView {
         Some(HoverLink { start: cells[range.start], end, target })
     }
 
-    fn open_hover(&mut self, cx: &mut Context<Self>) {
+    /// Opens the link under the mouse; with shift (Ctrl+Shift+click) a path is shown in the folder it is in instead.
+    fn open_hover(&mut self, shift: bool, cx: &mut Context<Self>) {
         let Some(h) = self.hover.clone() else { return };
         match h.target {
             LinkTarget::Url(u) => cx.open_url(&u),
+            LinkTarget::Path(p) if shift => cx.reveal_path(&p),
             LinkTarget::Path(p) => cx.emit(TerminalEvent::OpenPath(p)),
         }
     }
@@ -2833,8 +2953,8 @@ impl TerminalView {
                 && !alt_screen
                 && !kitty_proto
                 && !self.is_claude()
-                && self.is_windows_console_shell()
-                && (self.at_prompt || self.shell.as_ref().is_some_and(|s| s.id == "cmd")) =>
+                && (self.is_windows_console_shell() || Settings::get(cx).ctrl_a_selects_line)
+                && (self.at_prompt || (!self.has_shell_marks && self.proc_title.is_none())) =>
             {
                 self.select_command_line(cx);
                 true
@@ -2916,6 +3036,14 @@ impl TerminalView {
             if !self.keys_down.contains(&ks.key) {
                 self.keys_down.push(ks.key.clone());
             }
+            if key == "enter" && plain && self.at_prompt {
+                if self.cmd_started.is_none() {
+                    self.cmd_started = Some(Instant::now());
+                }
+                self.at_prompt = false;
+                self.prompt_abs = None;
+                self.prompt_end = None;
+            }
             self.marked_text = None;
             self.input(bytes, cx);
             cx.stop_propagation();
@@ -2957,7 +3085,7 @@ impl TerminalView {
                 self.set_find_query(q, cx);
             }
             "v" if m.control || m.platform => {
-                if let Some(text) = cx.read_from_clipboard().and_then(|i| i.text()) {
+                if let Some(text) = crate::clip::text(cx) {
                     let mut q = self.find.as_ref().map(|f| f.query.clone()).unwrap_or_default();
                     q.push_str(text.lines().next().unwrap_or(""));
                     self.set_find_query(q, cx);
@@ -3435,6 +3563,9 @@ impl TerminalView {
             .map(|f| (f.query.clone(), f.missing, f.case_sensitive, f.use_regex, f.regex_invalid, f.total_matches, f.current_index))
             .unwrap_or_default();
         let empty = query.is_empty();
+        // a narrow pane: as wide as fits, without the count and the two switches where they would push the rest out
+        let width = self.geometry.map_or(310.0, |g| (f32::from(g.bounds.size.width) - 32.0).min(310.0));
+        let roomy = width >= 270.0;
         let status_text: Option<(String, Hsla)> = if empty {
             None
         } else if regex_invalid {
@@ -3479,7 +3610,7 @@ impl TerminalView {
                     .pl_3()
                     .pr_1()
                     .py_1()
-                    .min_w(px(310.0))
+                    .w(px(width))
                     .rounded_lg()
                     .bg(p.card_bg)
                     .border_1()
@@ -3491,8 +3622,11 @@ impl TerminalView {
                     .child(
                         div()
                             .flex_1()
+                            .min_w(px(24.0))
+                            .overflow_hidden()
                             .flex()
                             .items_center()
+                            .justify_start()
                             .px_1()
                             .font(mono)
                             .text_color(if empty { p.text_tertiary } else { p.text })
@@ -3500,9 +3634,11 @@ impl TerminalView {
                             .when(!empty, |d| d.child(query.clone()))
                             .child(div().w(px(1.5)).h(px(14.0)).ml(px(1.0)).bg(p.accent)),
                     )
-                    .when_some(status_text, |d, (txt, col)| d.child(div().text_xs().text_color(col).px_1().child(txt)))
-                    .child(toggle_btn("find-case", "Aa", case_sensitive, t!("Match case")).on_click(cx.listener(|this, _, _, cx| this.toggle_find_case(cx))))
-                    .child(toggle_btn("find-regex", ".*", use_regex, t!("Use regex")).on_click(cx.listener(|this, _, _, cx| this.toggle_find_regex(cx))))
+                    .when_some(status_text.filter(|_| roomy), |d, (txt, col)| d.child(div().text_xs().text_color(col).px_1().child(txt)))
+                    .when(roomy, |d| {
+                        d.child(toggle_btn("find-case", "Aa", case_sensitive, t!("Match case")).on_click(cx.listener(|this, _, _, cx| this.toggle_find_case(cx))))
+                            .child(toggle_btn("find-regex", ".*", use_regex, t!("Use regex")).on_click(cx.listener(|this, _, _, cx| this.toggle_find_regex(cx))))
+                    })
                     .child(
                         inal_ui::widgets::icon_button("find-prev", gpui_kit::assets::IconName::ChevronUp)
                             .tooltip(t!("Previous match"))
@@ -3782,6 +3918,25 @@ fn link_mod(m: &gpui_kit::Modifiers) -> bool {
     if cfg!(target_os = "macos") { m.platform } else { m.control }
 }
 
+/// Whether a title has this agent's name as a word of its own ("✳ Claude Code"): a folder in it (`~/gemini-app`) is none.
+fn title_names(title: &str, agent: &str) -> bool {
+    title.split_whitespace().any(|w| w.eq_ignore_ascii_case(agent))
+}
+
+/// Formats a command duration compactly (e.g. `1.4s`, `14s`, `2m 05s`, `1h 03m`).
+pub fn format_duration(d: Duration) -> String {
+    let secs = d.as_secs();
+    if secs < 10 {
+        format!("{:.1}s", d.as_secs_f64())
+    } else if secs < 60 {
+        format!("{secs}s")
+    } else if secs < 3600 {
+        format!("{}m {:02}s", secs / 60, secs % 60)
+    } else {
+        format!("{}h {:02}m", secs / 3600, (secs % 3600) / 60)
+    }
+}
+
 /// How many lines Windows scrolls per wheel notch (Settings › Mouse), 3 unless set otherwise.
 #[cfg(windows)]
 fn wheel_lines_per_notch() -> f32 {
@@ -3976,7 +4131,17 @@ fn smart_select_range(chars: &[char], col: usize) -> Option<(usize, usize)> {
 
 #[cfg(test)]
 mod tests {
-    use super::{PasteWarning, blink_alpha, classify_paste, escape_regex, smart_select_range};
+    use super::{PasteWarning, blink_alpha, classify_paste, escape_regex, smart_select_range, title_names};
+
+    #[test]
+    fn a_folder_named_after_an_agent_is_no_agent() {
+        for title in ["Gemini CLI", "gemini", "◇ Gemini - shop"] {
+            assert!(title_names(title, "gemini"), "{title}");
+        }
+        for title in ["user@pc: ~/gemini-app", "MINGW64:/c/work/gemini", "gemini-app", ""] {
+            assert!(!title_names(title, "gemini"), "{title}");
+        }
+    }
 
     #[test]
     fn the_blink_holds_then_fades_softly() {

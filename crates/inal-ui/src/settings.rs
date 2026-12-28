@@ -76,14 +76,8 @@ pub struct Settings {
     pub tint: i32,
     /// Visual shader effect over the terminal: "none", "glow" (cursor neon halo), "crt" (CRT scanlines), or "cyber" (both).
     pub visual_effect: String,
-    /// Inner terminal padding in pixels: 6 (compact), 12 (normal), 18 (comfort), 24 (wide).
-    pub padding: u16,
-    /// Enable coding font ligatures (`!=`, `=>`, `->`) in the terminal.
-    pub font_ligatures: bool,
     /// Play a subtle system sound when a background AI agent finishes or asks for input.
     pub ai_notify_sound: bool,
-    /// Where a new tab opens by default: "home" (user profile) or "active" (current tab's folder).
-    pub new_tab_dir: String,
     /// Custom keybindings: action id -> GPUI keystroke (e.g. "new_tab" -> "ctrl-t"); empty string unbinds.
     pub keybindings: BTreeMap<String, String>,
     /// Notification sound preset: "off", "chime", "ping", "bell" or "system".
@@ -101,6 +95,8 @@ pub struct Settings {
     pub right_click_menu: bool,
     /// Ask for confirmation before closing a tab with a running process or active agent.
     pub confirm_close_busy: bool,
+    /// Let Ctrl+A select the command line in Unix/WSL shells too (off sends Ctrl+A as start of line).
+    pub ctrl_a_selects_line: bool,
     /// Enable coding font ligatures (`=>`, `!=`, `->`) in the terminal.
     pub font_ligatures: bool,
     /// Tab titles follow the tab: the running command, a title the program set, else the working folder's name. Off: an
@@ -151,10 +147,7 @@ impl Default for Settings {
             accent: String::new(),
             tint: -1,
             visual_effect: "none".into(),
-            padding: 12,
-            font_ligatures: false,
             ai_notify_sound: true,
-            new_tab_dir: "home".into(),
             keybindings: BTreeMap::new(),
             notification_sound: "inalterm".into(),
             sound_on_done: true,
@@ -163,10 +156,11 @@ impl Default for Settings {
             sound_only_background: true,
             right_click_menu: false,
             confirm_close_busy: true,
+            ctrl_a_selects_line: false,
             font_ligatures: false,
             dynamic_tab_titles: true,
             padding: 12,
-            new_tab_dir: "active".into(),
+            new_tab_dir: "home".into(),
             quake: false,
             quake_key: "win-`".into(),
             shells: Vec::new(),
@@ -176,11 +170,18 @@ impl Default for Settings {
 
 impl Global for Settings {}
 
+/// Why settings.toml can't be read (`None`: it can). The settings in use are then the last good ones, or the defaults
+/// after a start, so the window tells it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SettingsError(pub Option<String>);
+
+impl Global for SettingsError {}
+
 impl Settings {
     /// Reads the file. A key that can't be read keeps its default and the rest still apply; a file that isn't TOML is
-    /// an error (most likely written right now).
+    /// an error, told in one line ("line 4: invalid escape sequence").
     pub fn parse(text: &str) -> Result<Settings, String> {
-        let user: toml::Table = text.parse().map_err(|e: toml::de::Error| e.to_string())?;
+        let user: toml::Table = text.parse().map_err(|e| mistake(text, &e))?;
         let mut good = toml::Table::new();
         for (k, v) in user {
             let mut trial = good.clone();
@@ -212,7 +213,6 @@ impl Settings {
         if !matches!(self.visual_effect.as_str(), "none" | "glow" | "crt" | "cyber") {
             self.visual_effect = "none".into();
         }
-        self.padding = self.padding.clamp(4, 36);
         self.keybindings.retain(|k, _| !k.trim().is_empty());
         if !matches!(self.notification_sound.as_str(), "off" | "inalterm" | "chime" | "ping" | "bell" | "system") {
             self.notification_sound = d.notification_sound;
@@ -267,7 +267,13 @@ impl Settings {
     }
 
     pub fn save(&self) -> std::io::Result<()> {
-        crate::paths::write_atomic(&crate::paths::settings_file(), self.to_toml().as_bytes())
+        let path = crate::paths::settings_file();
+        // a file with a typo was never read: keep it, or everything the user set in it is gone
+        if let Some(Err(e)) = Settings::load() {
+            log::warn!("settings.toml could not be read ({e}): kept as settings.toml.bak");
+            std::fs::copy(&path, path.with_extension("toml.bak"))?;
+        }
+        crate::paths::write_atomic(&path, self.to_toml().as_bytes())
     }
 
     /// The look keys as overrides of rustyfiles' settings.
@@ -315,6 +321,15 @@ impl Settings {
     }
 }
 
+/// A mistake in the file's TOML and its line; the parser's own text takes several lines.
+fn mistake(text: &str, e: &toml::de::Error) -> String {
+    let what = e.message().lines().next().unwrap_or_default();
+    match e.span().and_then(|at| text.get(..at.start)) {
+        Some(before) => format!("line {}: {what}", before.matches('\n').count() + 1),
+        None => what.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -329,6 +344,13 @@ mod tests {
         let s = Settings::parse("font_size = \"big\"\nfont_family = \"Consolas\"\nunknown = 3").unwrap();
         assert_eq!(s.font_size, Settings::default().font_size);
         assert_eq!(s.font_family, "Consolas");
+    }
+
+    #[test]
+    fn a_mistake_is_told_in_one_line_with_its_place() {
+        let mistake = Settings::parse("font_size = 15.0\n\n[[shells]]\ncwd = \"E:\\work\"\n").unwrap_err();
+        assert!(mistake.starts_with("line 4: "), "{mistake}");
+        assert_eq!(mistake.lines().count(), 1, "{mistake}");
     }
 
     #[test]

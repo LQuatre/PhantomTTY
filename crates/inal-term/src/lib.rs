@@ -40,8 +40,9 @@ use std::path::PathBuf;
 pub use osc::ProgressState;
 pub use osc::ShellMark;
 pub use shells::{ShellProfile, detect_shells, install_wsl_integration, pick_shell};
-pub use view::TerminalView;
-pub use clip::paste_dir;
+pub use view::{TerminalView, format_duration};
+pub use clip::{copy, paste_dir};
+pub use links::runs_when_opened;
 
 /// Terminal actions, for the command palette and key bindings ("Terminal" key context). The usual keys (ctrl-shift-c,
 /// ctrl-v, ctrl-shift-f, shift-pageup...) work without binding these.
@@ -107,6 +108,8 @@ pub struct SpawnOptions {
     pub attach: Option<String>,
     /// A name the user gave the tab (kept in place of the program's title).
     pub name: Option<String>,
+    /// Optional accent colour tag set by the user for this tab.
+    pub tab_color: Option<gpui_kit::Hsla>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

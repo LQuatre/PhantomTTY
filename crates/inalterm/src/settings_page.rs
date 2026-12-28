@@ -1306,7 +1306,6 @@ fn width_key(key: &'static str) -> &'static str {
         "sound" => "sound-w",
         "language" => "language-w",
         "font-weight" => "font-weight-w",
-        "padding" => "padding-w",
         "new-tab-dir" => "new-tab-dir-w",
         _ => "other-w",
     }
@@ -1495,14 +1494,19 @@ impl Render for SettingsPage {
             |s, v| s.visual_effect = v.into(),
             cx,
         );
+        let pad_key = match s.padding {
+            ..=8 => "6",
+            9..=15 => "12",
+            16..=21 => "18",
+            _ => "24",
+        };
         let padding = self.segmented(
             "padding",
-            &[("6", "Compact"), ("12", "Normal"), ("18", "Comfort"), ("24", "Wide")],
-            &s.padding.to_string(),
+            &[("6", t!("Compact")), ("12", t!("Normal")), ("18", t!("Comfort")), ("24", t!("Wide"))],
+            pad_key,
             |s, v| s.padding = v.parse().unwrap_or(12),
             cx,
         );
-        let ligatures = self.switch("ligatures", s.font_ligatures, |s| s.font_ligatures = !s.font_ligatures, cx);
 
         // ---- terminal ----
         let mut font_chips = Vec::new();
@@ -1550,15 +1554,9 @@ impl Render for SettingsPage {
         let dynamic_titles = self.switch("dynamic-tab-titles", s.dynamic_tab_titles, |s| s.dynamic_tab_titles = !s.dynamic_tab_titles, cx);
         let copy_on_select = self.switch("copy-on-select", s.copy_on_select, |s| s.copy_on_select = !s.copy_on_select, cx);
         let ai_sound = self.switch("ai-sound", s.ai_notify_sound, |s| s.ai_notify_sound = !s.ai_notify_sound, cx);
-        let new_tab_dir = self.segmented(
-            "new-tab-dir",
-            &[("home", t!("User home")), ("active", t!("Active folder"))],
-            &s.new_tab_dir,
-            |s, v| s.new_tab_dir = v.into(),
-            cx,
-        );
         let right_click_menu = self.switch("right-click-menu", s.right_click_menu, |s| s.right_click_menu = !s.right_click_menu, cx);
         let confirm_close_busy = self.switch("confirm-close-busy", s.confirm_close_busy, |s| s.confirm_close_busy = !s.confirm_close_busy, cx);
+        let ctrl_a_selects_line = self.switch("ctrl-a-selects-line", s.ctrl_a_selects_line, |s| s.ctrl_a_selects_line = !s.ctrl_a_selects_line, cx);
         let new_tab_dir = self.segmented(
             "new-tab-dir",
             &[("active", t!("Active folder")), ("home", t!("User home"))],
@@ -1702,9 +1700,10 @@ impl Render for SettingsPage {
             r(self, t!("Blinking cursor"), None, blink),
             r(self, t!("Copy on select"), None, copy_on_select),
             r(self, t!("AI notification sound"), Some(t!("Chime when a background AI agent finishes or awaits input")), ai_sound),
-            r(self, t!("New tab folder"), Some(t!("Applied immediately (splits always stay in the active folder)")), new_tab_dir),
+            r(self, t!("Dynamic tab titles"), Some(t!("Tabs show the running command or the folder; off, the shell's name")), dynamic_titles),
             r(self, t!("Right-click context menu"), Some(t!("Off copies selection or pastes directly")), right_click_menu),
             r(self, t!("Confirm closing busy tabs"), Some(t!("Ask before closing a tab with a running program or agent")), confirm_close_busy),
+            r(self, t!("Ctrl+A selects line in Unix shells"), Some(t!("Off sends Ctrl+A to bash/zsh as start of line")), ctrl_a_selects_line),
             r(self, t!("New tab folder"), Some(t!("Splits always stay in the active folder")), new_tab_dir),
             r(self, t!("Default shell"), Some(t!("What a new tab starts")), shell_chips),
             r(self, t!("Scrollback"), Some(t!("Lines each terminal keeps")), scrollback),

@@ -129,32 +129,43 @@ impl PaneItem for TerminalItem {
 
     fn persist_id(&self, cx: &App) -> Option<String> {
         let t = self.term(cx).read(cx);
-        let key = terminal_key(
+        Some(terminal_key(
             t.shell().map(|s| s.id.as_str()).unwrap_or(""),
             t.cwd().as_deref(),
             t.detected_agent(),
             t.session_id().as_deref(),
             t.name().as_deref(),
-        );
-        Some(key)
+            t.tab_color(),
+        ))
     }
 }
 
-/// A terminal as saved in a layout: "terminal|<shell id>|<folder>|<agent>|<session>|<name>" (trailing empty fields omitted).
-pub fn terminal_key(shell: &str, cwd: Option<&Path>, agent: Option<&str>, session: Option<&str>, name: Option<&str>) -> String {
+/// Converts an `Hsla` colour into an uppercase 6-digit `RRGGBB` hex string.
+fn hsla_to_hex(c: Hsla) -> String {
+    let rgb = c.to_rgb();
+    let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    format!("{:02X}{:02X}{:02X}", byte(rgb.r), byte(rgb.g), byte(rgb.b))
+}
+
+/// Parses a 6-digit `RRGGBB` hex string into `0xRRGGBB`.
+fn parse_hex_color(s: &str) -> Option<u32> {
+    (s.len() == 6 && s.bytes().all(|b| b.is_ascii_hexdigit())).then(|| u32::from_str_radix(s, 16).ok()).flatten()
+}
+
+/// A terminal as saved in a layout: "terminal|<shell id>|<folder>|<agent>|<session>|<name>|<colour>" (trailing empty
+/// fields omitted; a '|' in the name becomes '/').
+pub fn terminal_key(shell: &str, cwd: Option<&Path>, agent: Option<&str>, session: Option<&str>, name: Option<&str>, color: Option<Hsla>) -> String {
     let dir = cwd.map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-    let agent = agent.unwrap_or("");
-    let session = session.unwrap_or("");
     let name = name.map(|n| n.replace('|', "/")).unwrap_or_default();
-    if !name.is_empty() {
-        format!("terminal|{shell}|{dir}|{agent}|{session}|{name}")
-    } else if !session.is_empty() {
-        format!("terminal|{shell}|{dir}|{agent}|{session}")
-    } else if !agent.is_empty() {
-        format!("terminal|{shell}|{dir}|{agent}")
-    } else {
-        format!("terminal|{shell}|{dir}")
+    let color = color.map(hsla_to_hex).unwrap_or_default();
+    let mut key = format!("terminal|{shell}|{dir}");
+    let rest = [agent.unwrap_or(""), session.unwrap_or(""), name.as_str(), color.as_str()];
+    let kept = rest.iter().rposition(|f| !f.is_empty()).map_or(0, |last| last + 1);
+    for field in &rest[..kept] {
+        key.push('|');
+        key.push_str(field);
     }
+    key
 }
 
 /// What a saved layout key is.
@@ -166,6 +177,7 @@ pub enum Saved {
         agent: Option<String>,
         session: Option<String>,
         name: Option<String>,
+        color: Option<u32>,
     },
     Settings,
     Extensions,
@@ -177,19 +189,21 @@ pub fn parse_key(key: &str) -> Option<Saved> {
         "extensions" => return Some(Saved::Extensions),
         _ => {}
     }
-    let mut parts = key.splitn(6, '|');
+    let mut parts = key.splitn(7, '|');
     (parts.next()? == "terminal").then_some(())?;
     let shell = parts.next().unwrap_or("").to_string();
     let cwd = parts.next().filter(|c| !c.is_empty()).map(PathBuf::from);
     let agent = parts.next().filter(|a| !a.is_empty()).map(str::to_string);
     let session = parts.next().filter(|s| !s.is_empty()).map(str::to_string);
     let name = parts.next().filter(|n| !n.is_empty()).map(str::to_string);
-    Some(Saved::Terminal { shell, cwd, agent, session, name })
+    let color = parts.next().and_then(parse_hex_color);
+    Some(Saved::Terminal { shell, cwd, agent, session, name, color })
 }
 
 /// A page (settings, extensions) shown in a tab.
 pub struct PageItem<V: Render + Focusable> {
     pub view: Entity<V>,
+    /// English i18n key; translated dynamically in `title()` so switching languages updates open tabs live.
     pub title: &'static str,
     pub icon: SharedString,
     pub key: &'static str,
@@ -219,12 +233,14 @@ impl<V: Render + Focusable> PaneItem for PageItem<V> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Saved, parse_key, terminal_key};
+    use super::{Saved, hsla_to_hex, parse_hex_color, parse_key, terminal_key};
+    use gpui_kit::{Hsla, rgb};
     use std::path::{Path, PathBuf};
 
     #[test]
     fn keys_round_trip() {
-        let k = terminal_key("wsl:Ubuntu", Some(Path::new(r"C:\a b\c")), Some("claude"), Some("s#1"), Some("dev"));
+        let k = terminal_key("wsl:Ubuntu", Some(Path::new(r"C:\a b\c")), Some("claude"), Some("s#1"), Some("dev"), None);
+        assert_eq!(k, r"terminal|wsl:Ubuntu|C:\a b\c|claude|s#1|dev");
         assert_eq!(
             parse_key(&k),
             Some(Saved::Terminal {
@@ -233,13 +249,27 @@ mod tests {
                 agent: Some("claude".into()),
                 session: Some("s#1".into()),
                 name: Some("dev".into()),
+                color: None,
             })
         );
-        assert_eq!(
-            parse_key(&terminal_key("", None, None, None, None)),
-            Some(Saved::Terminal { shell: String::new(), cwd: None, agent: None, session: None, name: None })
-        );
+        assert_eq!(terminal_key("", None, None, None, None, None), "terminal||");
+        assert_eq!(parse_key("terminal||"), Some(Saved::Terminal { shell: String::new(), cwd: None, agent: None, session: None, name: None, color: None }));
         assert_eq!(parse_key("settings"), Some(Saved::Settings));
         assert_eq!(parse_key("nonsense"), None);
+    }
+
+    #[test]
+    fn keys_round_trip_colors() {
+        let zsh = |agent: Option<&str>, name: Option<&str>, color| {
+            Some(Saved::Terminal { shell: "zsh".into(), cwd: Some(PathBuf::from("/tmp")), agent: agent.map(Into::into), session: None, name: name.map(Into::into), color })
+        };
+        assert_eq!(parse_key("terminal|zsh|/tmp||||4CC2FF"), zsh(None, None, Some(0x4CC2FF)));
+        assert_eq!(parse_key("terminal|zsh|/tmp|claude||API|5CCB5F"), zsh(Some("claude"), Some("API"), Some(0x5CCB5F)));
+        assert_eq!(parse_key("terminal|zsh|/tmp||||nothex"), zsh(None, None, None));
+        let c: Hsla = rgb(0x4CC2FF).into();
+        assert_eq!(parse_hex_color(&hsla_to_hex(c)), Some(0x4CC2FF));
+        let k = terminal_key("zsh", Some(Path::new("/tmp")), None, None, Some("a|b"), Some(c));
+        assert_eq!(k, "terminal|zsh|/tmp|||a/b|4CC2FF");
+        assert_eq!(parse_key(&k), zsh(None, Some("a/b"), Some(0x4CC2FF)));
     }
 }
