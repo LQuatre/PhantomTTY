@@ -575,7 +575,7 @@ mod tests {
         let ps = ShellProfile::new("pwsh", "PowerShell", PathBuf::from("pwsh.exe"), &["-NoLogo"], "powershell");
         let (_, args, env) = launch_command(&ps, None);
         assert_eq!(&args[..3], &["-NoLogo", "-NoExit", "-EncodedCommand"]);
-        assert!(env.iter().any(|(k, v)| k == "TERM_PROGRAM" && v == "inalterm"));
+        assert!(env.iter().any(|(k, v)| k == "TERM_PROGRAM" && v == "phantom"));
         let own = ShellProfile::new("pwsh", "PowerShell", PathBuf::from("pwsh.exe"), &["-Command", "x"], "powershell");
         assert_eq!(launch_command(&own, None).1, vec!["-Command", "x"]);
         let cmd = ShellProfile::new("cmd", "cmd", PathBuf::from("cmd.exe"), &[], "cmd");

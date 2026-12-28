@@ -1031,7 +1031,7 @@ mod tests {
         let mut c = Card::builtin();
         c.author = "Someone".into();
         assert!(c.matches(""));
-        assert!(c.matches("inal"));
+        assert!(c.matches("phantom"));
         assert!(c.matches("someone"));
         assert!(!c.matches("zzz"));
     }
